@@ -19,6 +19,11 @@ body{display:flex;flex-direction:column}
 #status-dot.ok{background:#3fb950;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,185,80,.4)}50%{box-shadow:0 0 0 5px rgba(63,185,80,0)}}
 #app-name{font-size:clamp(11px,3.5vw,15px);font-weight:700;color:#58a6ff;flex:1}
+#app-version{font-size:9px;font-weight:700;letter-spacing:.5px;color:#8b949e;
+  background:#21262d;border:1px solid #30363d;border-radius:4px;
+  padding:2px 6px;margin-left:6px;font-family:monospace;cursor:pointer;
+  user-select:none}
+#app-version:active{background:#30363d;color:#c9d1d9}
 #mode-badge{font-size:clamp(9px,2.8vw,12px);font-weight:700;background:#21262d;color:#e6edf3;
   padding:3px clamp(5px,2vw,9px);border-radius:5px;border:1px solid #30363d;letter-spacing:.5px}
 #arm-badge{font-size:clamp(9px,2.8vw,12px);font-weight:700;padding:3px clamp(5px,2vw,9px);border-radius:5px}
@@ -32,7 +37,7 @@ body{display:flex;flex-direction:column}
 #follow-btn.on{border-color:#58a6ff;color:#58a6ff}
 
 /* ── Main ── */
-#main{flex:1;display:flex;overflow:hidden;min-height:0}
+#main{flex:1;display:flex;overflow:hidden;min-height:0;position:relative}
 #map{flex:1;z-index:1}
 
 /* ── Leaflet overrides ── */
@@ -45,6 +50,25 @@ body{display:flex;flex-direction:column}
 
 /* Plane marker */
 .plane-marker{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(88,166,255,.8))}
+.plane-marker.inactive{opacity:.55;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}
+.plane-label{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);
+  font-size:10px;font-weight:800;line-height:1;color:#fff;background:rgba(13,17,23,.8);
+  border:1px solid #30363d;border-radius:6px;padding:1px 4px;white-space:nowrap;
+  text-shadow:0 1px 2px #000}
+
+/* Vehicle picker — inline chips in the topbar (shown only when >1 vehicle) */
+#vehicle-chips{display:none;align-items:center;gap:clamp(3px,1vw,6px);flex-shrink:0}
+#vehicle-chips.show{display:flex}
+.vl-chip{display:flex;align-items:center;gap:clamp(3px,1vw,5px);
+  font-size:clamp(8.5px,2.5vw,11px);font-weight:700;line-height:1;
+  padding:clamp(3px,1vw,5px) clamp(5px,2vw,8px);border-radius:5px;cursor:pointer;
+  border:1px solid #30363d;background:#21262d;color:#8b949e;white-space:nowrap}
+.vl-chip.active{border-color:#58a6ff;background:rgba(88,166,255,.16);color:#58a6ff}
+.vl-chip.stale{opacity:.45}
+.vl-chip .vl-icon{font-size:clamp(11px,3vw,14px);line-height:1}
+.vl-chip .vl-arm-dot{width:clamp(6px,1.8vw,8px);height:clamp(6px,1.8vw,8px);
+  border-radius:50%;background:#6e7681;flex:none}
+.vl-chip .vl-arm-dot.armed{background:#f85149;box-shadow:0 0 5px #f85149}
 
 /* Home marker */
 .home-marker{width:22px;height:22px;border-radius:5px;background:#3fb950;
@@ -64,9 +88,11 @@ body{display:flex;flex-direction:column}
   box-shadow:0 4px 16px rgba(0,0,0,.5)}
 @keyframes gtpulse{0%,100%{box-shadow:0 0 6px rgba(240,165,0,.6)}50%{box-shadow:0 0 16px rgba(240,165,0,.9)}}
 
-/* Comms lost overlay */
+/* Comms lost overlay — scrolls vertically on short landscape screens so the
+   title and dismiss button never clip when the location card is tall. */
 #comms-overlay{position:fixed;inset:0;z-index:8000;display:none;
-  align-items:center;justify-content:center;flex-direction:column;gap:10px;
+  align-items:center;justify-content:flex-start;flex-direction:column;gap:8px;
+  padding:16px 0 24px;overflow-y:auto;
   background:rgba(0,0,0,.85);backdrop-filter:blur(4px)}
 #comms-overlay.lost{display:flex}
 #comms-overlay.regained{display:flex}
@@ -102,12 +128,47 @@ body{display:flex;flex-direction:column}
 #comms-qr-cap{font-size:9px;color:#6e7681;margin-top:6px;letter-spacing:.6px;
   text-transform:uppercase;font-weight:700}
 #comms-qr-cap b{color:#8b949e;font-weight:700}
-#comms-dismiss-btn{margin-top:20px;padding:10px 32px;
+#comms-dismiss-btn{margin-top:8px;padding:9px 30px;
   border:1.5px solid #30363d;border-radius:8px;
   background:#21262d;color:#8b949e;font-size:13px;font-weight:700;
-  letter-spacing:.5px;cursor:pointer;min-width:160px}
+  letter-spacing:.5px;cursor:pointer;min-width:160px;flex-shrink:0}
 #comms-dismiss-btn:active{background:#30363d;color:#c9d1d9}
+/* Short landscape phones: compact everything so title + card + dismiss
+   fit without scrolling. The overlay still scrolls if even this overflows. */
+@media (max-height: 480px) {
+  #comms-overlay{padding:8px 0 12px;gap:6px}
+  #comms-title{font-size:16px;letter-spacing:1.5px}
+  #comms-location-card{padding:10px 20px}
+  #comms-location-label{margin-bottom:5px}
+  #comms-location-coords{font-size:16px;line-height:1.35}
+  #comms-location-sub{font-size:11px;margin-top:4px;line-height:1.4}
+  #comms-maps-btn{margin-top:8px;padding:7px 18px;font-size:12px}
+  #comms-qr-wrap{margin-top:8px}
+  #comms-qr-wrap svg{width:74px;height:74px}
+  #comms-qr-cap{margin-top:4px}
+  #comms-dismiss-btn{margin-top:4px;padding:7px 24px;font-size:12px}
+}
 .hud-cell.warn .hud-val{color:#f0a500}
+/* In-app update modal — centered overlay, same convention as #settings-modal / #compass-cal-modal */
+#upd-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:9800;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+#upd-overlay.show{display:flex}
+#upd-card{background:#161b22;border:1px solid #30363d;border-radius:12px;
+  padding:clamp(14px,4vw,22px);width:min(300px,90vw);
+  font-family:-apple-system,Segoe UI,sans-serif;color:#e6edf3}
+#upd-title{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#3fb950;text-align:center}
+#upd-version{font-size:15px;font-weight:700;margin-top:6px;color:#e6edf3;text-align:center}
+#upd-notes{font-size:11px;color:#8b949e;margin-top:8px;line-height:1.4;
+  max-height:110px;overflow-y:auto;white-space:pre-wrap}
+#upd-progress-wrap{display:none;height:4px;background:#21262d;border-radius:2px;
+  margin-top:12px;overflow:hidden}
+#upd-progress-wrap.show{display:block}
+#upd-progress-bar{height:100%;width:0%;background:#3fb950;transition:width .25s}
+#upd-actions{display:flex;gap:8px;margin-top:14px}
+#upd-actions button{flex:1;padding:clamp(7px,2.2vw,10px);border-radius:8px;border:none;cursor:pointer;
+  font-size:clamp(11px,3.3vw,14px);font-weight:700}
+#upd-later{background:#30363d;color:#8b949e}
+#upd-now{background:#3fb950;color:#000}
 /* Pulsing map marker for last known position */
 @keyframes lostping{0%{transform:scale(1);opacity:.9}70%{transform:scale(2.8);opacity:0}100%{transform:scale(2.8);opacity:0}}
 .lost-marker-dot{width:16px;height:16px;border-radius:50%;background:#f85149;
@@ -119,6 +180,41 @@ body{display:flex;flex-direction:column}
 .wp-marker{width:22px;height:22px;border-radius:50%;background:#f0a500;
   border:2px solid #fff;display:flex;align-items:center;justify-content:center;
   font-size:10px;font-weight:700;color:#000;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* ── VTOL motor panel (overlay, bottom-left of map) ───────────────────────────
+   Only shown when the FC reports a VTOL airframe with 3, 4 or 5 motors.
+   Sleek dark-glass card; collapses to a header pill so it never dominates. */
+#vtol-panel{display:none;position:absolute;left:clamp(8px,2vw,14px);bottom:clamp(8px,2vw,14px);
+  z-index:500;background:rgba(13,17,23,.86);border:1px solid #30363d;border-radius:10px;
+  backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.55);
+  padding:clamp(6px,1.6vw,9px) clamp(8px,2vw,11px);min-width:140px;
+  font-feature-settings:"tnum" 1;user-select:none;-webkit-user-select:none}
+#vtol-panel.on{display:block}
+#vtol-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;margin-bottom:6px}
+#vtol-title{font-size:clamp(7.5px,2.2vw,9.5px);text-transform:uppercase;letter-spacing:.8px;
+  color:#8b949e;font-weight:700}
+#vtol-chev{font-size:11px;color:#6e7681;transition:transform .2s}
+#vtol-panel.collapsed #vtol-chev{transform:rotate(-90deg)}
+#vtol-panel.collapsed #vtol-body{display:none}
+#vtol-panel.collapsed{padding-bottom:clamp(5px,1.3vw,7px)}
+#vtol-body{display:flex;flex-direction:column;align-items:center;gap:5px}
+#vtol-svg{width:clamp(110px,28vw,150px);height:clamp(110px,28vw,150px);display:block}
+#vtol-foot{display:flex;justify-content:space-between;width:100%;gap:10px;
+  font-size:clamp(7.5px,2.1vw,9px);color:#8b949e;letter-spacing:.4px}
+#vtol-foot b{color:#e6edf3;font-weight:700}
+/* Each motor: ring (throttle), disc (temp tint), label. */
+.vtol-ring-bg{fill:none;stroke:rgba(110,118,129,.25);stroke-width:2.4}
+.vtol-ring-fg{fill:none;stroke:#58a6ff;stroke-width:2.4;stroke-linecap:round;
+  transition:stroke-dashoffset .25s,stroke .25s}
+.vtol-disc{fill:#0d1117;stroke:#30363d;stroke-width:1;transition:fill .3s,stroke .3s}
+.vtol-disc.warm{fill:#3d2e00;stroke:#f0a500}
+.vtol-disc.hot {fill:#3a1414;stroke:#f85149}
+.vtol-rpm{fill:#e6edf3;font:700 9px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.vtol-mlbl{fill:#6e7681;font:600 7px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;letter-spacing:.3px}
+.vtol-frame{fill:none;stroke:rgba(110,118,129,.35);stroke-width:1.2;stroke-linecap:round}
+.vtol-nose{fill:rgba(110,118,129,.35)}
+.vtol-pusher-arrow{fill:none;stroke:#8b949e;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* ── Right panel ── */
 #panel{width:clamp(175px,56vw,285px);background:#161b22;border-left:1px solid #30363d;
@@ -226,11 +322,11 @@ body{display:flex;flex-direction:column}
 .set-btn-cancel{background:#30363d;color:#8b949e}
 
 /* ── Params drawer ── */
-#params-btn,#cal-btn{background:none;border:1px solid #30363d;color:#8b949e;
+#params-btn,#cal-btn,#missions-btn{background:none;border:1px solid #30363d;color:#8b949e;
   font-size:clamp(8.5px,2.5vw,11px);font-weight:600;
   padding:clamp(3px,1vw,5px) clamp(5px,2vw,9px);border-radius:5px;
   cursor:pointer;white-space:nowrap}
-#params-btn:active,#cal-btn:active{background:#21262d;color:#58a6ff}
+#params-btn:active,#cal-btn:active,#missions-btn:active{background:#21262d;color:#58a6ff}
 
 /* ── Compass cal modal ── */
 #compass-cal-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
@@ -428,6 +524,151 @@ body{display:flex;flex-direction:column}
   padding:clamp(20px,6vw,32px) 10px;line-height:1.6}
 .param-empty .small{font-size:clamp(9px,2.6vw,11px);color:#484f58;margin-top:6px}
 .param-disconnected{color:#f85149;font-weight:700}
+/* ── Setup tabs (Parameters / Servos) ── */
+#setup-tabs{display:flex;gap:6px;margin-bottom:10px}
+.setup-tab{flex:1;background:#161b22;border:1px solid #30363d;border-radius:7px;
+  color:#8b949e;font-size:clamp(11px,3.2vw,13px);font-weight:700;cursor:pointer;
+  padding:clamp(6px,2vw,9px) 0}
+.setup-tab.active{background:rgba(88,166,255,.12);border-color:#58a6ff;color:#58a6ff}
+.setup-tab:active{background:#21262d}
+/* ── Takeoff view (curated takeoff / trim / speed params) ── */
+#takeoff-body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tk-vehicle{font-size:11px;color:#8b949e;letter-spacing:.5px;margin:2px 2px 10px;text-transform:uppercase}
+.tk-card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.tk-title{font-size:13px;font-weight:700;color:#e6edf3}
+.tk-hint{font-size:10.5px;color:#8b949e;margin:1px 0 4px}
+.tk-rows .tk-row{border-top:1px solid #21262d}
+.tk-rows .tk-row:first-child{border-top:none}
+.tk-row{display:flex;align-items:center;gap:8px;padding:8px 0}
+.tk-info{flex:1;min-width:0}
+.tk-label{font-size:12.5px;color:#e6edf3}
+.tk-pname{font-size:9.5px;color:#8b949e;letter-spacing:.3px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-step{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#21262d;border:1px solid #30363d;
+  color:#58a6ff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;user-select:none}
+.tk-step:active{background:rgba(88,166,255,.18)}
+.tk-val{min-width:84px;text-align:center;padding:4px 4px;border-radius:8px}
+.tk-num{font-size:19px;font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums}
+.tk-unit{font-size:10px;color:#8b949e;margin-left:3px}
+.tk-row.pending .tk-num{color:#d29922}
+.tk-row.missing{opacity:.4}
+.tk-switch{position:relative;width:52px;height:30px;flex:0 0 52px;border-radius:15px;background:#30363d;transition:background .15s}
+.tk-switch.on{background:#238636}
+.tk-switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#e6edf3;transition:left .15s}
+.tk-switch.on::after{left:25px}
+.tk-edit-row{display:flex;gap:6px;margin:4px 0 2px;align-items:center;flex-wrap:wrap}
+/* ── Picture-in-Picture mini HUD (shown while the activity is in PiP) ── */
+#pip-hud{display:none;position:fixed;inset:0;z-index:99999;background:#0d1117;
+  flex-direction:row;padding:6px 8px;gap:8px}
+body.pip #pip-hud{display:flex}
+#pip-map{flex:0 0 42%;height:100%;border-radius:8px;overflow:hidden;background:#161b22;
+  border:1px solid #30363d}
+.pip-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pip-top{display:flex;align-items:center;gap:8px}
+#pip-mode{font-size:14px;font-weight:800;letter-spacing:.5px;color:#58a6ff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pip-mode.armed{color:#f85149}
+#pip-link{width:9px;height:9px;border-radius:50%;background:#f85149;margin-left:auto;flex:0 0 9px}
+#pip-link.ok{background:#3fb950}
+.pip-grid{display:grid;grid-template-columns:44px 1fr 1fr;grid-auto-rows:1fr;gap:4px;flex:1;align-items:center}
+#pip-horizon{grid-row:span 2;align-self:center}
+.pip-cell{text-align:center}
+.pip-cell .v{font-size:17px;font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums}
+.pip-cell .l{font-size:8.5px;color:#8b949e;letter-spacing:.6px;margin-top:1px}
+/* ── Servos view ── */
+#servos-body{flex:1;overflow-y:auto;padding:clamp(6px,2vw,10px) clamp(8px,2.5vw,12px)}
+.servo-row{background:#161b22;border:1px solid #30363d;border-radius:7px;
+  padding:clamp(8px,2.5vw,11px) clamp(10px,3vw,13px);margin-bottom:6px}
+.servo-head{display:flex;align-items:center;gap:8px}
+.servo-ch{font-size:clamp(9.5px,2.8vw,11.5px);font-weight:800;color:#8b949e;
+  font-family:'Menlo','Consolas',monospace;flex-shrink:0;min-width:34px}
+.servo-fn{font-size:clamp(10px,3vw,12.5px);font-weight:700;color:#e6edf3;flex:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.servo-pwm{font-size:clamp(10px,3vw,12.5px);font-weight:700;color:#3fb950;
+  font-family:'Menlo','Consolas',monospace;flex-shrink:0}
+.servo-bar{position:relative;height:7px;background:#0d1117;border:1px solid #30363d;
+  border-radius:4px;margin:7px 0 5px;overflow:hidden}
+.servo-bar-fill{position:absolute;top:0;left:0;bottom:0;background:#58a6ff;
+  border-radius:3px;transition:width .12s linear}
+.servo-bar-trim{position:absolute;top:-2px;bottom:-2px;width:2px;background:#f0a500;
+  transform:translateX(-1px)}
+.servo-meta{font-size:clamp(8.5px,2.5vw,10.5px);color:#6e7681;
+  font-family:'Menlo','Consolas',monospace;letter-spacing:.2px}
+/* Tap-to-edit a servo channel: blur the rest, lift the edited row (mirrors params). */
+#servos-body.editing-active .servo-row:not(.editing){filter:blur(3px) brightness(.55);
+  opacity:.55;pointer-events:none;transition:filter .2s,opacity .2s}
+#servos-body.editing-active .servo-row.editing{position:relative;z-index:5;
+  border-color:#58a6ff;background:rgba(88,166,255,.06);
+  box-shadow:0 10px 32px rgba(0,0,0,.7),0 0 0 1px rgba(88,166,255,.45)}
+.servo-edit{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+.servo-edit select,.servo-edit input{background:#0d1117;border:1px solid #30363d;
+  border-radius:6px;color:#e6edf3;padding:clamp(7px,2.2vw,10px) clamp(9px,2.8vw,12px);
+  font-size:clamp(11px,3.3vw,14px);outline:none;font-family:'Menlo','Consolas',monospace;
+  width:100%;box-sizing:border-box}
+.servo-edit select:focus,.servo-edit input:focus{border-color:#58a6ff}
+.servo-edit-mmt{display:flex;gap:6px}
+.servo-edit-mmt label{flex:1;display:flex;flex-direction:column;gap:3px;
+  font-size:clamp(8.5px,2.5vw,10.5px);color:#6e7681;
+  font-family:'Menlo','Consolas',monospace;letter-spacing:.3px}
+.servo-edit-btns{display:flex;gap:6px}
+.servo-edit-btns button{flex:1;padding:clamp(7px,2.2vw,10px);border-radius:6px;border:none;
+  font-size:clamp(10px,3vw,13px);font-weight:700;cursor:pointer}
+.servo-edit-btns .save{background:#3fb950;color:#000}
+.servo-edit-btns .cancel{background:#30363d;color:#8b949e}
+
+/* ── Mission log drawer (view-only archive of FC-downloaded missions;
+   Android has no waypoint editor and no mission-upload path — see
+   openMissions()/saveCurrentMission() for what this does and doesn't do) ── */
+#missions-drawer{position:fixed;top:0;right:0;bottom:0;
+  width:min(420px,92vw);background:#0d1117;border-left:1px solid #30363d;
+  z-index:9500;transform:translateX(105%);transition:transform .25s ease-out;
+  display:flex;flex-direction:column;box-shadow:-6px 0 22px rgba(0,0,0,.55)}
+#missions-drawer.open{transform:translateX(0)}
+#missions-header{flex-shrink:0;padding:clamp(10px,3vw,14px);border-bottom:1px solid #30363d}
+#missions-title-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#missions-title{font-size:clamp(13px,3.8vw,16px);font-weight:800;color:#58a6ff;flex:1}
+#missions-close-btn{background:none;border:none;color:#8b949e;font-size:clamp(18px,5vw,24px);
+  cursor:pointer;padding:0 6px;line-height:1}
+#mission-log-current{font-size:clamp(9.5px,2.8vw,11.5px);color:#8b949e;margin-bottom:8px}
+#missions-save-row{display:flex;gap:6px}
+#mission-log-name{flex:1;min-width:0;background:#161b22;border:1px solid #30363d;border-radius:7px;
+  color:#e6edf3;padding:clamp(7px,2.2vw,10px) clamp(9px,2.8vw,12px);
+  font-size:clamp(11px,3.3vw,14px);outline:none;font-family:inherit}
+#mission-log-name:focus{border-color:#58a6ff}
+#mission-log-save-btn{flex-shrink:0;background:#3fb950;color:#000;border:none;border-radius:7px;
+  font-size:clamp(11px,3.3vw,14px);font-weight:700;
+  padding:clamp(7px,2.2vw,10px) clamp(10px,3vw,14px);cursor:pointer}
+#mission-log-save-btn:disabled{background:#30363d;color:#6e7681;cursor:not-allowed}
+#missions-list-body{flex:1;overflow-y:auto;padding:clamp(6px,2vw,10px) clamp(8px,2.5vw,12px)}
+#missions-log-empty{display:none;text-align:center;color:#6e7681;font-size:clamp(10px,3vw,12.5px);
+  padding:clamp(24px,7vw,36px) 10px;line-height:1.6}
+.mission-card{display:flex;gap:9px;align-items:center;background:#161b22;border:1px solid #30363d;
+  border-radius:9px;padding:8px;margin-bottom:7px}
+.mission-card.viewing{border-color:#bc8cff;background:rgba(188,140,255,.07)}
+.mission-card-thumb{width:56px;height:36px;border-radius:5px;flex-shrink:0;object-fit:contain;background:#0d1117}
+.mission-card-info{flex:1;min-width:0}
+.mission-card-name{font-size:clamp(11px,3.2vw,13px);font-weight:700;color:#e6edf3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mission-card-date{font-size:clamp(9px,2.6vw,10.5px);color:#6e7681;margin-top:1px}
+.mission-card-stats{display:flex;gap:7px;margin-top:4px;font-size:clamp(9px,2.6vw,10.5px);
+  color:#8b949e;flex-wrap:wrap}
+.mission-card-btns{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+.mission-card-view,.mission-card-del{border:1px solid #30363d;background:#0d1117;border-radius:6px;
+  font-size:clamp(9.5px,2.8vw,11px);font-weight:700;padding:4px 8px;cursor:pointer;white-space:nowrap}
+.mission-card-view{color:#bc8cff}
+.mission-card-del{color:#f85149}
+.mission-card-view:active,.mission-card-del:active{background:#21262d}
+/* Preview waypoint marker for a saved mission's on-map view — violet, kept
+   visually distinct from the live FC route's orange numbered markers */
+.wp-marker-preview{width:20px;height:20px;border-radius:50%;background:#bc8cff;
+  border:2px solid #fff;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:#000;box-shadow:0 2px 6px rgba(0,0,0,.5);opacity:.9}
+#saved-route-banner{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  z-index:800;align-items:center;gap:8px;background:rgba(13,17,23,.92);border:1px solid #bc8cff;
+  border-radius:20px;padding:6px 8px 6px 14px;font-size:clamp(10px,3vw,12px);color:#e6edf3;
+  box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#saved-route-banner b{color:#bc8cff}
+#srb-close{background:#21262d;border:none;color:#8b949e;border-radius:50%;width:22px;height:22px;
+  font-size:13px;cursor:pointer;line-height:1;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -436,17 +677,42 @@ body{display:flex;flex-direction:column}
 <div id="topbar">
   <div id="status-dot"></div>
   <div id="app-name">AeroNav GCS</div>
+  <span id="app-version" onclick="checkForUpdatesNow()" title="Tap to check for updates">v?</span>
   <span id="mode-badge">—</span>
   <span id="arm-badge" class="disarmed">DISARMED</span>
+  <!-- Inline multi-vehicle picker (chips); shown only when >1 vehicle is seen -->
+  <div id="vehicle-chips"></div>
   <button id="follow-btn" class="on" onclick="toggleFollow()">⊙ FOLLOW</button>
   <button id="cal-btn" onclick="openCalibrationsPicker()">🛠 CAL</button>
-  <button id="params-btn" onclick="openParams()">≡ PARAMS</button>
+  <button id="params-btn" onclick="openParams()">≡ SETUP</button>
+  <button id="missions-btn" onclick="openMissions()">🗂 LOG</button>
   <button id="settings-btn" onclick="showSettings()">⚙</button>
 </div>
 
 <!-- Main row -->
 <div id="main">
   <div id="map"></div>
+
+  <!-- Saved-mission preview banner (Mission Log "View") -->
+  <div id="saved-route-banner">
+    Viewing <b id="srb-name"></b>
+    <button id="srb-close" onclick="_clearSavedRoutePreview()">✕</button>
+  </div>
+
+  <!-- VTOL motor overlay (3/4/5-motor VTOL planes only; hidden otherwise) -->
+  <div id="vtol-panel">
+    <div id="vtol-head" onclick="toggleVtolPanel()">
+      <span id="vtol-title">VTOL · <span id="vtol-count">—</span> MOTORS</span>
+      <span id="vtol-chev">▾</span>
+    </div>
+    <div id="vtol-body">
+      <svg id="vtol-svg" viewBox="0 0 100 100"></svg>
+      <div id="vtol-foot">
+        <span>THR <b id="vtol-thr">—</b>%</span>
+        <span>MAX <b id="vtol-max-tmp">—</b>°C</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Right panel -->
   <div id="panel">
@@ -537,18 +803,195 @@ body{display:flex;flex-direction:column}
 'use strict';
 
 // ── Telemetry state ───────────────────────────────────────────────────────────
-const tele = {
-  armed: false, customMode: 0, modeName: 'UNKNOWN', mavType: -1, fcSysId: 1,
-  lat: null, lon: null, altRel: null, hdg: 0,
-  groundspeed: null, climbRate: null, throttle: null,
-  battPct: null, volts: null, gpsFix: 0, gpsSats: 0,
-  roll: null, pitch: null,
-  homeLat: null, homeLon: null,
-  // Per-ESC RPMs and temps (up to 12). Indexes 0..11 = ESC 1..12.
-  escRpms:  new Array(12).fill(null),
-  escTemps: new Array(12).fill(null),
-  escCount: 0,  // sticky max — number of ESCs we've ever seen report a non-zero temp
-};
+// ── Multi-vehicle state ───────────────────────────────────────────────────────
+// Each plane on the network is tracked separately, keyed by its MAVLink sysid.
+// `tele` is a live reference to the *active* vehicle (the one whose telemetry
+// fills the HUD and whose sysid receives commands). Incoming frames are routed to
+// the *sending* vehicle by sysid, so every plane updates independently.
+
+// Per-vehicle parameter snapshot. Only the downloaded data persists per plane;
+// the drawer/IO operate on the active plane's copy via `_param`, swapped in and
+// out by setActiveVehicle so each plane keeps its own params (no re-download on
+// switch). Transient download state (timers, pendingSet) is not stored — it
+// belongs to whichever download session is live on the active plane.
+function makeParamState() {
+  return { store: new Map(), count: 0, received: 0, fresh: false, stopped: false, lastRxTime: 0 };
+}
+
+function makeVehicle(sysid) {
+  return {
+    sysid,
+    armed: false, customMode: 0, modeName: 'UNKNOWN', crsfMode: false, mavType: -1, fcSysId: sysid,
+    lat: null, lon: null, altRel: null, hdg: 0,
+    groundspeed: null, climbRate: null, throttle: null,
+    battPct: null, volts: null, gpsFix: 0, gpsSats: 0,
+    roll: null, pitch: null,
+    homeLat: null, homeLon: null,
+    // Per-ESC RPMs and temps (up to 12). Indexes 0..11 = ESC 1..12.
+    escRpms:  new Array(12).fill(null),
+    escTemps: new Array(12).fill(null),
+    escCount: 0,  // sticky max — number of ESCs we've ever seen report a non-zero temp
+    // Per-vehicle runtime state (previously global singletons)
+    lastHbTime: Date.now(),
+    streamsRequested: false,
+    autoHomeSet: false,
+    missionDl: { active: false, count: 0, items: [], timer: null },
+    missionLoaded: false,
+    missionItems: [],          // finished nav waypoints, for route rendering on activate
+    paramState: makeParamState(), // this plane's own downloaded parameters
+    // Per-vehicle Leaflet layers
+    planeMarker: null, trailPoints: [], trailLine: null, homeMarker: null,
+  };
+}
+
+const vehicles = new Map();   // sysid → vehicle
+let   activeSysId = null;     // sysid of the vehicle driving the HUD/commands
+let   tele = makeVehicle(0);  // placeholder until the first vehicle is discovered
+
+// Lazily create/register a vehicle on first sighting.
+function getVehicle(sysid) {
+  let v = vehicles.get(sysid);
+  if (!v) {
+    v = makeVehicle(sysid);
+    vehicles.set(sysid, v);
+    addLog('Vehicle ' + sysid + ' detected', 5);
+    renderVehicleList();
+    if (activeSysId === null) setActiveVehicle(sysid);
+  }
+  return v;
+}
+
+// Save the active plane's downloaded params into its own snapshot, and restore
+// another plane's snapshot into the working `_param`. Switching cancels any
+// in-flight download/sets (they belonged to the previous plane): a plane that
+// finished keeps its params and shows them instantly; one that was mid-download
+// simply re-downloads when you return to it.
+function _saveActiveParams() {
+  const v = vehicles.get(activeSysId);
+  if (!v) return;
+  v.paramState = {
+    store: _param.store, count: _param.count, received: _param.received,
+    fresh: _param.fresh, stopped: _param.stopped, lastRxTime: _param.lastRxTime,
+  };
+}
+function _loadActiveParams(v) {
+  clearTimeout(_param.requestTimer); _param.requestTimer = null;
+  clearInterval(_param.pollTimer);   _param.pollTimer = null;
+  _param.pendingSet.forEach(p => clearTimeout(p.timer));
+  _param.pendingSet = new Map();
+  _param.downloading = false;
+  _param.editing = null;
+  const p = v.paramState || makeParamState();
+  _param.store = p.store; _param.count = p.count; _param.received = p.received;
+  _param.fresh = p.fresh; _param.stopped = !!p.stopped; _param.lastRxTime = p.lastRxTime;
+}
+
+// Make `sysid` the active vehicle: repoint `tele`, rebuild type-specific UI,
+// swap in this plane's own params, and re-evaluate the comms overlay against
+// this vehicle's last heartbeat.
+function setActiveVehicle(sysid) {
+  const v = vehicles.get(sysid);
+  if (!v || sysid === activeSysId) { renderVehicleList(); return; }
+  _saveActiveParams();         // stash the outgoing plane's params before switching
+  activeSysId = sysid;
+  tele = v;
+  _loadActiveParams(v);        // restore this plane's own params (cached per plane)
+  _renderedKind = null;        // force mode-button rebuild for the new type
+  updateModeButtons();
+  loadParamMeta(vehicleKind(v.mavType));
+  // Fetch this plane's params on activation (not only when Setup is opened) so
+  // they're ready ahead of time; if we already have a fresh snapshot, just redraw.
+  if (_param.fresh) {
+    if (_param.drawerOpen) renderParams();
+  } else if (!_param.downloading && !_param.stopped) {
+    startParamDownload();
+  }
+  refreshAllPlaneMarkers();    // move highlight/label to the new active vehicle
+  renderRoute();               // draw this vehicle's stored mission
+  // Re-evaluate comms overlay against the newly active vehicle.
+  _lastHbTime = v.lastHbTime;
+  if (Date.now() - v.lastHbTime > COMMS_TIMEOUT_MS) triggerCommsLost();
+  else triggerCommsRegained();
+  if (v.lat != null && v.lat !== 0 && followMode) map.panTo([v.lat, v.lon]);
+  renderVehicleList();
+  scheduleUpdate();
+  addLog('Active vehicle → ' + sysid, 5);
+}
+
+// Remove a vehicle and all of its map layers.
+function removeVehicle(sysid) {
+  const v = vehicles.get(sysid);
+  if (!v) return;
+  clearTimeout(v.missionDl.timer);
+  if (v.planeMarker) v.planeMarker.remove();
+  if (v.trailLine)   v.trailLine.remove();
+  if (v.homeMarker)  v.homeMarker.remove();
+  vehicles.delete(sysid);
+  if (sysid === activeSysId) {
+    activeSysId = null;
+    const next = vehicles.keys().next();
+    if (!next.done) setActiveVehicle(next.value);
+    else { tele = makeVehicle(0); if (routeLine) { routeLine.remove(); routeLine = null; }
+           wpMarkers.forEach(m => m.remove()); wpMarkers.length = 0; scheduleUpdate(); }
+  }
+  renderVehicleList();
+}
+
+function clearAllVehicles() {
+  [...vehicles.keys()].forEach(removeVehicle);
+}
+
+// Drop vehicles that have gone silent. >30 s removes them entirely; the sidebar
+// greys anything not heard from in >10 s (handled in renderVehicleList).
+const VEHICLE_STALE_MS = 10000, VEHICLE_DROP_MS = 30000;
+let _vehicleSweep = null;
+function startVehicleSweep() {
+  clearInterval(_vehicleSweep);
+  _vehicleSweep = setInterval(() => {
+    const now = Date.now();
+    let changed = false;
+    for (const [sysid, v] of vehicles) {
+      const silentMs = now - v.lastHbTime;
+      // Never auto-drop the ACTIVE vehicle: the comms-lost overlay owns it, and
+      // removing it would wipe the trail + last-known-position UI mid-recovery
+      // (and, with another plane alive, falsely fire "COMMUNICATIONS REGAINED").
+      if (silentMs > VEHICLE_DROP_MS && sysid !== activeSysId) {
+        removeVehicle(sysid); changed = true; continue;
+      }
+      // A real gap (FC reboot / link drop) invalidates negotiated state: streams
+      // stop after an ArduPilot reboot (SRx defaults), so re-request streams,
+      // mission and params when the vehicle comes back.
+      if (silentMs > COMMS_TIMEOUT_MS && v.streamsRequested) {
+        v.streamsRequested = false;
+        v.missionLoaded = false;
+        clearTimeout(v.missionDl.timer);
+        v.missionDl = { active: false, count: 0, items: [], timer: null };
+        v.paramState.fresh = false;
+        v.paramState.stopped = false;
+      }
+    }
+    if (!changed) renderVehicleList(); // refresh stale-greying
+  }, 2000);
+}
+
+const _VEH_ICON = { plane: '✈', copter: '🚁', rover: '🚗' };
+function renderVehicleList() {
+  const chips = document.getElementById('vehicle-chips');
+  if (!chips) return;
+  // Only surface the picker once more than one vehicle is on the network.
+  chips.classList.toggle('show', vehicles.size > 1);
+  if (vehicles.size <= 1) { chips.innerHTML = ''; return; }
+  const now = Date.now();
+  const ids = [...vehicles.keys()].sort((a, b) => a - b);
+  chips.innerHTML = ids.map(sysid => {
+    const v = vehicles.get(sysid);
+    const stale = now - v.lastHbTime > VEHICLE_STALE_MS;
+    const icon  = _VEH_ICON[vehicleKind(v.mavType)] || '✈';
+    return `<div class="vl-chip${sysid === activeSysId ? ' active' : ''}${stale ? ' stale' : ''}" onclick="setActiveVehicle(${sysid})">
+      <span class="vl-icon">${icon}</span><span>SYS ${sysid}</span><span class="vl-arm-dot${v.armed ? ' armed' : ''}"></span>
+    </div>`;
+  }).join('');
+}
 
 // ── Mode definitions per vehicle type ────────────────────────────────────────
 const MODE_SETS = {
@@ -668,52 +1111,69 @@ L.tileLayer(
 ).addTo(map);
 
 // ── Plane marker ──────────────────────────────────────────────────────────────
-let planeMarker = null;
 let followMode  = true;
-let routeLine   = null;
-const wpMarkers = [];
+let routeLine   = null;        // active vehicle's mission route line
+const wpMarkers = [];          // active vehicle's numbered waypoint markers
 
-// Trail
-const trailPoints = [];
 const TRAIL_MAX   = 300;
-let   trailLine   = null;
 
-function makePlaneIcon(hdg) {
-  // Arrow SVG pointing north (0°), rotated to heading
+function makePlaneIcon(hdg, opts = {}) {
+  // Arrow SVG pointing north (0°), rotated to heading. `active` controls colour
+  // + opacity; `label` (sysid) is drawn above the marker when >1 vehicle exists.
+  const fill = opts.active === false ? '#8b949e' : '#58a6ff';
+  const cls  = opts.active === false ? 'plane-marker inactive' : 'plane-marker';
+  const label = opts.label != null
+    ? `<div class="plane-label">${opts.label}</div>` : '';
   return L.divIcon({
     className: '',
-    html: `<svg class="plane-marker" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+    html: `<svg class="${cls}" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
       <g transform="rotate(${hdg},20,20)">
         <polygon points="20,3 33,35 20,28 7,35"
-          fill="#58a6ff" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+          fill="${fill}" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
       </g>
-    </svg>`,
+    </svg>${label}`,
     iconSize:   [40, 40],
     iconAnchor: [20, 20],
   });
 }
 
-function updatePlane() {
-  if (tele.lat == null || tele.lat === 0) return;
-  const ll = [tele.lat, tele.lon];
+// Render one vehicle's live position marker + trail. Active vehicle is drawn
+// highlighted and (when more than one vehicle exists) labelled with its sysid.
+function updatePlane(v) {
+  if (v.lat == null || v.lat === 0) return;
+  const ll = [v.lat, v.lon];
 
-  // Update trail
-  trailPoints.push(ll);
-  if (trailPoints.length > TRAIL_MAX) trailPoints.shift();
-  if (!trailLine) {
-    trailLine = L.polyline(trailPoints, { color: '#00eaff', weight: 3, opacity: 0.85, smoothFactor: 1 }).addTo(map);
+  // Update trail — skip duplicates so marker-only repaints (active-vehicle
+  // switches) and repeated identical positions don't pad the trail window.
+  const lastPt = v.trailPoints[v.trailPoints.length - 1];
+  if (!lastPt || lastPt[0] !== ll[0] || lastPt[1] !== ll[1]) {
+    v.trailPoints.push(ll);
+    if (v.trailPoints.length > TRAIL_MAX) v.trailPoints.shift();
+  }
+  if (!v.trailLine) {
+    v.trailLine = L.polyline(v.trailPoints, { color: '#00eaff', weight: 3, opacity: 0.85, smoothFactor: 1 }).addTo(map);
   } else {
-    trailLine.setLatLngs(trailPoints);
+    v.trailLine.setLatLngs(v.trailPoints);
   }
 
-  if (!planeMarker) {
-    planeMarker = L.marker(ll, { icon: makePlaneIcon(tele.hdg), zIndexOffset: 1000 }).addTo(map);
-    map.setView(ll, 17);
+  const isActive = v.sysid === activeSysId;
+  const label = vehicles.size > 1 ? v.sysid : null;
+  const icon = makePlaneIcon(v.hdg, { active: isActive, label });
+  if (!v.planeMarker) {
+    v.planeMarker = L.marker(ll, { icon, zIndexOffset: isActive ? 1000 : 800 }).addTo(map);
+    if (isActive) map.setView(ll, 17);
   } else {
-    planeMarker.setLatLng(ll);
-    planeMarker.setIcon(makePlaneIcon(tele.hdg));
+    v.planeMarker.setLatLng(ll);
+    v.planeMarker.setIcon(icon);
+    v.planeMarker.setZIndexOffset(isActive ? 1000 : 800);
   }
-  if (followMode) map.panTo(ll, { animate: true, duration: 0.5 });
+  if (isActive && followMode) map.panTo(ll, { animate: true, duration: 0.5 });
+}
+
+// Repaint every vehicle's marker (used after an active-vehicle switch so the
+// highlight/label moves without waiting for the next position packet).
+function refreshAllPlaneMarkers() {
+  vehicles.forEach(v => updatePlane(v));
 }
 
 function toggleFollow() {
@@ -723,28 +1183,25 @@ function toggleFollow() {
 }
 
 // ── Home marker ───────────────────────────────────────────────────────────────
-let homeMarker    = null;
-let _autoHomeSet  = false;
-
-function checkAutoHome() {
-  if (_autoHomeSet) return;
-  if (tele.gpsSats < 8) return;
-  if (!tele.lat || tele.lat === 0) return;
-  _autoHomeSet = true;
-  tele.homeLat = tele.lat;
-  tele.homeLon = tele.lon;
-  updateHomeMarker();
-  showToast('Home set (' + tele.gpsSats + ' sats)', 3000);
-  addLog('Home set from GPS (' + tele.gpsSats + ' sats) ' + tele.lat.toFixed(6) + ', ' + tele.lon.toFixed(6), 6);
+function checkAutoHome(v) {
+  if (v.autoHomeSet) return;
+  if (v.gpsSats < 8) return;
+  if (!v.lat || v.lat === 0) return;
+  v.autoHomeSet = true;
+  v.homeLat = v.lat;
+  v.homeLon = v.lon;
+  updateHomeMarker(v);
+  if (v.sysid === activeSysId) showToast('Home set (' + v.gpsSats + ' sats)', 3000);
+  addLog('Vehicle ' + v.sysid + ' home set from GPS (' + v.gpsSats + ' sats) ' + v.lat.toFixed(6) + ', ' + v.lon.toFixed(6), 6);
 }
 
-function updateHomeMarker() {
-  if (!tele.homeLat || !tele.homeLon) return;
-  if (homeMarker) homeMarker.remove();
-  homeMarker = L.marker([tele.homeLat, tele.homeLon], {
+function updateHomeMarker(v) {
+  if (!v.homeLat || !v.homeLon) return;
+  if (v.homeMarker) v.homeMarker.remove();
+  v.homeMarker = L.marker([v.homeLat, v.homeLon], {
     icon: L.divIcon({ className:'', html:'<div class="home-marker">H</div>', iconSize:[22,22], iconAnchor:[11,11] }),
     zIndexOffset: 500
-  }).addTo(map).bindTooltip('Home', { permanent: false, direction: 'top' });
+  }).addTo(map).bindTooltip('Home ' + v.sysid, { permanent: false, direction: 'top' });
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
@@ -817,8 +1274,12 @@ function bearingDeg(lat1, lon1, lat2, lon2) {
   return (Math.atan2(y,x)/r + 360) % 360;
 }
 
-// ── Waypoints (received via MAVLink MISSION_ITEM — future) ────────────────────
-function updateRoute(wps) {
+// ── Waypoints ─────────────────────────────────────────────────────────────────
+// Only the active vehicle's mission route is drawn (numbered WP markers from
+// several missions at once would overlap illegibly). Each vehicle keeps its own
+// `missionItems`, so switching vehicles just re-renders from stored data.
+function renderRoute() {
+  const wps = (vehicles.get(activeSysId)?.missionItems) || [];
   wpMarkers.forEach(m => m.remove());
   wpMarkers.length = 0;
   if (routeLine) { routeLine.remove(); routeLine = null; }
@@ -866,8 +1327,17 @@ class MAVParser {
     _lastSysId = buf[3];
     const msgId = buf[5];
     const payload = buf.slice(6, 6 + payLen);
+    // Only computed for HEARTBEAT — gates new-vehicle registration in handleMAV
+    // so stray LAN traffic that merely *looks* structurally like a HEARTBEAT
+    // (right magic byte, length, msgid, plausible type/autopilot) can't
+    // fabricate a phantom vehicle. Already-known vehicles ignore this flag.
+    let hbCrcValid = false;
+    if (msgId === 0) {
+      const crc = crc16([payLen, buf[2], buf[3], buf[4], msgId, ...payload, CRC_EXTRA[0]]);
+      hbCrcValid = (crc & 0xFF) === buf[6 + payLen] && ((crc >> 8) & 0xFF) === buf[7 + payLen];
+    }
     this._buf = buf.slice(frameLen);
-    this._onMsg(msgId, payload);
+    this._onMsg(msgId, payload, hbCrcValid);
     return true;
   }
   _tryV2() {
@@ -881,26 +1351,41 @@ class MAVParser {
     _lastSysId = buf[5];
     const msgId = buf[7] | (buf[8] << 8) | (buf[9] << 16);
     const payload = buf.slice(10, 10 + payLen);
+    let hbCrcValid = false;
+    if (msgId === 0) {
+      const crc = crc16([payLen, buf[2], buf[3], buf[4], buf[5], buf[6], buf[7], buf[8], buf[9], ...payload, CRC_EXTRA[0]]);
+      hbCrcValid = (crc & 0xFF) === buf[10 + payLen] && ((crc >> 8) & 0xFF) === buf[11 + payLen];
+    }
     this._buf = buf.slice(frameLen);
-    this._onMsg(msgId, payload);
+    this._onMsg(msgId, payload, hbCrcValid);
     return true;
   }
 }
 
-const _mavParser = new MAVParser((msgId, payload) => handleMAV(msgId, payload));
+// One parser per source endpoint ("ip:port", or "usb"). Two drones broadcasting
+// UDP interleave their datagrams; a single shared parser would let a truncated
+// or partial frame from one drone consume the leading bytes of the other's next
+// datagram, corrupting framing for both. Per-source buffers keep them isolated.
+const _mavParsers = new Map();
+function _parserFor(src) {
+  let p = _mavParsers.get(src);
+  if (!p) { p = new MAVParser((msgId, payload, hbCrcValid) => handleMAV(msgId, payload, hbCrcValid)); _mavParsers.set(src, p); }
+  return p;
+}
 
-window.onUdpData = function(b64) {
-  _mavParser.push(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+window.onUdpData = function(b64, src) {
+  _parserFor(src || 'default').push(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
 };
 
 window.onUdpStatus = function(active) {
   document.getElementById('status-dot').className = active ? 'ok' : '';
   if (!active) {
-    // Reset so streams/WPs re-request when connection comes back
-    _streamsRequested = false;
-    _missionLoaded = false;
-    _missionDl = { active: false, count: 0, items: [], timer: null };
-    triggerCommsLost();
+    // A transient socket rebind (Java auto-retries every 3 s) must NOT wipe the
+    // whole fleet — that's what made the link flap disconnect/reconnect with
+    // multiple drones. The per-vehicle stale sweep drops genuinely-gone drones
+    // after 30 s, and the comms watchdog raises the overlay only if the *active*
+    // vehicle actually falls silent past the 5 s timeout.
+    addLog('Link socket down — retrying', 4);
   }
 };
 
@@ -911,15 +1396,19 @@ let _commsWatchdog    = null;
 let _commsRegainTimer = null;
 let _lastKnownPos     = null;
 let _lostMarker       = null;
-const COMMS_TIMEOUT_MS = 5000;
+// ~8 s tolerance: a few missed 1 Hz heartbeats from a brief WiFi/UDP gap won't
+// trip the comms-lost alarm, but a genuine link loss still alerts within 8 s.
+const COMMS_TIMEOUT_MS = 8000;
 
 function triggerCommsLost() {
   if (_commsLost) return;
   _commsLost = true;
   // Param snapshot is tied to the current connection — invalidate so the next
   // drawer open re-fetches. A new FC (or the same FC after a reboot) may have
-  // entirely different param values.
+  // entirely different param values. Also clear any prior explicit Stop, so a
+  // reconnect auto-downloads rather than staying suppressed forever.
   _param.fresh = false;
+  _param.stopped = false;
   beep(300, 600, 0.6);
   if (typeof navigator.vibrate === 'function') navigator.vibrate([300, 100, 300, 100, 600]);
 
@@ -1016,22 +1505,158 @@ function startCommsWatchdog() {
     if (_lastHbTime > 0 && Date.now() - _lastHbTime > COMMS_TIMEOUT_MS) {
       triggerCommsLost();
     }
+    // Tell the Java side whether any vehicle heartbeat is alive — gates the
+    // PiP pop-out HUD and the background LinkService.
+    _notifyLinkState(_lastHbTime > 0 && Date.now() - _lastHbTime <= COMMS_TIMEOUT_MS);
   }, 1000);
+}
+
+let _linkStateSent = null;
+function _notifyLinkState(on) {
+  on = !!on;
+  if (on === _linkStateSent) return;
+  _linkStateSent = on;
+  try {
+    if (typeof Android !== 'undefined' && Android.setLinkState) Android.setLinkState(on);
+  } catch (e) {}
+}
+
+// ── Picture-in-Picture mini HUD ───────────────────────────────────────────────
+// MainActivity calls window.onPipMode(true/false) around PiP transitions. In
+// PiP the whole UI is covered by the opaque #pip-hud strip: mode + arm state,
+// link dot, tiny attitude ball, and the four numbers that matter.
+let _pipTimer = null;
+window.onPipMode = function(inPip) {
+  document.body.classList.toggle('pip', !!inPip);
+  clearInterval(_pipTimer);
+  _pipTimer = null;
+  if (inPip) { _pipEnsureMap(); _pipUpdate(); _pipTimer = setInterval(_pipUpdate, 500); }
+};
+
+// ── PiP mini map — cached satellite tiles, follows the active vehicle ────────
+let _pipMap = null, _pipPlaneM = null, _pipHomeM = null, _pipRouteL = null, _pipRouteKey = null;
+const PIP_ZOOM = 16;
+
+function _pipEnsureMap() {
+  if (!_pipMap) {
+    _pipMap = L.map('pip-map', {
+      center: [0, 0], zoom: 2,
+      zoomControl: false, attributionControl: false,
+      dragging: false, touchZoom: false, doubleClickZoom: false,
+      scrollWheelZoom: false, boxZoom: false, keyboard: false,
+    });
+    // Same CachedLayer as the main map → shares the IndexedDB tile cache, so
+    // areas already viewed work offline in the PiP window too.
+    new CachedLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19 }).addTo(_pipMap);
+  }
+  _pipRouteKey = null;                              // force a route redraw
+  setTimeout(() => _pipMap.invalidateSize(), 60);   // div was display:none until now
+}
+
+function _pipPlaneIcon(hdg) {
+  return L.divIcon({
+    className: '',
+    html: `<svg width="22" height="22" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">` +
+      `<g transform="rotate(${hdg},20,20)"><polygon points="20,3 33,35 20,28 7,35" ` +
+      `fill="#58a6ff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></g></svg>`,
+    iconSize: [22, 22], iconAnchor: [11, 11],
+  });
+}
+
+function _pipMapUpdate() {
+  if (!_pipMap) return;
+  // Mission route for the active vehicle — redraw when the vehicle or its
+  // mission changes (e.g. a download finishes while we're in PiP).
+  const wps = (vehicles.get(activeSysId)?.missionItems) || [];
+  const key = activeSysId + ':' + wps.length;
+  if (key !== _pipRouteKey) {
+    _pipRouteKey = key;
+    if (_pipRouteL) { _pipRouteL.remove(); _pipRouteL = null; }
+    if (wps.length) {
+      _pipRouteL = L.polyline(wps.map(w => [w.lat, w.lon]),
+        { color: '#58a6ff', weight: 1.5, dashArray: '4,3', opacity: 0.8, interactive: false }).addTo(_pipMap);
+    }
+  }
+  if (tele.homeLat != null) {
+    if (!_pipHomeM) {
+      _pipHomeM = L.circleMarker([tele.homeLat, tele.homeLon],
+        { radius: 5, color: '#0d1117', weight: 1.5, fillColor: '#3fb950', fillOpacity: 1, interactive: false }).addTo(_pipMap);
+    } else _pipHomeM.setLatLng([tele.homeLat, tele.homeLon]);
+  }
+  if (tele.lat != null && (tele.lat !== 0 || tele.lon !== 0)) {
+    if (!_pipPlaneM) {
+      _pipPlaneM = L.marker([tele.lat, tele.lon],
+        { icon: _pipPlaneIcon(tele.hdg || 0), interactive: false }).addTo(_pipMap);
+    } else {
+      _pipPlaneM.setLatLng([tele.lat, tele.lon]);
+      _pipPlaneM.setIcon(_pipPlaneIcon(tele.hdg || 0));
+    }
+    _pipMap.setView([tele.lat, tele.lon], PIP_ZOOM, { animate: false });
+  } else if (tele.homeLat != null) {
+    _pipMap.setView([tele.homeLat, tele.homeLon], 14, { animate: false });
+  }
+}
+
+function _pipUpdate() {
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  const modeEl = document.getElementById('pip-mode');
+  if (modeEl) {
+    modeEl.textContent = (tele.armed ? '● ' : '') + (tele.modeName || '—') +
+                         (vehicles.size > 1 ? ' · V' + tele.sysid : '');
+    modeEl.classList.toggle('armed', !!tele.armed);
+  }
+  const link = document.getElementById('pip-link');
+  if (link) link.className =
+    (_lastHbTime > 0 && Date.now() - _lastHbTime <= COMMS_TIMEOUT_MS) ? 'ok' : '';
+  set('pip-alt',  tele.altRel      != null ? tele.altRel.toFixed(0)          : '--');
+  set('pip-spd',  tele.groundspeed != null ? tele.groundspeed.toFixed(1)     : '--');
+  set('pip-batt', tele.volts       != null ? tele.volts.toFixed(1) + 'V'     : '--');
+  set('pip-sats', tele.gpsSats     ? String(tele.gpsSats)                    : '--');
+  _pipHorizon();
+  _pipMapUpdate();
+}
+
+function _pipHorizon() {
+  const c = document.getElementById('pip-horizon');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height, r = w / 2 - 2;
+  const rollRad = (tele.roll || 0) * Math.PI / 180;   // tele.roll/pitch are degrees
+  const pitchPx = ((tele.pitch || 0) / 45) * r;       // ±45° = full radius
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-rollRad);
+  ctx.fillStyle = '#1d4f8f'; ctx.fillRect(-w, -h * 2 + pitchPx, w * 2, h * 2); // sky
+  ctx.fillStyle = '#5c3d1e'; ctx.fillRect(-w, pitchPx, w * 2, h * 2);          // ground
+  ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-r, pitchPx); ctx.lineTo(r, pitchPx); ctx.stroke();
+  ctx.restore();
+  // Fixed aircraft reference
+  ctx.strokeStyle = '#f0b429'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 13, h / 2); ctx.lineTo(w / 2 - 4, h / 2);
+  ctx.moveTo(w / 2 + 4, h / 2);  ctx.lineTo(w / 2 + 13, h / 2);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, 2, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1; ctx.stroke();
 }
 
 let _hbInterval = null;
 let _pendingMode = null, _pendingModeTimer = null;
 window.onGCSReady = function(ip, recv, send, active) {
   document.getElementById('status-dot').className = active ? 'ok' : '';
-  // Reset stream/mission state so reconnect or new FC triggers fresh download
-  _streamsRequested = false;
-  _missionLoaded    = false;
-  _autoHomeSet      = false;
-  _missionDl = { active: false, count: 0, items: [], timer: null };
+  // Fresh start: drop any stale vehicles so they re-discover/re-request cleanly.
+  clearAllVehicles();
   sendHeartbeat();
   clearInterval(_hbInterval);
   _hbInterval = setInterval(sendHeartbeat, 1000);
   startCommsWatchdog();
+  startVehicleSweep();
 };
 
 function sendHeartbeat() {
@@ -1041,53 +1666,83 @@ function sendHeartbeat() {
   if (typeof Android !== 'undefined') Android.sendBroadcast(b64);
 }
 
-function handleMAV(msgId, p) {
+function handleMAV(msgId, p, hbCrcValid) {
+  // Frames are routed to the *sending* vehicle (by sysid), not the active one,
+  // so every plane on the network updates independently. Our own broadcast GCS
+  // heartbeats (sysid 255) must never be mistaken for a vehicle.
+  if (_lastSysId === 0 || _lastSysId === GCS_SYS) return;
+  // Only register a NEW vehicle from a real, CRC-valid vehicle HEARTBEAT
+  // (MAV_TYPE != GCS(6), autopilot != INVALID(8)); ignore other GCSs, gimbals,
+  // ADS-B, companions, etc. sharing the link, and reject stray LAN traffic that
+  // merely looks structurally like a HEARTBEAT but fails CRC. Already-known
+  // vehicles keep updating from any message type — hbCrcValid isn't consulted.
+  // HEARTBEAT payload: custom_mode u32 @0, type u8 @4, autopilot u8 @5.
+  if (!vehicles.has(_lastSysId) && (msgId !== 0 || p.length < 6 || p[4] === 6 || p[5] === 8 || !hbCrcValid)) return;
+  const v = getVehicle(_lastSysId);
+  const isActive = () => v.sysid === activeSysId;
   switch (msgId) {
     case 0: {
-      if (p[4] === 6) break; // skip GCS heartbeats (our own loopback)
-      _lastHbTime = Date.now();
-      triggerCommsRegained();
-      tele.fcSysId = _lastSysId;
-      tele.customMode = u32(p, 0);
-      tele.armed      = !!(p[6] & 0x80);
+      if (p[4] === 6) break; // skip foreign GCS heartbeats
+      v.lastHbTime = Date.now();
+      v.fcSysId    = _lastSysId;
+      v.customMode = u32(p, 0);
+      v.armed      = !!(p[6] & 0x80);
       const newType   = p[4]; // MAV_TYPE byte
-      if (newType !== tele.mavType) {
-        tele.mavType = newType;
-        updateModeButtons();
-        loadParamMeta(vehicleKind(newType));
+      const typeChanged = newType !== v.mavType;
+      v.mavType = newType;
+      const names = MODE_NAMES[vehicleKind(v.mavType)];
+      // CRSF telemetry-only links report mode as a string (see STATUSTEXT below),
+      // not a number — once one arrives, don't clobber it from our synthetic
+      // HEARTBEAT's custom_mode (which is always 0 on that path).
+      if (!v.crsfMode) v.modeName = names[v.customMode] || ('MODE_' + v.customMode);
+      if (isActive()) {
+        _lastHbTime = v.lastHbTime;
+        triggerCommsRegained();
+        // Start the parameter download as soon as the active FC is up — so Setup is
+        // ready before it's opened. Guarded against re-entry; retries until fresh
+        // (fresh is cleared on comms-loss, so a reconnect re-downloads).
+        if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
+        if (typeChanged) { updateModeButtons(); loadParamMeta(vehicleKind(newType)); }
+        if (_pendingMode !== null && v.customMode === _pendingMode) {
+          clearTimeout(_pendingModeTimer); _pendingMode = null;
+          addLog('Mode confirmed: ' + v.modeName, 6);
+        }
       }
-      const names = MODE_NAMES[vehicleKind(tele.mavType)];
-      tele.modeName = names[tele.customMode] || ('MODE_' + tele.customMode);
-      if (_pendingMode !== null && tele.customMode === _pendingMode) {
-        clearTimeout(_pendingModeTimer); _pendingMode = null;
-        addLog('Mode confirmed: ' + tele.modeName, 6);
-      }
-      requestStreams(); // negotiate streams + kick off WP download on first HB
+      requestStreams(v); // negotiate streams + kick off WP download on first HB
+      renderVehicleList();
       break;
     }
     case 1:
-      if (p.length >= 31) { tele.volts = u16(p, 14) / 1000; tele.battPct = p[30]; }
+      if (p.length >= 31) { v.volts = u16(p, 14) / 1000; v.battPct = p[30]; }
       break;
     case 24:
-      if (p.length >= 30) { tele.gpsFix = p[28]; tele.gpsSats = p[29]; checkAutoHome(); }
+      if (p.length >= 30) { v.gpsFix = p[28]; v.gpsSats = p[29]; checkAutoHome(v); }
       break;
     case 30:
-      tele.roll  = +(r32(p, 4) * 180 / Math.PI).toFixed(1);
-      tele.pitch = +(r32(p, 8) * 180 / Math.PI).toFixed(1);
+      v.roll  = +(r32(p, 4) * 180 / Math.PI).toFixed(1);
+      v.pitch = +(r32(p, 8) * 180 / Math.PI).toFixed(1);
       break;
     case 33:
-      tele.lat    = i32(p, 4)  / 1e7;
-      tele.lon    = i32(p, 8)  / 1e7;
-      tele.altRel = i32(p, 16) / 1000;
-      tele.hdg    = u16(p, 26) / 100;
-      updatePlane();
-      checkAutoHome();
+      v.lat    = i32(p, 4)  / 1e7;
+      v.lon    = i32(p, 8)  / 1e7;
+      v.altRel = i32(p, 16) / 1000;
+      v.hdg    = u16(p, 26) / 100;
+      updatePlane(v);
+      checkAutoHome(v);
       break;
     case 74:
-      tele.groundspeed = r32(p, 4);
-      tele.climbRate   = r32(p, 12);
-      tele.throttle    = u16(p, 18);
+      v.groundspeed = r32(p, 4);
+      v.climbRate   = r32(p, 12);
+      v.throttle    = u16(p, 18);
       break;
+    case 36: { // SERVO_OUTPUT_RAW — live servo PWM outputs (for the Setup→Servos view)
+      // Wire: time_usec u32@0, servo1..8 u16@4..18, port u8@20, servo9..16 u16@21..35 (ext)
+      if (!v.servos) v.servos = [];
+      for (let i = 0; i < 8; i++) if (p.length >= 6  + i * 2) v.servos[i + 1] = u16(p, 4  + i * 2);
+      for (let i = 0; i < 8; i++) if (p.length >= 23 + i * 2) v.servos[i + 9] = u16(p, 21 + i * 2);
+      if (isActive() && _param.drawerOpen && _param.tab === 'servos') scheduleServoRender();
+      break;
+    }
     case 11030: // ESC_TELEMETRY_1_TO_4  (ESCs 1..4)
     case 11031: // ESC_TELEMETRY_5_TO_8  (ESCs 5..8)
     case 11032: { // ESC_TELEMETRY_9_TO_12 (ESCs 9..12)
@@ -1103,27 +1758,27 @@ function handleMAV(msgId, p) {
         const tIdx = base + i;
         if (p.length >= 41 + i) {
           const t = p[40 + i];
-          tele.escTemps[tIdx] = t;
-          if (t > 0 && tIdx + 1 > tele.escCount) tele.escCount = tIdx + 1;
+          v.escTemps[tIdx] = t;
+          if (t > 0 && tIdx + 1 > v.escCount) v.escCount = tIdx + 1;
         }
         // RPM only valid when armed (ESCs report bogus startup values at idle)
-        tele.escRpms[tIdx] = (tele.armed && p.length >= 26 + i*2) ? u16(p, 24 + i*2) : null;
+        v.escRpms[tIdx] = (v.armed && p.length >= 26 + i*2) ? u16(p, 24 + i*2) : null;
       }
       break;
     }
     case 44: { // MISSION_COUNT
       const cnt = u16(p, 0);
-      clearTimeout(_missionDl.timer); _missionDl.timer = null; // stop request-list retries
-      addLog('MISSION_COUNT=' + cnt, 6);
-      if (cnt === 0) { addLog('No waypoints on FC', 6); _missionDl.active = false; return; }
-      _missionDl = { active: true, count: cnt, items: [], timer: null };
-      _requestMissionItem(0);
+      clearTimeout(v.missionDl.timer); v.missionDl.timer = null; // stop request-list retries
+      addLog('V' + v.sysid + ' MISSION_COUNT=' + cnt, 6);
+      if (cnt === 0) { addLog('No waypoints on V' + v.sysid, 6); v.missionDl.active = false; return; }
+      v.missionDl = { active: true, count: cnt, items: [], timer: null };
+      _requestMissionItem(v, 0);
       return;
     }
     case 39: // MISSION_ITEM (float lat/lon — old firmware fallback)
     case 73: { // MISSION_ITEM_INT (int32 lat/lon *1e7)
-      if (!_missionDl.active) break;
-      clearTimeout(_missionDl.timer);
+      if (!v.missionDl.active) break;
+      clearTimeout(v.missionDl.timer);
       const seq2 = u16(p, 28);
       let lat2, lon2;
       if (msgId === 73) {
@@ -1133,36 +1788,47 @@ function handleMAV(msgId, p) {
         lat2 = p.length >= 24 ? r32(p, 16) : 0;
         lon2 = p.length >= 24 ? r32(p, 20) : 0;
       }
+      const alt2 = p.length >= 28 ? r32(p, 24) : null; // z is float32 in both msg variants
       if (seq2 === 0 && lat2 !== 0 && lon2 !== 0) {
-        tele.homeLat = lat2; tele.homeLon = lon2; updateHomeMarker();
+        v.homeLat = lat2; v.homeLon = lon2; updateHomeMarker(v);
       }
-      _missionDl.items[seq2] = seq2 === 0 ? null : { lat: lat2, lon: lon2 }; // seq0 = home, skip
-      const got = _missionDl.items.filter(x => x !== undefined).length;
-      addLog('WP ' + seq2 + '/' + (_missionDl.count-1) + ' lat=' + lat2.toFixed(5), 6);
-      if (got >= _missionDl.count) {
-        _finishMissionDownload();
+      v.missionDl.items[seq2] = seq2 === 0 ? null : { lat: lat2, lon: lon2, alt: alt2 }; // seq0 = home, skip
+      const got = v.missionDl.items.filter(x => x !== undefined).length;
+      addLog('V' + v.sysid + ' WP ' + seq2 + '/' + (v.missionDl.count-1) + ' lat=' + lat2.toFixed(5), 6);
+      if (got >= v.missionDl.count) {
+        _finishMissionDownload(v);
       } else {
-        _requestMissionItem(seq2 + 1);
+        _requestMissionItem(v, seq2 + 1);
       }
       return;
     }
     case 47: { // MISSION_ACK (received from FC — often means error/rejection)
-      clearTimeout(_missionDl.timer); _missionDl.timer = null;
-      _missionDl.active = false;
+      clearTimeout(v.missionDl.timer); v.missionDl.timer = null;
+      v.missionDl.active = false;
       const MRES = ['ACCEPTED','ERROR','UNSUPPORTED','NO_SPACE','INVALID_SEQ','CANCELLED','UNKNOWN'];
       const mtype = p[2];
-      addLog('MISSION_ACK ' + (MRES[mtype] || mtype), mtype === 0 ? 6 : 4);
+      addLog('V' + v.sysid + ' MISSION_ACK ' + (MRES[mtype] || mtype), mtype === 0 ? 6 : 4);
       return;
     }
     case 77: { // COMMAND_ACK
       const cmd = u16(p, 0), res = p[2];
-      const RESULTS = ['OK','TEMP_REJECT','DENIED','UNSUPPORTED','FAILED','IN_PROGRESS'];
-      addLog('ACK cmd=' + cmd + ' ' + (RESULTS[res] || res), res === 0 ? 6 : 4);
+      // Camera/video info probes (521 REQUEST_CAMERA_INFORMATION … 532) come from
+      // gimbal/camera backends or other GCSs on the network — never from us. A FC
+      // with no camera always replies UNSUPPORTED (res=3); don't spam the log.
+      const cameraProbe = cmd >= 521 && cmd <= 532;
+      if (!(cameraProbe && res === 3)) {
+        const RESULTS = ['OK','TEMP_REJECT','DENIED','UNSUPPORTED','FAILED','IN_PROGRESS'];
+        addLog('ACK cmd=' + cmd + ' ' + (RESULTS[res] || res), res === 0 ? 6 : 4);
+      }
       if (cmd === 42424 && res !== 0 && _compassCal.open) onMagCalStartRejected(res);
       if (cmd === 241   && _accelCal.open) onAccelCalAck(res);
       return;
     }
     case 22: { // PARAM_VALUE
+      // Params are only ever requested for the active plane, and `_param` mirrors
+      // it — ignore any straggler from a non-active plane so each plane's snapshot
+      // stays its own.
+      if (!isActive()) return;
       if (p.length < 25) return;
       const value = r32(p, 0);
       const count = u16(p, 4);
@@ -1197,6 +1863,18 @@ function handleMAV(msgId, p) {
     case 253: {
       const SEV = ['EMRG','ALRT','CRIT','ERR','WARN','NOTE','INFO','DBG'];
       const text = new TextDecoder().decode(p.slice(1)).replace(/\0+$/, '').trim();
+      // The CRSF bridge has no numeric mode to put in HEARTBEAT, so it forwards
+      // the FC's flight-mode string as a STATUSTEXT whose text starts with a
+      // 0x01 sentinel byte. Route it to the vehicle's mode label, not the log.
+      if (text.charCodeAt(0) === 1) {
+        const mode = text.slice(1).trim();
+        if (mode && mode !== v.modeName) {
+          v.crsfMode = true;
+          v.modeName = mode;
+          if (isActive()) { addLog('Mode: ' + mode, 6); scheduleUpdate(); }
+        }
+        return;
+      }
       if (text) {
         addLog('[' + (SEV[p[0]] || p[0]) + '] ' + text, p[0]);
         if (_accelCal.open) onAccelCalText(text);
@@ -1204,20 +1882,20 @@ function handleMAV(msgId, p) {
       return;
     }
     case 42: { // MISSION_CURRENT — FC broadcasts current WP seq; v2 includes total count
-      if (p.length >= 4 && !_missionLoaded) {
+      if (p.length >= 4 && !v.missionLoaded) {
         const total = u16(p, 2);
-        if (total > 0 && !_missionDl.active) {
+        if (total > 0 && !v.missionDl.active) {
           // FC told us how many items it has — use it directly instead of MISSION_REQUEST_LIST
-          clearTimeout(_missionDl.timer); _missionDl.timer = null;
-          _missionDl = { active: true, count: total, items: [], timer: null };
-          addLog('MISSION_CURRENT: total=' + total + ' → downloading', 6);
-          _requestMissionItem(0);
-        } else if (total > 0 && _missionDl.active && _missionDl.count === 0) {
+          clearTimeout(v.missionDl.timer); v.missionDl.timer = null;
+          v.missionDl = { active: true, count: total, items: [], timer: null };
+          addLog('V' + v.sysid + ' MISSION_CURRENT: total=' + total + ' → downloading', 6);
+          _requestMissionItem(v, 0);
+        } else if (total > 0 && v.missionDl.active && v.missionDl.count === 0) {
           // Already active from startMissionDownload but waiting for COUNT — fill it in
-          clearTimeout(_missionDl.timer); _missionDl.timer = null;
-          _missionDl.count = total;
-          addLog('MISSION_CURRENT: total=' + total + ' → downloading', 6);
-          _requestMissionItem(0);
+          clearTimeout(v.missionDl.timer); v.missionDl.timer = null;
+          v.missionDl.count = total;
+          addLog('V' + v.sysid + ' MISSION_CURRENT: total=' + total + ' → downloading', 6);
+          _requestMissionItem(v, 0);
         }
       }
       return;
@@ -1226,7 +1904,8 @@ function handleMAV(msgId, p) {
       if ((msgId >= 37 && msgId <= 55) || msgId === 73) addLog('RX msgId=' + msgId + ' len=' + p.length, 6);
       return;
   }
-  scheduleUpdate();
+  // Only the active vehicle's telemetry drives the HUD repaint.
+  if (v.sysid === activeSysId) scheduleUpdate();
 }
 
 // ── MAVLink command builder ───────────────────────────────────────────────────
@@ -1246,59 +1925,240 @@ function i16b(v) { const b=new ArrayBuffer(2); new DataView(b).setInt16(0,v,true
 function paramId16(name) { const o=new Array(16).fill(0); for (let i=0;i<Math.min(name.length,16);i++) o[i]=name.charCodeAt(i)&0xFF; return o; }
 function decodeParamId(p, o) { let s=''; for (let i=0;i<16;i++) { const b=p[o+i]; if (!b) break; s+=String.fromCharCode(b); } return s; }
 
-// ── Mission download state ────────────────────────────────────────────────────
-let _missionDl = { active: false, count: 0, items: [], timer: null };
-let _missionLoaded = false; // true after successful download — prevents MISSION_CURRENT re-trigger
-
-function startMissionDownload() {
-  if (_missionDl.active) return;
-  _missionDl = { active: true, count: 0, items: [], timer: null };
-  _sendMissionRequestList();
+// ── Mission download (per vehicle) ────────────────────────────────────────────
+// Each vehicle downloads and stores its own mission into v.missionDl / v.missionItems.
+function startMissionDownload(v) {
+  if (v.missionDl.active) return;
+  v.missionDl = { active: true, count: 0, items: [], timer: null };
+  _sendMissionRequestList(v);
 }
 
-function _sendMissionRequestList() {
-  if (!_missionDl.active || _missionDl.count > 0) return; // stop once we got COUNT
-  const sys = tele.fcSysId || 1;
+function _sendMissionRequestList(v) {
+  if (!v.missionDl.active || v.missionDl.count > 0) return; // stop once we got COUNT
+  const sys = v.fcSysId || 1;
   // MAVLink v2 with mission_type=0 — ArduPilot requires v2 for mission protocol
   fcSend(buildFrameV2(43, [sys, 1, 0])); // MISSION_REQUEST_LIST + mission_type=0
-  _missionDl.timer = setTimeout(_sendMissionRequestList, 2000); // retry every 2s until answered
+  v.missionDl.timer = setTimeout(() => _sendMissionRequestList(v), 2000); // retry every 2s
 }
 
-function _requestMissionItem(seq) {
-  const sys = tele.fcSysId || 1;
+function _requestMissionItem(v, seq) {
+  const sys = v.fcSysId || 1;
   // Send both MISSION_REQUEST_INT (v2) and MISSION_REQUEST (v1 fallback)
   // so we work with both old and new ArduPilot firmware
   fcSend(buildFrameV2(51, [...u16b(seq), sys, 1, 0])); // MISSION_REQUEST_INT v2
   fcSend(buildFrame(40, [...u16b(seq), sys, 1]));       // MISSION_REQUEST v1 fallback
-  addLog('Req WP ' + seq + '/' + (_missionDl.count - 1), 6);
-  _missionDl.timer = setTimeout(() => _requestMissionItem(seq), 1500); // retry
+  addLog('V' + v.sysid + ' Req WP ' + seq + '/' + (v.missionDl.count - 1), 6);
+  v.missionDl.timer = setTimeout(() => _requestMissionItem(v, seq), 1500); // retry
 }
 
-function _finishMissionDownload() {
-  clearTimeout(_missionDl.timer);
-  _missionDl.active = false;
-  _missionLoaded = true; // prevent MISSION_CURRENT from re-triggering download
-  const sys = tele.fcSysId || 1;
+function _finishMissionDownload(v) {
+  clearTimeout(v.missionDl.timer);
+  v.missionDl.active = false;
+  v.missionLoaded = true; // prevent MISSION_CURRENT from re-triggering download
+  const sys = v.fcSysId || 1;
   fcSend(buildFrameV2(47, [sys, 1, 0, 0])); // MISSION_ACK type=0 accepted, mission_type=0
-  const navItems = _missionDl.items.filter(w => w && (w.lat !== 0 || w.lon !== 0));
-  updateRoute(navItems);
-  addLog('Loaded ' + navItems.length + ' waypoints', 6);
+  v.missionItems = v.missionDl.items.filter(w => w && (w.lat !== 0 || w.lon !== 0));
+  if (v.sysid === activeSysId) { renderRoute(); _renderMissionLog(); } // only the active vehicle's route is drawn
+  addLog('V' + v.sysid + ' loaded ' + v.missionItems.length + ' waypoints', 6);
 }
 
-// ── Request telemetry streams ─────────────────────────────────────────────────
-let _streamsRequested = false;
-function requestStreams() {
-  if (_streamsRequested) return;
-  _streamsRequested = true;
-  const sys = tele.fcSysId || 1;
-  addLog('FC sysid=' + sys + ' type=' + tele.mavType + ' — requesting streams', 6);
+// ── Mission log — save/browse missions downloaded from the FC ────────────────
+// This app has no on-tablet waypoint editor and no MAVLink mission-upload path
+// (only MISSION_REQUEST/_LIST above — no MISSION_COUNT/_ITEM sent by us), so
+// this is deliberately view-only: it archives whatever route the FC already
+// sent (v.missionItems) under a name, for later reference on the map. It does
+// NOT let you build a mission here or push a saved one back to the FC.
+const MISSIONS_KEY = 'aeronavGcsMissions';
+const MISSIONS_MAX = 50;
+
+function _getSavedMissions() {
+  try {
+    const r = localStorage.getItem(MISSIONS_KEY);
+    const p = r ? JSON.parse(r) : null;
+    return (p && Array.isArray(p.missions)) ? p.missions : [];
+  } catch { return []; }
+}
+function _setSavedMissions(arr) {
+  try { localStorage.setItem(MISSIONS_KEY, JSON.stringify({ version: 1, missions: arr })); } catch {}
+}
+
+function _missionThumb(wps, hlat, hlon) {
+  const W = 100, H = 64;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+  if (!wps || !wps.length) return cv.toDataURL();
+  const pad = 8;
+  const lats = wps.map(w => w.lat), lons = wps.map(w => w.lon);
+  if (hlat != null) { lats.push(hlat); lons.push(hlon); }
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  const spanLat = maxLat - minLat || 0.0005, spanLon = maxLon - minLon || 0.0005;
+  const bw = W - pad * 2, bh = H - pad * 2;
+  const scale = Math.min(bw / spanLon, bh / spanLat);
+  const offX = pad + (bw - spanLon * scale) / 2, offY = pad + (bh - spanLat * scale) / 2;
+  const tx = lon => offX + (lon - minLon) * scale, ty = lat => offY + (maxLat - lat) * scale;
+  ctx.strokeStyle = '#bc8cff'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  wps.forEach((w, i) => i === 0 ? ctx.moveTo(tx(w.lon), ty(w.lat)) : ctx.lineTo(tx(w.lon), ty(w.lat)));
+  ctx.stroke();
+  wps.forEach(w => { ctx.fillStyle = '#bc8cff'; ctx.beginPath(); ctx.arc(tx(w.lon), ty(w.lat), 2, 0, Math.PI * 2); ctx.fill(); });
+  if (hlat != null) { ctx.fillStyle = '#3fb950'; ctx.beginPath(); ctx.arc(tx(hlon), ty(hlat), 3.5, 0, Math.PI * 2); ctx.fill(); }
+  return cv.toDataURL('image/png');
+}
+
+function _missionRouteStats(wps, hlat, hlon) {
+  let dist = 0;
+  for (let i = 1; i < wps.length; i++) dist += haversineDist(wps[i-1].lat, wps[i-1].lon, wps[i].lat, wps[i].lon);
+  const alts = wps.map(w => w.alt).filter(a => a != null);
+  const maxAlt = alts.length ? Math.max(...alts) : null;
+  const maxRange = (hlat != null) ? Math.max(...wps.map(w => haversineDist(hlat, hlon, w.lat, w.lon))) : null;
+  const fmt = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
+  return {
+    wpCount: wps.length,
+    distStr: fmt(dist),
+    maxAlt: maxAlt != null ? Math.round(maxAlt) : null,
+    rangeStr: maxRange != null ? fmt(maxRange) : null
+  };
+}
+
+function _activeMissionSnapshot() {
+  const v = vehicles.get(activeSysId);
+  if (!v || !v.missionItems || !v.missionItems.length) return null;
+  return { wps: v.missionItems, hlat: v.homeLat, hlon: v.homeLon };
+}
+
+function saveCurrentMission() {
+  const snap = _activeMissionSnapshot();
+  const input = document.getElementById('mission-log-name');
+  if (!snap) { showToast('No mission downloaded from FC yet'); return; }
+  const name = (input.value || '').trim();
+  if (!name) { input.focus(); input.style.borderColor = '#f85149'; setTimeout(() => { input.style.borderColor = ''; }, 1200); return; }
+  const mission = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name, savedAt: Date.now(),
+    home: (snap.hlat != null) ? { lat: snap.hlat, lon: snap.hlon } : null,
+    thumb: _missionThumb(snap.wps, snap.hlat, snap.hlon),
+    stats: _missionRouteStats(snap.wps, snap.hlat, snap.hlon),
+    waypoints: snap.wps.map(w => ({ lat: w.lat, lon: w.lon, alt: w.alt ?? null }))
+  };
+  let arr = _getSavedMissions(); arr.unshift(mission);
+  if (arr.length > MISSIONS_MAX) arr = arr.slice(0, MISSIONS_MAX);
+  _setSavedMissions(arr);
+  input.value = '';
+  showToast('Saved "' + name + '"');
+  _renderMissionLog();
+}
+
+// Delete is a two-tap confirm (no native confirm() — this WebView's
+// WebChromeClient doesn't implement onJsConfirm, so it would silently no-op).
+let _missionDeletePending = null;
+function deleteSavedMission(id) {
+  if (_missionDeletePending !== id) {
+    _missionDeletePending = id;
+    _renderMissionLog();
+    setTimeout(() => { if (_missionDeletePending === id) { _missionDeletePending = null; _renderMissionLog(); } }, 3000);
+    return;
+  }
+  _missionDeletePending = null;
+  _setSavedMissions(_getSavedMissions().filter(m => m.id !== id));
+  if (_previewMissionId === id) _clearSavedRoutePreview();
+  _renderMissionLog();
+}
+
+function _renderMissionLog() {
+  const body = document.getElementById('missions-list-body');
+  if (!body) return;
+  const snap = _activeMissionSnapshot();
+  const statusEl = document.getElementById('mission-log-current');
+  if (statusEl) statusEl.textContent = snap ? 'Current FC mission: ' + snap.wps.length + ' WP' : 'No mission downloaded from FC yet';
+  const saveBtn = document.getElementById('mission-log-save-btn');
+  if (saveBtn) saveBtn.disabled = !snap;
+  const arr = _getSavedMissions();
+  const empty = document.getElementById('missions-log-empty');
+  if (!arr.length) { body.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  body.innerHTML = arr.map(m => {
+    const d = new Date(m.savedAt);
+    const ds = d.toLocaleDateString(undefined, { month:'short', day:'numeric' }) + ' · ' +
+               d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
+    const s = m.stats || {};
+    const esc = m.name.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const viewing = _previewMissionId === m.id;
+    const delLabel = _missionDeletePending === m.id ? 'Sure?' : '✕';
+    return `<div class="mission-card${viewing ? ' viewing' : ''}">
+  <img class="mission-card-thumb" src="${m.thumb}">
+  <div class="mission-card-info">
+    <div class="mission-card-name">${esc}</div>
+    <div class="mission-card-date">${ds}</div>
+    <div class="mission-card-stats">
+      <span>${s.wpCount ?? '?'} WP</span>
+      <span>${s.distStr ?? '—'}</span>
+      ${s.maxAlt != null ? `<span>${s.maxAlt} m max</span>` : ''}
+    </div>
+  </div>
+  <div class="mission-card-btns">
+    <button class="mission-card-view" onclick="_viewSavedMission('${m.id}')">${viewing ? '◎ Viewing' : '▷ View'}</button>
+    <button class="mission-card-del" onclick="deleteSavedMission('${m.id}')">${delLabel}</button>
+  </div>
+</div>`;
+  }).join('');
+}
+
+function openMissions() {
+  _missionDeletePending = null;
+  _renderMissionLog();
+  document.getElementById('missions-drawer').classList.add('open');
+}
+function closeMissions() {
+  document.getElementById('missions-drawer').classList.remove('open');
+}
+
+// ── Saved-mission map preview — a read-only overlay so a saved route can be
+// eyeballed on the map. Styled in violet, distinct from the live FC route
+// (orange) so the two are never mistaken for each other.
+let _previewMissionId = null;
+let _previewLine = null;
+const _previewMarkers = [];
+
+function _viewSavedMission(id) {
+  const m = _getSavedMissions().find(x => x.id === id);
+  if (!m || !m.waypoints || !m.waypoints.length) return;
+  _clearSavedRoutePreview();
+  _previewMissionId = id;
+  const lls = m.waypoints.map(w => [w.lat, w.lon]);
+  _previewLine = L.polyline(lls, { color:'#bc8cff', weight:2, dashArray:'3,5', opacity:.85 }).addTo(map);
+  m.waypoints.forEach((w, i) => {
+    const icon = L.divIcon({ className:'', html:`<div class="wp-marker-preview">${i+1}</div>`, iconSize:[20,20], iconAnchor:[10,10] });
+    _previewMarkers.push(L.marker([w.lat, w.lon], { icon, zIndexOffset:400 }).addTo(map));
+  });
+  map.fitBounds(m.home ? [...lls, [m.home.lat, m.home.lon]] : lls, { padding:[40,40] });
+  document.getElementById('srb-name').textContent = m.name;
+  document.getElementById('saved-route-banner').style.display = 'flex';
+  closeMissions();
+}
+function _clearSavedRoutePreview() {
+  const wasShown = _previewMissionId != null;
+  _previewMissionId = null;
+  if (_previewLine) { _previewLine.remove(); _previewLine = null; }
+  _previewMarkers.forEach(mk => mk.remove()); _previewMarkers.length = 0;
+  document.getElementById('saved-route-banner').style.display = 'none';
+  if (wasShown) _renderMissionLog();
+}
+
+// ── Request telemetry streams (per vehicle) ───────────────────────────────────
+function requestStreams(v) {
+  if (v.streamsRequested) return;
+  v.streamsRequested = true;
+  const sys = v.fcSysId || 1;
+  addLog('FC sysid=' + sys + ' type=' + v.mavType + ' — requesting streams', 6);
   // REQUEST_DATA_STREAM: [rate_lo, rate_hi, target_sys, target_comp, stream_id, start_stop]
-  for (const sid of [0, 2, 11, 12]) { // ALL, EXTENDED_STATUS, EXTRA2, EXTRA3
+  for (const sid of [0, 2, 3, 11, 12]) { // ALL, EXTENDED_STATUS, RC_CHANNELS (SERVO_OUTPUT_RAW), EXTRA2, EXTRA3
     fcSend(buildFrame(66, [...u16b(2), sys, 1, sid, 1]));
   }
   setTimeout(() => {
-    addLog('Requesting mission list…', 6);
-    startMissionDownload();
+    addLog('V' + v.sysid + ' requesting mission list…', 6);
+    startMissionDownload(v);
   }, 1000);
 }
 
@@ -1515,22 +2375,27 @@ const PARAM_META = {
                                 18:'IMU_FAST', 19:'IMU_RAW' } },
 };
 
+// Max PARAM_REQUEST_READs left outstanding at once during a download. Bounding
+// this (rather than firing PARAM_REQUEST_LIST and letting the FC blast every
+// param back unprompted) is what lets a param dump share the link with live
+// telemetry instead of starving it, and is what makes "stop" actually stop
+// traffic instead of just ignoring replies the FC keeps sending anyway.
+const PARAM_WINDOW = 8;
+
 const _param = {
   store: new Map(),          // name -> { value, type, index }
   count: 0,                  // total param count reported by FC
   received: 0,               // how many unique names we've seen
   downloading: false,
   fresh: false,              // true after a successful full download; cleared on comms loss
+  stopped: false,            // true after an explicit user Stop; suppresses auto-restart
   requestTimer: null,
   pollTimer: null,           // periodically re-requests missing indices
   lastRxTime: 0,
   pendingSet: new Map(),     // name -> { value, timer, retries }
+  inFlight: new Set(),       // indices requested but not yet confirmed (bounds PARAM_WINDOW)
+  nextRequestIdx: 0,         // next never-yet-requested index in the paced walk
 };
-
-function paramRequestList() {
-  const sys = tele.fcSysId || 1;
-  fcSend(buildFrame(21, [sys, 1]));
-}
 
 function paramRequestRead(name) {
   const sys = tele.fcSysId || 1;
@@ -1555,18 +2420,21 @@ function startParamDownload() {
   if (_param.downloading) return;
   _param.downloading = true;
   _param.fresh = false;
+  _param.stopped = false;
   _param.store.clear();
   _param.count = 0;
   _param.received = 0;
   _param.lastRxTime = Date.now();
-  addLog('PARAM_REQUEST_LIST →', 6);
-  paramRequestList();
+  _param.inFlight = new Set([0]);
+  _param.nextRequestIdx = 1;
+  addLog('PARAM_REQUEST_READ #0 → (paced walk)', 6);
+  paramRequestByIndex(0);
   clearTimeout(_param.requestTimer);
-  // If no PARAM_VALUE arrives within 3 s, retry the bulk request.
+  // If no PARAM_VALUE arrives within 3 s, retry the opening request.
   _param.requestTimer = setTimeout(() => {
     if (_param.downloading && _param.received === 0) {
       addLog('No PARAM_VALUE yet, retrying…', 4);
-      paramRequestList();
+      paramRequestByIndex(0);
       _param.requestTimer = setTimeout(() => {
         if (_param.downloading && _param.received === 0) {
           addLog('⚠ Param download failed — FC unresponsive', 3);
@@ -1576,9 +2444,32 @@ function startParamDownload() {
       }, 4000);
     }
   }, 3000);
-  // Poll for missing indices once the count is known.
+  // Poll for missing indices once the count is known (also backstops drops).
   clearInterval(_param.pollTimer);
   _param.pollTimer = setInterval(_paramPollMissing, 1500);
+  renderParams();
+}
+
+// Ack-clocked pacing: keep at most PARAM_WINDOW reads outstanding, refilling
+// only as each PARAM_VALUE reply arrives (called from onParamValue). Fast
+// links (USB/WiFi) refill quickly; slow/lossy links (e.g. CRSF) refill only
+// as fast as replies actually come back — no separate per-link tuning needed.
+function _paramRefillWindow() {
+  if (!_param.downloading || _param.count === 0) return;
+  while (_param.inFlight.size < PARAM_WINDOW && _param.nextRequestIdx < _param.count) {
+    const i = _param.nextRequestIdx++;
+    _param.inFlight.add(i);
+    paramRequestByIndex(i);
+  }
+}
+
+function stopParamDownload() {
+  if (!_param.downloading) return;
+  _param.downloading = false;
+  _param.stopped = true;
+  clearTimeout(_param.requestTimer);
+  clearInterval(_param.pollTimer);
+  addLog('Param download stopped — ' + _param.store.size + '/' + _param.count + ' kept', 4);
   renderParams();
 }
 
@@ -1586,11 +2477,15 @@ function _paramPollMissing() {
   if (!_param.downloading || _param.count === 0) return;
   // After ~1.5 s of silence, walk the index list and re-request gaps.
   if (Date.now() - _param.lastRxTime < 1200) return;
+  // Silence this long means whatever was "in flight" is either lost or stuck —
+  // drop it rather than let dead entries permanently clamp _paramRefillWindow's
+  // window shut. This loop re-seeds inFlight from what it actually resends below.
+  _param.inFlight.clear();
   const seen = new Set();
   for (const v of _param.store.values()) seen.add(v.index);
   let asked = 0;
   for (let i = 0; i < _param.count && asked < 8; i++) {
-    if (!seen.has(i)) { paramRequestByIndex(i); asked++; }
+    if (!seen.has(i)) { paramRequestByIndex(i); _param.inFlight.add(i); asked++; }
   }
   if (asked === 0) {
     // All received.
@@ -1614,6 +2509,7 @@ function onParamValue(name, value, ptype, index, count) {
 
   _param.lastRxTime = Date.now();
   _param.count = count;   // trust the latest valid report rather than ratcheting upward
+  _param.inFlight.delete(index);
   const prev = _param.store.get(name);
   if (!prev) _param.received++;
   _param.store.set(name, { value, type: ptype, index });
@@ -1637,6 +2533,8 @@ function onParamValue(name, value, ptype, index, count) {
     clearTimeout(_param.requestTimer);
     clearInterval(_param.pollTimer);
     addLog('Params downloaded: ' + _param.store.size, 6);
+  } else if (_param.downloading) {
+    _paramRefillWindow();
   }
 
   if (_param.drawerOpen) renderParams();
@@ -2063,9 +2961,17 @@ function pickCalibration(which) {
 // ── Accelerometer calibration ───────────────────────────────────────────────
 // Uses ArduPilot's simple "level" accel cal: MAV_CMD_PREFLIGHT_CALIBRATION
 // (241) with param5=4. The FC takes a single snapshot while the airframe is
-// held flat and saves it as the level reference. ArduPlane reports the full
-// 6-position cal (param5=1) as UNSUPPORTED on most builds, so we stick with
-// param5=4 here — it's quick and universally supported.
+// held flat and saves it as the level reference.
+//
+// param5=1 (the full interactive 6-position cal) was tested against this
+// aircraft's firmware and confirmed to return MAV_RESULT_UNSUPPORTED — the
+// FC rejects the start command outright, so there's no position-prompt
+// sequence to drive from the GCS side. Calling param5=4 repeatedly across
+// orientations is NOT a substitute: each call just recomputes a level/trim
+// reference from whatever gravity vector it currently sees, it does not fit
+// a 6-point offset+scale solution the way a real 6-position cal does. So
+// this stays a single-snapshot level/trim cal, labeled accordingly in the
+// picker and modal above rather than as a 6-position cal.
 const _accelCal = { open: false, running: false, done: false };
 
 function _renderAccelIdle() {
@@ -2398,6 +3304,8 @@ function updateUI() {
     document.getElementById('h-brg').textContent = Math.round(b);
   }
 
+  updateVtolPanel();
+
   // ESC telemetry — ensure cells exist for every detected ESC, then update values
   ensureEscCells(tele.escCount);
   const showPerEsc = tele.escCount > 1;
@@ -2445,6 +3353,133 @@ function ensureEscCells(count) {
   }
   // After creating new cells, re-apply any saved order so they land in the right spot
   applyHudOrder();
+}
+
+// ── VTOL motor panel ──────────────────────────────────────────────────────────
+// Shown only for VTOL planes with 3, 4, or 5 motors. Detection: a canonical
+// MAV_TYPE VTOL variant, or a fixed-wing reporting 3..5 ESCs (the QuadPlane /
+// TriPlane case under ArduPlane — those still advertise MAV_TYPE_FIXED_WING).
+const _VTOL_MAV_TYPES = new Set([19, 20, 21, 22, 26, 27, 28]);
+let _vtolRendered = 0;       // last motor count we rendered geometry for
+let _vtolCollapsed = false;
+
+function toggleVtolPanel() {
+  _vtolCollapsed = !_vtolCollapsed;
+  document.getElementById('vtol-panel').classList.toggle('collapsed', _vtolCollapsed);
+}
+
+function _vtolMotorCount() {
+  const canonicalVtol = _VTOL_MAV_TYPES.has(tele.mavType);
+  const planeWithLifters = tele.mavType === 1 && tele.escCount >= 3 && tele.escCount <= 5;
+  if (!canonicalVtol && !planeWithLifters) return 0;
+  const n = tele.escCount;
+  return (n === 3 || n === 4 || n === 5) ? n : 0;
+}
+
+// Motor positions in the 100x100 viewBox. M5 (when present) is the rear pusher.
+const _VTOL_LAYOUTS = {
+  3: [ { x:28, y:34, lbl:'1' }, { x:72, y:34, lbl:'2' }, { x:50, y:74, lbl:'3' } ],
+  4: [ { x:28, y:30, lbl:'1' }, { x:72, y:30, lbl:'2' },
+       { x:28, y:70, lbl:'3' }, { x:72, y:70, lbl:'4' } ],
+  5: [ { x:26, y:26, lbl:'1' }, { x:74, y:26, lbl:'2' },
+       { x:26, y:62, lbl:'3' }, { x:74, y:62, lbl:'4' },
+       { x:50, y:86, lbl:'P', pusher:true } ],
+};
+
+function _renderVtolGeometry(n) {
+  const svg = document.getElementById('vtol-svg');
+  if (!svg) return;
+  const pts = _VTOL_LAYOUTS[n];
+  const R = 8.5;                 // motor radius
+  const C = 2 * Math.PI * (R + 2.4); // ring circumference — the fg/bg rings sit at r = R+2.4
+  // Lightweight airframe silhouette behind the motors so the layout reads as a plane.
+  let frame = '';
+  if (n === 3) {
+    frame =
+      '<path class="vtol-frame" d="M 14 34 L 86 34 M 50 12 L 50 74"/>' +
+      '<polygon class="vtol-nose" points="50,8 46,16 54,16"/>';
+  } else if (n === 4) {
+    frame =
+      '<path class="vtol-frame" d="M 14 30 L 86 30 M 14 70 L 86 70 M 50 10 L 50 90"/>' +
+      '<polygon class="vtol-nose" points="50,6 46,14 54,14"/>';
+  } else { // 5
+    frame =
+      '<path class="vtol-frame" d="M 12 26 L 88 26 M 12 62 L 88 62 M 50 8 L 50 86"/>' +
+      '<polygon class="vtol-nose" points="50,4 46,12 54,12"/>' +
+      // Forward-thrust arrow underneath the pusher motor.
+      '<path class="vtol-pusher-arrow" d="M 50 94 L 50 99 M 47 96 L 50 99 L 53 96"/>';
+  }
+  let motors = '';
+  pts.forEach((p, i) => {
+    const idx = i + 1;
+    motors +=
+      `<g data-motor="${idx}" transform="translate(${p.x} ${p.y})">` +
+        `<circle class="vtol-disc" data-disc="${idx}" r="${R}"/>` +
+        `<circle class="vtol-ring-bg" r="${R + 2.4}"/>` +
+        `<circle class="vtol-ring-fg" data-ring="${idx}" r="${R + 2.4}" ` +
+          `stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}" ` +
+          `transform="rotate(-90)"/>` +
+        `<text class="vtol-rpm" data-rpm="${idx}" y="-1">—</text>` +
+        `<text class="vtol-mlbl" y="${R - 1.5}">M${p.lbl}</text>` +
+      '</g>';
+  });
+  svg.innerHTML = frame + motors;
+  svg.dataset.n = String(n);
+}
+
+function updateVtolPanel() {
+  const panel = document.getElementById('vtol-panel');
+  if (!panel) return;
+  const n = _vtolMotorCount();
+  if (n === 0) {
+    if (panel.classList.contains('on')) panel.classList.remove('on');
+    _vtolRendered = 0;
+    return;
+  }
+  if (!panel.classList.contains('on')) panel.classList.add('on');
+  if (n !== _vtolRendered) {
+    _renderVtolGeometry(n);
+    _vtolRendered = n;
+    document.getElementById('vtol-count').textContent = n;
+  }
+  // Update per-motor visuals.
+  const R = 8.5;
+  const C = 2 * Math.PI * (R + 2.4);
+  let maxTmp = null;
+  for (let i = 0; i < n; i++) {
+    const idx = i + 1;
+    const rpm = tele.escRpms[i];
+    const tmp = tele.escTemps[i];
+    const ring = document.querySelector(`#vtol-svg [data-ring="${idx}"]`);
+    const disc = document.querySelector(`#vtol-svg [data-disc="${idx}"]`);
+    const txt  = document.querySelector(`#vtol-svg [data-rpm="${idx}"]`);
+    // Throttle ring: prefer per-motor RPM normalised to a sensible ceiling, fall
+    // back to overall throttle %. RPM ceiling 12000 covers most VTOL lifters.
+    let pct = 0;
+    if (rpm != null && rpm > 0) pct = Math.min(100, (rpm / 12000) * 100);
+    else if (tele.throttle != null) pct = Math.max(0, Math.min(100, tele.throttle));
+    if (ring) ring.setAttribute('stroke-dashoffset', (C * (1 - pct / 100)).toFixed(2));
+    if (txt) {
+      txt.textContent = rpm != null
+        ? (rpm >= 1000 ? (rpm / 1000).toFixed(1) + 'k' : String(rpm))
+        : '—';
+    }
+    if (disc) {
+      disc.classList.toggle('hot',  tmp != null && tmp >= 80);
+      disc.classList.toggle('warm', tmp != null && tmp >= 60 && tmp < 80);
+    }
+    if (ring) {
+      const col = tmp != null && tmp >= 80 ? '#f85149'
+                : tmp != null && tmp >= 60 ? '#f0a500'
+                : '#58a6ff';
+      ring.setAttribute('stroke', col);
+    }
+    if (tmp != null && (maxTmp == null || tmp > maxTmp)) maxTmp = tmp;
+  }
+  document.getElementById('vtol-thr').textContent =
+    tele.throttle != null ? tele.throttle : '—';
+  document.getElementById('vtol-max-tmp').textContent =
+    maxTmp != null ? maxTmp : '—';
 }
 
 // ── HUD cell drag-to-reorder ──────────────────────────────────────────────────
@@ -2615,10 +3650,12 @@ function applySettings() {
   hideSettings();
 }
 
-// ── Params drawer UI ──────────────────────────────────────────────────────────
+// ── Setup drawer UI (Parameters + Servos) ─────────────────────────────────────
 _param.drawerOpen = false;
 _param.filter = '';
 _param.editing = null; // name currently being edited (for inline editor)
+_param.tab = 'params';      // active Setup tab: 'params' | 'servos'
+_param.servoEditing = null; // servo channel being edited (Servos tab), or null
 
 let _paramsWired = false;
 function _wireParamsDrawer() {
@@ -2642,18 +3679,406 @@ function openParams() {
   document.getElementById('params-search').value = _param.filter;
   // Re-download only when we don't already have a fresh snapshot for this connection.
   // Cleared on comms-lost (see triggerCommsLost) and on manual refresh button.
-  if (!_param.fresh && !_param.downloading) startParamDownload();
-  renderParams();
+  // Both tabs need params (Servos reads SERVOn_FUNCTION/MIN/MAX/TRIM).
+  if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
+  setSetupTab(_param.tab || 'params');
 }
 
 function closeParams() {
   _param.drawerOpen = false;
   _param.editing = null;
+  _param.servoEditing = null;
   document.getElementById('params-drawer').classList.remove('open');
 }
 
+// Switch between the Parameters / Takeoff / Servos tabs of the Setup drawer.
+function setSetupTab(tab) {
+  _param.tab = (tab === 'servos' || tab === 'takeoff') ? tab : 'params';
+  _param.servoEditing = null;
+  if (String(_param.editing || '').startsWith('tk:')) _param.editing = null;
+  const t = _param.tab;
+  document.getElementById('setup-tab-params')?.classList.toggle('active', t === 'params');
+  document.getElementById('setup-tab-takeoff')?.classList.toggle('active', t === 'takeoff');
+  document.getElementById('setup-tab-servos')?.classList.toggle('active', t === 'servos');
+  const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+  show('params-body', t === 'params');
+  show('takeoff-body', t === 'takeoff');
+  show('servos-body', t === 'servos');
+  show('params-search', t === 'params');   // search/progress/meta apply to the param list only
+  show('params-progress', t === 'params');
+  show('params-meta', t === 'params');
+  if (t === 'params') renderParams();
+  else {
+    if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
+    if (t === 'servos') renderServos(); else renderTakeoff();
+  }
+}
+
+// ── Servos view — function + live PWM per channel ─────────────────────────────
+const SERVO_FUNC_FALLBACK = { 0:'Disabled', 1:'RCPassThru', 4:'Aileron', 19:'Elevator',
+  21:'Rudder', 70:'Throttle', 73:'ThrottleLeft', 74:'ThrottleRight', 77:'ElevonLeft',
+  78:'ElevonRight', 79:'VTailLeft', 80:'VTailRight' };
+function _servoFuncLabel(fn) {
+  if (fn == null) return 'Unassigned';
+  // Prefer the firmware's full enum (keyed off SERVO1_FUNCTION); fall back to a
+  // small built-in map and motor/RCIN ranges so it reads sensibly without metadata.
+  const meta = metaFor('SERVO1_FUNCTION');
+  if (meta && meta.values && meta.values[fn] != null) return meta.values[fn];
+  if (SERVO_FUNC_FALLBACK[fn]) return SERVO_FUNC_FALLBACK[fn];
+  if (fn >= 33 && fn <= 40) return 'Motor ' + (fn - 32);
+  if (fn >= 51 && fn <= 66) return 'RCIN' + (fn - 50);
+  return 'Func ' + fn;
+}
+function _servoParam(ch, suffix) {
+  const e = _param.store.get('SERVO' + ch + '_' + suffix);
+  return e ? e.value : null;
+}
+
+let _servoRenderTimer = null;
+function scheduleServoRender() {
+  if (_param.servoEditing != null) return;   // don't clobber an open editor
+  if (_servoRenderTimer) return;
+  _servoRenderTimer = setTimeout(() => { _servoRenderTimer = null; renderServos(); }, 150);
+}
+
+// Full SERVOn_FUNCTION option list (from firmware metadata) for the editor dropdown.
+function _servoFuncOptions(current) {
+  const meta = metaFor('SERVO1_FUNCTION');
+  const vals = (meta && meta.values) ? meta.values : SERVO_FUNC_FALLBACK;
+  const entries = Object.entries(vals).map(([v, l]) => [parseInt(v, 10), l])
+    .filter(([v]) => Number.isFinite(v)).sort((a, b) => a[0] - b[0]);
+  const opts = entries.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${v} — ${l}</option>`);
+  if (!entries.some(([v]) => v === current)) {
+    opts.unshift(`<option value="${current}" selected>${current} — (current, unmapped)</option>`);
+  }
+  return opts.join('');
+}
+
+function renderServos() {
+  if (!_param.drawerOpen || _param.tab !== 'servos') return;
+  const body = document.getElementById('servos-body');
+  if (!body) return;
+  const servos = (tele && tele.servos) || [];
+  const rows = [];
+  for (let ch = 1; ch <= 16; ch++) {
+    const fn  = _servoParam(ch, 'FUNCTION');
+    const pwm = servos[ch];
+    const editing  = _param.servoEditing === ch;
+    const assigned = fn != null && fn !== 0;
+    if (!assigned && (pwm == null || pwm === 0) && !editing) continue; // hide unused channels
+    const min  = _servoParam(ch, 'MIN')  ?? 1000;
+    const max  = _servoParam(ch, 'MAX')  ?? 2000;
+    const trim = _servoParam(ch, 'TRIM');
+    const span = Math.max(1, max - min);
+    const pct  = pwm != null ? Math.max(0, Math.min(100, ((pwm - min) / span) * 100)) : 0;
+    const tPct = trim != null ? Math.max(0, Math.min(100, ((trim - min) / span) * 100)) : null;
+    const editor = editing ? `<div class="servo-edit" onclick="event.stopPropagation()">
+        <select id="servo-fn-input">${_servoFuncOptions(fn == null ? 0 : Math.round(fn))}</select>
+        <div class="servo-edit-mmt">
+          <label>MIN<input id="servo-min-input" type="number" inputmode="numeric" value="${min}"></label>
+          <label>TRIM<input id="servo-trim-input" type="number" inputmode="numeric" value="${trim ?? ''}"></label>
+          <label>MAX<input id="servo-max-input" type="number" inputmode="numeric" value="${max}"></label>
+        </div>
+        <div class="servo-edit-btns">
+          <button class="save" onclick="saveServoEdit(${ch})">Save</button>
+          <button class="cancel" onclick="cancelServoEdit()">Cancel</button>
+        </div>
+      </div>` : '';
+    rows.push(`<div class="servo-row${editing ? ' editing' : ''}"${editing ? '' : ` onclick="editServo(${ch})"`}>
+      <div class="servo-head">
+        <span class="servo-ch">CH${ch}</span>
+        <span class="servo-fn">${_servoFuncLabel(fn)}</span>
+        <span class="servo-pwm">${pwm != null ? pwm + ' µs' : '—'}</span>
+      </div>
+      <div class="servo-bar"><div class="servo-bar-fill" style="width:${pct.toFixed(1)}%"></div>${
+        tPct != null ? `<div class="servo-bar-trim" style="left:${tPct.toFixed(1)}%"></div>` : ''}</div>
+      <div class="servo-meta">min ${min} · trim ${trim ?? '—'} · max ${max}</div>
+      ${editor}
+    </div>`);
+  }
+  if (!rows.length) {
+    const waiting = _param.downloading || !_param.fresh;
+    body.innerHTML = `<div class="param-empty">${waiting ? 'Loading servo setup…' : 'No servos assigned.'}
+      <div class="small">${waiting
+        ? 'Downloading parameters and waiting for SERVO_OUTPUT_RAW.'
+        : 'Assign outputs via SERVOn_FUNCTION in the Parameters tab.'}</div></div>`;
+    body.classList.remove('editing-active');
+    return;
+  }
+  body.innerHTML = `<div class="params-section-lbl">Servo Outputs · live PWM · tap a channel to edit</div>` + rows.join('');
+  body.classList.toggle('editing-active', _param.servoEditing != null);
+  if (_param.servoEditing != null) {
+    requestAnimationFrame(() => {
+      body.querySelector('.servo-row.editing')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }
+}
+
+function editServo(ch) {
+  _param.servoEditing = ch;
+  // Ensure we have the channel's params to edit; trigger a download if needed.
+  if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
+  renderServos();
+}
+function cancelServoEdit() {
+  _param.servoEditing = null;
+  renderServos();
+}
+function saveServoEdit(ch) {
+  const num = id => { const e = document.getElementById(id); return e && e.value.trim() !== '' ? parseFloat(e.value) : null; };
+  const fnSel = document.getElementById('servo-fn-input');
+  const sets = [
+    ['SERVO' + ch + '_FUNCTION', fnSel ? parseFloat(fnSel.value) : null],
+    ['SERVO' + ch + '_MIN',  num('servo-min-input')],
+    ['SERVO' + ch + '_MAX',  num('servo-max-input')],
+    ['SERVO' + ch + '_TRIM', num('servo-trim-input')],
+  ];
+  _param.servoEditing = null;
+  let changed = 0;
+  for (const [name, val] of sets) {
+    if (val == null || !isFinite(val)) continue;
+    const cur = _param.store.get(name);
+    if (!cur) { addLog('⚠ ' + name + ' not loaded — skipped', 3); continue; }
+    if (Math.abs(cur.value - val) < 1e-9) continue; // unchanged
+    setParamWithRetry(name, val);
+    changed++;
+  }
+  showToast(changed ? ('Servo CH' + ch + ': ' + changed + ' value(s) updating…') : ('Servo CH' + ch + ': no changes'));
+  renderServos();
+}
+
+// ── Takeoff view — curated AUTO-takeoff / trim / speed params ─────────────────
+// Per-vehicle spec tables: the page renders a COMPLETELY different set for
+// plane vs copter (vs rover). Row `names` is an ordered candidate list so old
+// and new firmware param renames both resolve — entries are either a plain
+// string (raw value shown as-is) or {n, s} where displayed = raw × s (legacy
+// cm/cm-per-s params are always shown in metres / m/s).
+// type:'adv' rows use firmware enum/bitmask metadata (0/1 enums → switch).
+const TKOFF_SPEC_PLANE = [
+  { title: 'Auto Takeoff', hint: 'Governs AUTO-mission and TAKEOFF-mode departures', rows: [
+    { label:'Launch min speed',   names:['TKOFF_THR_MINSPD'], unit:'m/s',  step:0.5, min:0,    max:30,  dp:1, help:'GPS speed needed before the motor starts (hand-launch / catapult)' },
+    { label:'Launch min accel',   names:['TKOFF_THR_MINACC'], unit:'m/s²', step:0.5, min:0,    max:30,  dp:1, help:'Forward jolt that detects the throw · 0 = motor on when armed' },
+    { label:'Throttle delay',     names:['TKOFF_THR_DELAY'],  unit:'×0.1s',step:1,   min:0,    max:127, dp:0, help:'Wait after launch detect before the motor spins up' },
+    { label:'Rotate speed',       names:['TKOFF_ROTATE_SPD'], unit:'m/s',  step:0.5, min:0,    max:30,  dp:1, help:'Ground-roll speed to lift the nose (wheeled takeoff)' },
+    { label:'Level-wings alt',    names:['TKOFF_LVL_ALT'],    unit:'m',    step:1,   min:0,    max:50,  dp:0, help:'Hold wings level below this height' },
+    { label:'Takeoff max throttle', names:['TKOFF_THR_MAX'],  unit:'%',    step:5,   min:0,    max:100, dp:0, help:'0 = use THR_MAX' },
+    { label:'Throttle slew',      names:['TKOFF_THR_SLEW'],   unit:'%/s',  step:5,   min:-1,   max:127, dp:0, help:'Throttle ramp rate during takeoff · 0 = use THR_SLEWRATE' },
+    { label:'Flaps',              names:['TKOFF_FLAP_PCNT'],  unit:'%',    step:5,   min:0,    max:100, dp:0, help:'Flap deployment during takeoff' },
+    { label:'Pitch-limit time',   names:['TKOFF_PLIM_SEC'],   unit:'s',    step:0.5, min:0,    max:10,  dp:1, help:'Seconds after launch with the pitch demand capped' },
+    { label:'Level roll limit',   names:['LEVEL_ROLL_LIMIT'], unit:'°',    step:1,   min:0,    max:45,  dp:0, help:'Max bank during takeoff / landing' },
+    { label:'Tail-drag elevator', names:['TKOFF_TDRAG_ELEV'], unit:'%',    step:5,   min:-100, max:100, dp:0, help:'Elevator hold pinning the tailwheel at the start of the roll' },
+    { label:'Tail-drag speed',    names:['TKOFF_TDRAG_SPD1'], unit:'m/s',  step:0.5, min:0,    max:30,  dp:1, help:'Speed to release the tailwheel hold and rotate' },
+    { label:'Takeoff options',    names:['TKOFF_OPTIONS'],    type:'adv',  help:'Bit flags — tap to edit' },
+  ]},
+  { title: 'Trim', hint: 'Level-cruise trim', rows: [
+    { label:'Servo auto-trim',    names:['SERVO_AUTO_TRIM'],  type:'adv',  help:'FC nudges servo trims toward level cruise while flying' },
+    { label:'Pitch trim',         names:[{n:'PTCH_TRIM_DEG',s:1},{n:'TRIM_PITCH_CD',s:0.01}], unit:'°', step:0.5, min:-10, max:10, dp:1, help:'Body pitch in level cruise' },
+    { label:'Cruise throttle',    names:['TRIM_THROTTLE'],    unit:'%',    step:1,   min:0,    max:100, dp:0, help:'Throttle that holds the trim airspeed in cruise' },
+  ]},
+  { title: 'Speeds', hint: 'Airspeed envelope used by TECS', rows: [
+    { label:'Trim airspeed',      names:[{n:'AIRSPEED_CRUISE',s:1},{n:'TRIM_ARSPD_CM',s:0.01}], unit:'m/s', step:0.5, min:1, max:100, dp:1, help:'Target airspeed in AUTO / cruise' },
+    { label:'Min airspeed',       names:['AIRSPEED_MIN','ARSPD_FBW_MIN'], unit:'m/s', step:0.5, min:1, max:100, dp:1, help:'Stall-margin floor (FBW min)' },
+    { label:'Max airspeed',       names:['AIRSPEED_MAX','ARSPD_FBW_MAX'], unit:'m/s', step:0.5, min:2, max:150, dp:1, help:'Never exceed (FBW max)' },
+    { label:'Min groundspeed',    names:[{n:'MIN_GROUNDSPEED',s:1},{n:'MIN_GNDSPD_CM',s:0.01}], unit:'m/s', step:0.5, min:0, max:50, dp:1, help:'Throttle up to keep at least this over the ground' },
+    { label:'Throttle max',       names:['THR_MAX'],          unit:'%',    step:1,   min:0,    max:100, dp:0 },
+    { label:'Throttle min',       names:['THR_MIN'],          unit:'%',    step:1,   min:-100, max:100, dp:0 },
+  ]},
+];
+const TKOFF_SPEC_QUADPLANE = {
+  title: 'Quadplane', hint: 'VTOL assist (Q_ENABLE is on)', rows: [
+    { label:'Assist speed',       names:['Q_ASSIST_SPEED'],   unit:'m/s',  step:0.5, min:0,   max:50, dp:1, help:'Below this airspeed the lift motors help out · 0 = off' },
+    { label:'Transition time',    names:[{n:'Q_TRANSITION_MS',s:0.001}], unit:'s', step:0.5, min:0.5, max:30, dp:1, help:'Forward-transition duration' },
+  ]};
+const TKOFF_SPEC_COPTER = [
+  { title: 'Takeoff', hint: 'AUTO and pilot takeoff behaviour', rows: [
+    { label:'Pilot takeoff alt',  names:[{n:'PILOT_TKOFF_ALT',s:0.01}], unit:'m', step:0.5, min:0, max:10, dp:1, help:'Target height for a pilot-commanded takeoff' },
+    { label:'Motor spool time',   names:['MOT_SPOOL_TIME'],   unit:'s',    step:0.1,  min:0,     max:2,      dp:1, help:'Seconds to spool motors from idle to full range' },
+    { label:'Pilot vertical accel', names:[{n:'PILOT_ACCEL_Z',s:0.01}], unit:'m/s²', step:0.1, min:0.5, max:5, dp:1, help:'Vertical acceleration for pilot climbs' },
+  ]},
+  { title: 'Hover Trim', hint: 'The copter equivalent of cruise trim', rows: [
+    { label:'Hover throttle',     names:['MOT_THST_HOVER'],   unit:'',     step:0.01, min:0.125, max:0.6875, dp:3, help:'Learned throttle that holds a hover (0–1)' },
+    { label:'Hover learn',        names:['MOT_HOVER_LEARN'],  type:'adv',  help:'Learn hover throttle in flight' },
+  ]},
+  { title: 'Speeds', hint: 'AUTO / guided navigation speeds', rows: [
+    { label:'Horizontal speed',   names:[{n:'WPNAV_SPEED',s:0.01}],    unit:'m/s',  step:0.5,  min:0.2, max:20, dp:1, help:'Mission horizontal speed' },
+    { label:'Climb speed',        names:[{n:'WPNAV_SPEED_UP',s:0.01}], unit:'m/s',  step:0.25, min:0.1, max:10, dp:2, help:'Mission climb rate — governs AUTO takeoff' },
+    { label:'Descent speed',      names:[{n:'WPNAV_SPEED_DN',s:0.01}], unit:'m/s',  step:0.25, min:0.1, max:5,  dp:2 },
+    { label:'Acceleration',       names:[{n:'WPNAV_ACCEL',s:0.01}],    unit:'m/s²', step:0.25, min:0.5, max:5,  dp:2 },
+    { label:'WP radius',          names:[{n:'WPNAV_RADIUS',s:0.01}],   unit:'m',    step:0.5,  min:0.05,max:10, dp:1, help:'How close counts as reaching a waypoint' },
+    { label:'Landing speed',      names:[{n:'LAND_SPEED',s:0.01}],     unit:'m/s',  step:0.1,  min:0.3, max:2,  dp:1, help:'Final-descent rate' },
+    { label:'Pilot climb rate',   names:[{n:'PILOT_SPEED_UP',s:0.01}], unit:'m/s',  step:0.25, min:0.5, max:5,  dp:2 },
+  ]},
+];
+const TKOFF_SPEC_ROVER = [
+  { title: 'Speeds', hint: 'Rover cruise settings', rows: [
+    { label:'Cruise speed',       names:['CRUISE_SPEED'],    unit:'m/s', step:0.5, min:0, max:100, dp:1 },
+    { label:'Cruise throttle',    names:['CRUISE_THROTTLE'], unit:'%',   step:5,   min:0, max:100, dp:0 },
+    { label:'WP speed',           names:['WP_SPEED'],        unit:'m/s', step:0.5, min:0, max:100, dp:1 },
+  ]},
+];
+
+let _tkoffRowIndex = new Map();  // resolved param name → { row, scale }
+const _tkoffStaged = new Map();  // resolved param name → { disp, timer } (debounced stepper writes)
+
+function _tkoffSpec() {
+  const kind = vehicleKind(tele.mavType);
+  if (kind === 'plane') {
+    const spec = TKOFF_SPEC_PLANE.slice();
+    const q = _param.store.get('Q_ENABLE');
+    if (q && q.value > 0) spec.push(TKOFF_SPEC_QUADPLANE);
+    return spec;
+  }
+  if (kind === 'rover') return TKOFF_SPEC_ROVER;
+  return TKOFF_SPEC_COPTER;
+}
+
+function _tkoffResolve(row) {
+  for (const c of row.names) {
+    const n = typeof c === 'string' ? c : c.n;
+    if (_param.store.has(n)) return { name: n, scale: (typeof c === 'string' ? 1 : c.s), entry: _param.store.get(n) };
+  }
+  return null;
+}
+
+function renderTakeoff() {
+  const body = document.getElementById('takeoff-body');
+  if (!body) return;
+  _tkoffRowIndex = new Map();
+  const kind = vehicleKind(tele.mavType);
+  const icon = kind === 'plane' ? '✈' : kind === 'rover' ? '⛟' : '⛉';
+  const state = tele.mavType < 0 ? 'no vehicle yet' :
+    (_param.store.size ? _param.store.size + ' params' : 'waiting for params…');
+  let html = `<div class="tk-vehicle">${icon} ${kind} · ${state}</div>`;
+  for (const g of _tkoffSpec()) {
+    html += `<div class="tk-card"><div class="tk-title">${g.title}</div>` +
+            `<div class="tk-hint">${g.hint}</div><div class="tk-rows">`;
+    for (const row of g.rows) html += _tkoffRowHtml(row);
+    html += `</div></div>`;
+  }
+  body.innerHTML = html;
+}
+
+function _tkoffRowHtml(row) {
+  const res = _tkoffResolve(row);
+  const help = row.help ? ' · ' + row.help : '';
+  if (!res) {
+    const shown = typeof row.names[0] === 'string' ? row.names[0] : row.names[0].n;
+    return `<div class="tk-row missing"><div class="tk-info"><div class="tk-label">${row.label}</div>` +
+      `<div class="tk-pname">${shown}${help}</div></div><div class="tk-val"><span class="tk-num">—</span></div></div>`;
+  }
+  const { name, scale, entry } = res;
+  _tkoffRowIndex.set(name, { row, scale });
+  const pending = _param.pendingSet.has(name) || _tkoffStaged.has(name);
+  const editing = _param.editing === 'tk:' + name;
+  const meta = metaFor(name);
+  const info = `<div class="tk-info"><div class="tk-label">${row.label}</div><div class="tk-pname">${name}${help}</div></div>`;
+
+  if (row.type === 'adv') {
+    // 0/1 enum → toggle switch, everything else → expandable enum/bitmask editor
+    const isBool = meta && meta.values && Object.keys(meta.values).every(k => k === '0' || k === '1');
+    if (isBool) {
+      return `<div class="tk-row${pending ? ' pending' : ''}">${info}` +
+        `<div class="tk-switch${entry.value ? ' on' : ''}" onclick="tkoffToggle('${name}')"></div></div>`;
+    }
+    if (editing) {
+      return `<div class="tk-row" style="flex-wrap:wrap">${info}` +
+        `<div class="tk-edit-row" style="width:100%">${_paramEditorHtml(name, entry)}` +
+        `<button class="param-edit-btn save" onclick="saveParamEdit('${name}')">Save</button>` +
+        `<button class="param-edit-btn cancel" onclick="cancelParamEdit()">Cancel</button></div></div>`;
+    }
+    const lbl = meta && meta.values && meta.values[entry.value] != null
+      ? meta.values[entry.value] : _paramValueDisplay(entry);
+    return `<div class="tk-row${pending ? ' pending' : ''}" onclick="tkoffAdv('${name}')">${info}` +
+      `<div class="tk-val"><span class="tk-num" style="font-size:13px">${lbl}</span></div></div>`;
+  }
+
+  // Numeric row: − / value / + steppers, tap the value to type it in
+  const dp = row.dp ?? 1;
+  const disp = _tkoffStaged.has(name) ? _tkoffStaged.get(name).disp : entry.value * scale;
+  if (editing) {
+    return `<div class="tk-row" style="flex-wrap:wrap">${info}` +
+      `<div class="tk-edit-row"><input id="tk-edit-input" type="number" inputmode="decimal" step="${row.step}" value="${(+disp).toFixed(dp)}"` +
+      ` style="width:92px;background:#0d1117;border:1px solid #58a6ff;border-radius:8px;color:#e6edf3;padding:8px;font-size:16px;text-align:center">` +
+      `<span class="tk-unit">${row.unit || ''}</span>` +
+      `<button class="param-edit-btn save" onclick="tkoffSaveNum('${name}')">Save</button>` +
+      `<button class="param-edit-btn cancel" onclick="cancelParamEdit()">Cancel</button></div></div>`;
+  }
+  return `<div class="tk-row${pending ? ' pending' : ''}">${info}` +
+    `<button class="tk-step" onclick="tkoffStep('${name}',-1)">−</button>` +
+    `<div class="tk-val" id="tk-val-${name}" onclick="tkoffEditNum('${name}')">` +
+    `<span class="tk-num">${(+disp).toFixed(dp)}</span><span class="tk-unit">${row.unit || ''}</span></div>` +
+    `<button class="tk-step" onclick="tkoffStep('${name}',1)">+</button></div>`;
+}
+
+// Stepper: bump the displayed value immediately, debounce the PARAM_SET so a
+// burst of taps lands as a single write (then the normal pendingSet/echo flow
+// confirms it).
+function tkoffStep(name, dir) {
+  const ent = _tkoffRowIndex.get(name);
+  const p = _param.store.get(name);
+  if (!ent || !p) return;
+  const { row, scale } = ent;
+  const dp = row.dp ?? 1;
+  const cur = _tkoffStaged.has(name) ? _tkoffStaged.get(name).disp : p.value * scale;
+  let disp = Math.min(row.max, Math.max(row.min, cur + dir * row.step));
+  disp = parseFloat(disp.toFixed(Math.max(dp, 3)));
+  const prev = _tkoffStaged.get(name);
+  if (prev) clearTimeout(prev.timer);
+  const timer = setTimeout(() => {
+    _tkoffStaged.delete(name);
+    const raw = Math.round((disp / scale) * 1e6) / 1e6;
+    const cur2 = _param.store.get(name);   // re-fetch: store entries are replaced on PARAM_VALUE
+    if (cur2 && Math.abs(cur2.value - raw) > 1e-9) setParamWithRetry(name, raw);
+    if (_param.drawerOpen && _param.tab === 'takeoff') renderTakeoff();
+  }, 700);
+  _tkoffStaged.set(name, { disp, timer });
+  const el = document.getElementById('tk-val-' + name);
+  if (el) {
+    el.querySelector('.tk-num').textContent = disp.toFixed(dp);
+    el.closest('.tk-row').classList.add('pending');
+  }
+  vibe(10);
+}
+
+function tkoffToggle(name) {
+  const p = _param.store.get(name);
+  if (!p) return;
+  setParamWithRetry(name, p.value ? 0 : 1);
+  vibe(10);
+  renderTakeoff();
+}
+
+function tkoffAdv(name) {
+  _param.editing = 'tk:' + name;
+  renderTakeoff();
+}
+
+function tkoffEditNum(name) {
+  _param.editing = 'tk:' + name;
+  renderTakeoff();
+  setTimeout(() => {
+    const i = document.getElementById('tk-edit-input');
+    if (i) { i.focus(); i.select && i.select(); }
+  }, 60);
+}
+
+function tkoffSaveNum(name) {
+  const inp = document.getElementById('tk-edit-input');
+  const ent = _tkoffRowIndex.get(name);
+  if (!inp || !ent) { _param.editing = null; renderTakeoff(); return; }
+  let disp = parseFloat(inp.value);
+  if (!isFinite(disp)) { showToast('⚠ Invalid number: ' + inp.value); return; }
+  disp = Math.min(ent.row.max, Math.max(ent.row.min, disp));
+  _param.editing = null;
+  const raw = Math.round((disp / ent.scale) * 1e6) / 1e6;
+  const p = _param.store.get(name);
+  if (!p || Math.abs(p.value - raw) < 1e-9) { renderTakeoff(); return; }
+  setParamWithRetry(name, raw);
+  renderTakeoff();
+}
+
 function refreshParams() {
-  if (_param.downloading) return;
+  if (_param.downloading) { stopParamDownload(); return; }
   startParamDownload();
 }
 
@@ -2740,11 +4165,24 @@ function _paramRowHtml(name, entry, isFav) {
 
 function renderParams() {
   if (!_param.drawerOpen) return;
+  // Keep the Servos tab fresh as SERVOn_* params stream in (it reads _param.store),
+  // but never while a servo editor is open — that would discard the user's input.
+  if (_param.tab === 'servos' && _param.servoEditing == null) renderServos();
+  // Same for the Takeoff tab — skip while one of its editors is open.
+  if (_param.tab === 'takeoff' && !String(_param.editing || '').startsWith('tk:')) renderTakeoff();
   const body = document.getElementById('params-body');
   const meta = document.getElementById('params-meta-count');
   const status = document.getElementById('params-meta-status');
   const prog = document.getElementById('params-progress');
   const fill = document.getElementById('params-progress-fill');
+
+  // Make it explicit which plane these params belong to once a fleet is present.
+  const title = document.getElementById('params-title');
+  if (title) {
+    title.textContent = vehicles.size > 1 && activeSysId != null
+      ? 'Parameters · SYS ' + activeSysId
+      : 'ArduPilot Parameters';
+  }
 
   // Progress bar
   if (_param.downloading && _param.count > 0) {
@@ -2757,9 +4195,15 @@ function renderParams() {
     status.textContent = 'requesting…';
   } else {
     prog.classList.remove('active');
-    status.textContent = _param.store.size ? 'ready' : 'no data';
+    status.textContent = _param.fresh ? 'ready' : (_param.store.size ? 'stopped' : 'no data');
   }
   meta.textContent = _param.store.size + (_param.count ? ' / ' + _param.count : '') + ' params';
+
+  const refreshBtn = document.getElementById('params-refresh-btn');
+  if (refreshBtn) {
+    refreshBtn.textContent = _param.downloading ? '⏹' : '⟳';
+    refreshBtn.title = _param.downloading ? 'Stop download' : 'Re-download all';
+  }
 
   // Empty state
   if (_param.store.size === 0) {
@@ -2847,6 +4291,70 @@ function saveParamEdit(name) {
 }
 
 // (Search listener is attached lazily in _wireParamsDrawer() once the drawer DOM exists.)
+
+// ── In-app update prompt ──────────────────────────────────────────────────
+// MainActivity.startUpdateCheck() invokes window.onUpdateAvailable when GitHub
+// releases reports a newer version than BuildConfig.VERSION_NAME.
+window.onUpdateAvailable = function(version, notes) {
+  const overlay = document.getElementById('upd-overlay');
+  document.getElementById('upd-version').textContent = 'Version ' + version;
+  document.getElementById('upd-notes').textContent   = (notes || '').slice(0, 240);
+  document.getElementById('upd-progress-wrap').classList.remove('show');
+  document.getElementById('upd-progress-bar').style.width = '0%';
+  document.getElementById('upd-now').textContent = 'Update now';
+  document.getElementById('upd-now').disabled = false;
+  overlay.classList.add('show');
+};
+
+window.onUpdateStatus = function(state, payload) {
+  if (state === 'downloading') {
+    const pct = Math.max(0, Math.min(100, Number(payload) || 0));
+    document.getElementById('upd-progress-wrap').classList.add('show');
+    document.getElementById('upd-progress-bar').style.width = pct + '%';
+    document.getElementById('upd-now').textContent = 'Downloading ' + pct + '%';
+    document.getElementById('upd-now').disabled = true;
+  } else if (state === 'installing') {
+    document.getElementById('upd-now').textContent = 'Installing…';
+  } else if (state === 'up-to-date') {
+    addLog('AeroNav GCS is up to date (v' + payload + ')', 6);
+  } else if (state === 'error') {
+    addLog('Update error: ' + payload, 4);
+    document.getElementById('upd-now').disabled = false;
+    document.getElementById('upd-now').textContent = 'Retry';
+  }
+};
+
+function dismissUpdateCard() {
+  document.getElementById('upd-overlay').classList.remove('show');
+}
+
+function acceptUpdate() {
+  if (window.Android && typeof window.Android.startUpdate === 'function') {
+    window.Android.startUpdate();
+  }
+}
+
+// Manual update check — fired when the user taps the version pill in the topbar.
+// Surfaces both up-to-date and error states (the auto-check on launch is silent).
+function checkForUpdatesNow() {
+  if (window.Android && typeof window.Android.checkForUpdates === 'function') {
+    addLog('Checking for updates…', 6);
+    window.Android.checkForUpdates();
+  } else {
+    addLog('Update check unavailable in this build', 4);
+  }
+}
+
+// Fill the version pill in the topbar from the native side.
+(function _fillAppVersion() {
+  try {
+    if (window.Android && typeof window.Android.getAppVersion === 'function') {
+      const v = window.Android.getAppVersion();
+      const el = document.getElementById('app-version');
+      if (el && v) el.textContent = 'v' + v;
+    }
+  } catch (e) { /* not running inside the WebView — ignore */ }
+})();
 </script>
 <div id="comms-overlay">
   <div id="comms-title"></div>
@@ -2863,6 +4371,20 @@ function saveParamEdit(name) {
   <button id="comms-dismiss-btn" onclick="dismissCommsOverlay()">✕  DISMISS</button>
 </div>
 <div id="toast"></div>
+
+<!-- ── In-app update prompt (driven by MainActivity.UpdateChecker) ──────── -->
+<div id="upd-overlay">
+  <div id="upd-card">
+    <div id="upd-title">UPDATE AVAILABLE</div>
+    <div id="upd-version"></div>
+    <div id="upd-notes"></div>
+    <div id="upd-progress-wrap"><div id="upd-progress-bar"></div></div>
+    <div id="upd-actions">
+      <button id="upd-later" onclick="dismissUpdateCard()">Later</button>
+      <button id="upd-now"   onclick="acceptUpdate()">Update now</button>
+    </div>
+  </div>
+</div>
 
 <!-- Calibrations picker modal -->
 <div id="cal-pick-modal">
@@ -2882,8 +4404,8 @@ function saveParamEdit(name) {
     <div class="cp-opt" onclick="pickCalibration('accel')">
       <div class="cp-opt-icon">📐</div>
       <div class="cp-opt-body">
-        <div class="cp-opt-name">Accelerometer (6-position)</div>
-        <div class="cp-opt-desc">Place aircraft level, on each side, nose up/down, and on its back.</div>
+        <div class="cp-opt-name">Accelerometer (Level/Trim)</div>
+        <div class="cp-opt-desc">Quick single-snapshot level calibration. This firmware doesn't support the full 6-position cal.</div>
       </div>
     </div>
   </div>
@@ -2893,7 +4415,7 @@ function saveParamEdit(name) {
 <div id="accel-cal-modal">
   <div id="ac-box">
     <div id="ac-head">
-      <span id="ac-title">Accelerometer Calibration</span>
+      <span id="ac-title">Accelerometer (Level) Calibration</span>
       <button id="ac-close" onclick="cancelAccelCal()">✕</button>
     </div>
     <div id="ac-instr">Place the plane flat and level on a stable surface, then tap START CAL.</div>
@@ -2969,12 +4491,32 @@ function saveParamEdit(name) {
   </div>
 </div>
 
+<!-- Picture-in-Picture mini HUD — opaque overlay on top of the whole UI -->
+<div id="pip-hud">
+  <div id="pip-map"></div>
+  <div class="pip-right">
+    <div class="pip-top"><span id="pip-mode">—</span><span id="pip-link"></span></div>
+    <div class="pip-grid">
+      <canvas id="pip-horizon" width="44" height="44"></canvas>
+      <div class="pip-cell"><div class="v" id="pip-alt">--</div><div class="l">ALT M</div></div>
+      <div class="pip-cell"><div class="v" id="pip-spd">--</div><div class="l">SPD M/S</div></div>
+      <div class="pip-cell"><div class="v" id="pip-batt">--</div><div class="l">BATT</div></div>
+      <div class="pip-cell"><div class="v" id="pip-sats">--</div><div class="l">SATS</div></div>
+    </div>
+  </div>
+</div>
+
 <div id="params-drawer">
   <div id="params-header">
     <div id="params-title-row">
-      <span id="params-title">ArduPilot Parameters</span>
-      <button class="params-icon-btn" onclick="refreshParams()" title="Re-download all">⟳</button>
+      <span id="params-title">Setup</span>
+      <button id="params-refresh-btn" class="params-icon-btn" onclick="refreshParams()" title="Re-download all">⟳</button>
       <button id="params-close-btn" onclick="closeParams()">✕</button>
+    </div>
+    <div id="setup-tabs">
+      <button id="setup-tab-params" class="setup-tab active" onclick="setSetupTab('params')">Parameters</button>
+      <button id="setup-tab-takeoff" class="setup-tab" onclick="setSetupTab('takeoff')">Takeoff</button>
+      <button id="setup-tab-servos" class="setup-tab" onclick="setSetupTab('servos')">Servos</button>
     </div>
     <input id="params-search" type="text" placeholder="Search (e.g. RTL, BATT, FENCE)…"
            autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
@@ -2982,6 +4524,29 @@ function saveParamEdit(name) {
     <div id="params-meta"><span id="params-meta-count">—</span><span id="params-meta-status">—</span></div>
   </div>
   <div id="params-body"></div>
+  <div id="takeoff-body" style="display:none"></div>
+  <div id="servos-body" style="display:none"></div>
+</div>
+
+<!-- Mission log drawer -->
+<div id="missions-drawer">
+  <div id="missions-header">
+    <div id="missions-title-row">
+      <span id="missions-title">Mission Log</span>
+      <button id="missions-close-btn" onclick="closeMissions()">✕</button>
+    </div>
+    <div id="mission-log-current">—</div>
+    <div id="missions-save-row">
+      <input id="mission-log-name" type="text" placeholder="Name this mission…"
+             autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="mission-log-save-btn" onclick="saveCurrentMission()" disabled>💾 Save</button>
+    </div>
+  </div>
+  <div id="missions-list-body"></div>
+  <div id="missions-log-empty">
+    No saved missions yet.<br>
+    <span style="font-size:0.9em;color:#484f58">Save the FC's current mission here for reference — it won't be re-uploaded.</span>
+  </div>
 </div>
 </body>
 </html>

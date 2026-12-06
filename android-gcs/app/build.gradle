@@ -7,29 +7,34 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.aeronav.gcs"
+        applicationId 'com.aeronav.gcs'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 26071900
+        versionName '2026.7.19'
+    }
+
+    buildFeatures {
+        buildConfig true   // code uses BuildConfig.VERSION_NAME
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
-        }
-        debug {
-            debuggable true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
 
 dependencies {
+    // Versions read from the recovered APK where it recorded them
     implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core:1.13.1'                     // FileProvider
+    implementation 'com.github.mik3y:usb-serial-for-android:3.8.1' // UsbLink (FTDI/CP210x/CH34x/CDC/Prolific)
+    implementation 'com.herohan:UVCAndroid:1.0.7'                  // VideoFeed (USB UVC capture)
 }

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="leaflet.min.css">
+<style>
+html,body,#m{margin:0;width:100%;height:100%;background:#0a0e15;overflow:hidden}
+.leaflet-container{background:#0a0e15}
+#wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font:500 11px/1 system-ui,sans-serif;color:rgba(230,237,243,.45);letter-spacing:.04em;z-index:500;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="m"></div>
+<div id="wait">Waiting for position</div>
+<script src="leaflet.min.js"></script>
+<script>
+// Corner mini map shown while the video is full-screen. Map + plane only, no
+// controls. MainActivity calls setPlane([lat, lon, hdg]) with the active
+// vehicle's position, read from gcs.html.
+const ZOOM = 16;
+const map = L.map('m', {
+  center: [0, 0], zoom: 2,
+  zoomControl: false, attributionControl: false,
+  dragging: false, touchZoom: false, doubleClickZoom: false,
+  scrollWheelZoom: false, boxZoom: false, keyboard: false,
+});
+
+// Read-through of gcs.html's IndexedDB tile cache (same origin), so areas
+// already viewed on the main map also work offline here.
+let tileDb = null;
+(function openDb() {
+  const req = indexedDB.open('aeronav-tiles-v1', 1);
+  req.onupgradeneeded = e => e.target.result.createObjectStore('tiles');
+  req.onsuccess = e => { tileDb = e.target.result; };
+})();
+function dbGet(key) {
+  return new Promise(res => {
+    if (!tileDb) { res(null); return; }
+    try {
+      const r = tileDb.transaction('tiles', 'readonly').objectStore('tiles').get(key);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror   = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+const CachedLayer = L.TileLayer.extend({
+  createTile(coords, done) {
+    const img = document.createElement('img');
+    const url = this.getTileUrl(coords);
+    dbGet(`${coords.z}/${coords.x}/${coords.y}`).then(cached => {
+      img.onload = () => done(null, img);
+      img.onerror = () => done(null, img);
+      img.src = cached ? URL.createObjectURL(cached) : url;
+    });
+    return img;
+  }
+});
+new CachedLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 19 }).addTo(map);
+
+const plane = L.marker([0, 0], {
+  interactive: false,
+  icon: L.divIcon({
+    className: '',
+    html: '<svg width="26" height="26" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" ' +
+          'style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))">' +
+          '<g><polygon points="20,3 33,35 20,28 7,35" fill="#58a6ff" stroke="#ffffff" ' +
+          'stroke-width="2.5" stroke-linejoin="round"/></g></svg>',
+    iconSize: [26, 26], iconAnchor: [13, 13],
+  }),
+});
+let hasFix = false;
+
+window.setPlane = function (p) {
+  if (!p || p[0] == null || (p[0] === 0 && p[1] === 0)) return;
+  const ll = [p[0], p[1]];
+  if (!hasFix) {
+    hasFix = true;
+    document.getElementById('wait').remove();
+    plane.setLatLng(ll).addTo(map);
+    map.setView(ll, ZOOM, { animate: false });
+  } else {
+    plane.setLatLng(ll);
+    map.panTo(ll, { animate: true, duration: 0.25, easeLinearity: 1 });
+  }
+  const g = plane.getElement() && plane.getElement().querySelector('g');
+  if (g) g.setAttribute('transform', `rotate(${p[2] || 0},20,20)`);
+};
+
+// The WebView is created hidden; fix the size once it's actually shown.
+window.onShown = function () { map.invalidateSize(); };
+</script>
+</body>
+</html>
