@@ -29,6 +29,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import com.serenegiant.usb.USBMonitor;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -57,6 +58,9 @@ public class MainActivity extends Activity {
     WifiManager.WifiLock wifiLock;
     boolean videoLive = false;
     boolean videoFull = false;
+    // Fullscreen video: mini-map swiped away (tap the video to bring it back)
+    boolean miniMapHidden = false;
+    float mapDownX, mapDownY;
     boolean inPip = false;
     float videoAspect = 1.7777778f;
     volatile String fcIp = "192.168.4.1";
@@ -103,11 +107,14 @@ public class MainActivity extends Activity {
         View vv = this.videoFeed.getView();
         vv.setVisibility(8);
         vv.setOnClickListener(v -> {
-            if (this.videoFull) {
-                return;
+            if (!this.videoFull) {
+                this.videoFull = true;
+                this.miniMapHidden = false;   // map shows again on each fullscreen entry
+                applyVideoLayout();
+            } else if (this.miniMapHidden) {
+                this.miniMapHidden = false;   // tap video brings a swiped-away map back
+                applyVideoLayout();
             }
-            this.videoFull = true;
-            applyVideoLayout();
         });
         this.videoRoot.addView(vv);
         this.miniMap = new WebView(this);
@@ -120,11 +127,31 @@ public class MainActivity extends Activity {
         this.miniMap.setVerticalScrollBarEnabled(false);
         this.miniMap.setHorizontalScrollBarEnabled(false);
         this.miniMap.setVisibility(8);
+        // Mini-map: swipe left or down (toward its corner) hides it; a tap exits fullscreen.
         this.miniMap.setOnTouchListener((v, e) -> {
-            if (e.getAction() == 1) {
-                this.videoFull = false;
-                applyVideoLayout();
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                this.mapDownX = e.getRawX();
+                this.mapDownY = e.getRawY();
+                return true;
             }
+            if (action != MotionEvent.ACTION_UP) {
+                return true;
+            }
+            float dx = e.getRawX() - this.mapDownX;
+            float dy = e.getRawY() - this.mapDownY;
+            float thr = getResources().getDisplayMetrics().density * 40.0f;
+            if (-dx > thr || dy > thr) {
+                this.miniMapHidden = true;
+                applyVideoLayout();
+                Toast.makeText(this, "Map hidden \u2014 tap the video to show it", Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            if (Math.abs(dx) >= thr || Math.abs(dy) >= thr) {
+                return true;   // some other drag: ignore
+            }
+            this.videoFull = false;
+            applyVideoLayout();
             return true;
         });
         this.miniMap.loadUrl("file:///android_asset/minimap.html");
@@ -284,7 +311,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Lays out video/map, then keeps the mini-map hidden if it was swiped away in fullscreen. */
     void applyVideoLayout() {
+        applyVideoLayoutBase();
+        if (this.videoFull && this.miniMapHidden) {
+            this.miniMap.setVisibility(View.GONE);
+            this.cornerFrame.setVisibility(View.GONE);
+            stopMiniMapFollow();
+        }
+    }
+
+    void applyVideoLayoutBase() {
         if (this.videoRoot == null) {
             return;
         }
@@ -436,7 +473,6 @@ public class MainActivity extends Activity {
         int msgId;
         int po;
         long now = System.currentTimeMillis();
-        LinkService.Tele.lastRxMs = now;
         LinkService.Tele.linkType = this.usbActive ? "USB" : "WiFi UDP";
         boolean sawValidVehicleHb = false;
         int end2 = off + len;
@@ -488,6 +524,9 @@ public class MainActivity extends Activity {
                         end = end2;
                         this.vehiclesSeen.put(Integer.valueOf(sysid), Long.valueOf(now));
                         sawValidVehicleHb = true;
+                        // Link counts as alive only on a CRC-valid vehicle heartbeat, not on
+                        // any packet (other devices' chatter used to mask a real link loss).
+                        LinkService.Tele.lastRxMs = now;
                     }
                 }
                 i = (po + payLen) - 1;
@@ -646,9 +685,12 @@ public class MainActivity extends Activity {
                 while (this.udpActive) {
                     DatagramPacket pkt = new DatagramPacket(buf, buf.length);
                     s.receive(pkt);
-                    this.peers.add(new InetSocketAddress(pkt.getAddress(), pkt.getPort()));
-                    Log.d(TAG, "UDP rx " + pkt.getLength() + "b from " + pkt.getAddress());
                     boolean sawVehicle = feedLinkParser(pkt.getData(), i, pkt.getLength());
+                    // Only real vehicles become send targets. Previously every device that
+                    // sent us any UDP packet was added, and the set grew without bound.
+                    if (sawVehicle) {
+                        this.peers.add(new InetSocketAddress(pkt.getAddress(), pkt.getPort()));
+                    }
                     if (!peerDetected && sawVehicle) {
                         peerDetected = true;
                         String srcIp = pkt.getAddress().getHostAddress();
@@ -742,6 +784,36 @@ public class MainActivity extends Activity {
                     MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
                 } else {
                     MainActivity.this.usbLink.send(data);
+                }
+            });
+        }
+
+        /**
+         * Commands: one copy to each vehicle we have heard from (its source address), or
+         * to the configured FC address before any vehicle is known. sendBroadcast is kept
+         * for the discovery heartbeat only — using it for commands delivered each one
+         * 2–3 times (subnet broadcast + 255.255.255.255 + unicast).
+         */
+        @JavascriptInterface
+        public void sendToVehicles(final String b64) {
+            MainActivity.this.exec.submit(() -> {
+                byte[] data = Base64.decode(b64, Base64.NO_WRAP);
+                if (MainActivity.this.usbActive) {
+                    MainActivity.this.usbLink.send(data);
+                    return;
+                }
+                if (MainActivity.this.peers.isEmpty()) {
+                    MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
+                    return;
+                }
+                for (InetSocketAddress p : MainActivity.this.peers) {
+                    String host = p.getAddress().getHostAddress();
+                    MainActivity.this.udpSend(data, host, p.getPort());
+                    // Some bridges send from an ephemeral port but listen on the configured
+                    // one; cover that case without broadcasting.
+                    if (p.getPort() != MainActivity.this.sendPort) {
+                        MainActivity.this.udpSend(data, host, MainActivity.this.sendPort);
+                    }
                 }
             });
         }

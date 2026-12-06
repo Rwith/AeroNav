@@ -17,6 +17,14 @@ body{display:flex;flex-direction:column}
   background:#161b22;border-bottom:1px solid #30363d;padding:0 clamp(8px,3.5vw,16px);flex-shrink:0;z-index:1000;position:relative}
 #status-dot{width:clamp(7px,2.2vw,10px);height:clamp(7px,2.2vw,10px);border-radius:50%;background:#f85149;flex-shrink:0;transition:background .3s}
 #status-dot.ok{background:#3fb950;animation:pulse 2s infinite}
+#sign-badge{font-size:clamp(10px,3vw,13px);line-height:1;cursor:pointer;flex-shrink:0}
+.set-sec{border-top:1px solid #30363d;margin-top:clamp(10px,3vw,16px);padding-top:clamp(10px,3vw,14px)}
+.set-sec-title{font-size:clamp(11px,3.2vw,13px);font-weight:700;color:#e6edf3;margin-bottom:6px}
+#sign-status{font-size:clamp(9.5px,2.8vw,11.5px);color:#8b949e;margin-bottom:8px;line-height:1.4}
+#sign-status.good{color:#3fb950}
+.set-note{font-size:clamp(9px,2.6vw,11px);color:#6e7681;line-height:1.45;margin-top:8px}
+.set-btn-sec{background:#21262d;color:#c9d1d9;border:1px solid #30363d}
+.set-btn-warn{background:#3a1d1d;color:#f85149;border:1px solid #5a2a2a}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,185,80,.4)}50%{box-shadow:0 0 0 5px rgba(63,185,80,0)}}
 #app-name{font-size:clamp(11px,3.5vw,15px);font-weight:700;color:#58a6ff;flex:1}
 #app-version{font-size:9px;font-weight:700;letter-spacing:.5px;color:#8b949e;
@@ -308,7 +316,7 @@ body{display:flex;flex-direction:column}
 #settings-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
   z-index:9999;align-items:center;justify-content:center}
 #settings-box{background:#161b22;border:1px solid #30363d;border-radius:12px;
-  padding:clamp(14px,4vw,22px);width:min(300px,90vw)}
+  padding:clamp(14px,4vw,22px);width:min(340px,92vw);max-height:92vh;overflow-y:auto}
 .set-head{font-size:clamp(12px,3.5vw,15px);font-weight:700;color:#e6edf3;margin-bottom:clamp(10px,3.5vw,18px)}
 .set-field{margin-bottom:clamp(8px,2.8vw,13px)}
 .set-field label{display:block;font-size:clamp(9.5px,2.8vw,12px);color:#8b949e;margin-bottom:4px}
@@ -441,12 +449,66 @@ body{display:flex;flex-direction:column}
 #ac-next{background:#f0a500;color:#000}
 #ac-next:active{opacity:.8}
 #ac-next:disabled{background:#30363d;color:#6e7681;cursor:not-allowed}
+#ac-mode-row{display:flex;gap:4px;margin-bottom:8px}
+#ac-mode-row.locked{opacity:.45;pointer-events:none}
+#ac-pos-icon svg{display:block;margin:0 auto}
+#ac-reboot,#cc-reboot{flex:1;padding:clamp(8px,2.5vw,11px);border-radius:8px;border:none;
+  background:#58a6ff;color:#000;font-weight:700;font-size:clamp(11px,3.3vw,14px);cursor:pointer}
+#ac-reboot:active,#cc-reboot:active{opacity:.8}
+#cc-comps{font-size:clamp(9.5px,2.8vw,11.5px);color:#8b949e;margin:-4px 0 8px;min-height:1em}
+/* Phones in landscape (this app is landscape-only): put the visual beside the
+   controls so the buttons stay on screen while the aircraft is being handled. */
+@media (max-height:520px) and (min-width:560px){
+  #cc-box,#ac-box{width:min(700px,94vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    column-gap:14px;align-content:start}
+  #cc-box>*,#ac-box>*{grid-column:2}
+  #cc-svg{grid-column:1;grid-row:1 / span 8;height:auto;min-height:0;margin:0;align-self:stretch}
+  #ac-pos-card{grid-column:1;grid-row:1 / span 8;margin:0;display:flex;flex-direction:column;
+    justify-content:center;padding:10px}
+  #cc-instr,#ac-instr{margin-bottom:6px}
+  #cc-strict{margin-bottom:6px}
+}
 
 #params-drawer{position:fixed;top:0;right:0;bottom:0;
   width:min(420px,92vw);background:#0d1117;border-left:1px solid #30363d;
   z-index:9500;transform:translateX(105%);transition:transform .25s ease-out;
   display:flex;flex-direction:column;box-shadow:-6px 0 22px rgba(0,0,0,.55)}
 #params-drawer.open{transform:translateX(0)}
+#params-drawer.wide{width:min(980px,98vw)}
+#tune-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:clamp(6px,2vw,10px) clamp(8px,2.5vw,12px) 0;position:relative}
+.tn-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.tn-seg{display:flex;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:9px;padding:3px}
+.tn-seg button{background:none;border:none;color:#8b949e;font-weight:700;font-size:12.5px;padding:7px 14px;border-radius:7px}
+.tn-seg button.on{background:rgba(88,166,255,.15);color:#58a6ff}
+.tn-seg button:disabled{opacity:.35}
+.tn-link{font-size:12px;color:#c9d1d9;display:flex;align-items:center;gap:6px}
+.tn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;align-items:start}
+.tn-card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:10px 12px 4px}
+.tn-title{font-size:13px;font-weight:800;color:#e6edf3;letter-spacing:.3px}
+.tn-hint{font-size:10.5px;color:#8b949e;margin:2px 0 4px;line-height:1.4}
+.tn-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #21262d}
+.tn-row:first-of-type{border-top:none}
+.tn-info{flex:1;min-width:0}
+.tn-label{font-size:12.5px;color:#e6edf3}
+.tn-unit{font-size:10px;color:#8b949e}
+.tn-pname{font-size:9.5px;color:#6e7681;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-undo{color:#58a6ff;text-decoration:underline;cursor:pointer}
+.tn-step{width:40px;height:40px;flex:0 0 40px;border-radius:9px;background:#21262d;border:1px solid #30363d;
+  color:#58a6ff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;user-select:none}
+.tn-step:active{background:rgba(88,166,255,.18)}
+.tn-val{width:78px;flex:0 0 78px;text-align:center;background:#0d1117;border:1px solid #30363d;border-radius:8px;
+  color:#e6edf3;font-size:16px;font-weight:700;padding:7px 2px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.tn-val::-webkit-inner-spin-button,.tn-val::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tn-row.changed .tn-val{border-color:#d29922;color:#f0a500}
+.tn-row.writing .tn-val{border-style:dashed}
+.tn-row.out .tn-val{border-color:#f85149}
+.tn-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin:10px -12px 0;padding:10px 12px;
+  background:#0d1117;border-top:1px solid #30363d;font-size:12px;color:#8b949e}
+.tn-bar span{flex:1}
+.tn-bar.active span{color:#f0a500;font-weight:700}
+.tn-btn{border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px}
+.tn-btn.ok{background:#3fb950;color:#000}.tn-btn.sec{background:#30363d;color:#c9d1d9}
+.tn-btn:disabled{opacity:.35}
 #params-header{flex-shrink:0;padding:clamp(10px,3vw,14px) clamp(10px,3vw,14px) clamp(6px,2vw,9px);
   border-bottom:1px solid #30363d}
 #params-title-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -455,6 +517,7 @@ body{display:flex;flex-direction:column}
   color:#8b949e;font-size:clamp(11px,3.2vw,13px);font-weight:700;cursor:pointer;
   padding:clamp(5px,1.8vw,8px) clamp(8px,2.5vw,12px)}
 .params-icon-btn:active{background:#30363d;color:#c9d1d9}
+#params-reboot-btn{color:#f0a500;border-color:#5a4a1d}
 #params-close-btn{background:none;border:none;color:#8b949e;font-size:clamp(18px,5vw,24px);
   cursor:pointer;padding:0 6px;line-height:1}
 #params-search{width:100%;background:#161b22;border:1px solid #30363d;border-radius:7px;
@@ -676,6 +739,7 @@ body.pip #pip-hud{display:flex}
 <!-- Topbar -->
 <div id="topbar">
   <div id="status-dot"></div>
+  <span id="sign-badge" style="display:none" onclick="showSettings()"></span>
   <div id="app-name">AeroNav GCS</div>
   <span id="app-version" onclick="checkForUpdatesNow()" title="Tap to check for updates">v?</span>
   <span id="mode-badge">—</span>
@@ -729,6 +793,11 @@ body.pip #pip-hud{display:flex}
         <div class="hud-cell" data-cell-id="gps" id="gps-cell"><div class="hud-lbl">GPS SATS</div><div class="hud-val" id="h-gps">—</div></div>
         <div class="hud-cell" data-cell-id="dist"><div class="hud-lbl">DIST HOME</div><div class="hud-val" id="h-dist">—</div><div class="hud-unit" id="h-dist-unit">m</div></div>
         <div class="hud-cell" data-cell-id="brg"><div class="hud-lbl">BRG HOME</div><div class="hud-val" id="h-brg">—</div><div class="hud-unit">°</div></div>
+        <div class="hud-cell" data-cell-id="aspd"><div class="hud-lbl">AIRSPEED</div><div class="hud-val" id="h-aspd">—</div><div class="hud-unit">km/h</div></div>
+        <div class="hud-cell" data-cell-id="wind"><div class="hud-lbl">WIND</div><div class="hud-val" id="h-wind">—</div><div class="hud-unit" id="h-wind-unit">km/h</div></div>
+        <div class="hud-cell" data-cell-id="glide" id="glide-cell"><div class="hud-lbl">GLIDE HOME</div><div class="hud-val" id="h-glide">—</div><div class="hud-unit" id="h-glide-unit">reach</div></div>
+        <div class="hud-cell" data-cell-id="ftime"><div class="hud-lbl">FLIGHT TIME</div><div class="hud-val" id="h-ftime">—</div></div>
+        <div class="hud-cell" data-cell-id="btime" id="btime-cell"><div class="hud-lbl">BATT LEFT</div><div class="hud-val" id="h-btime">—</div><div class="hud-unit" id="h-btime-unit"></div></div>
         <div class="hud-cell" data-cell-id="esc1-rpm"><div class="hud-lbl" id="lbl-esc1-rpm">ESC RPM</div><div class="hud-val" id="h-esc1-rpm">—</div></div>
         <div class="hud-cell" data-cell-id="esc1-tmp" id="cell-esc1-tmp"><div class="hud-lbl" id="lbl-esc1-tmp">ESC TEMP</div><div class="hud-val" id="h-esc1-tmp">—</div><div class="hud-unit">°C</div></div>
       </div>
@@ -791,9 +860,32 @@ body.pip #pip-hud{display:flex}
       <label>UDP Send Port (FC listens)</label>
       <input id="s-send" type="number" inputmode="numeric" value="14555">
     </div>
+    <div class="set-field">
+      <label>Glide ratio (L/D) for GLIDE HOME — motor off</label>
+      <input id="s-glide" type="number" inputmode="decimal" step="0.5" min="2" max="40" value="8" onchange="setGlideRatio(this.value)">
+    </div>
     <div class="set-row">
       <button class="set-btn set-btn-ok" onclick="applySettings()">Connect</button>
       <button class="set-btn set-btn-cancel" onclick="hideSettings()">Cancel</button>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-title">🔒 Link security — MAVLink signing</div>
+      <div id="sign-status">Off — commands are unsigned.</div>
+      <div class="set-field">
+        <label>Passphrase (same one works in Mission Planner / MAVProxy)</label>
+        <input id="s-sign-pass" type="password" autocomplete="off" placeholder="at least 8 characters">
+      </div>
+      <div class="set-row">
+        <button class="set-btn set-btn-ok" onclick="if (setSigningPassphrase(document.getElementById('s-sign-pass').value)) document.getElementById('s-sign-pass').value=''">Use in app</button>
+        <button class="set-btn set-btn-sec" onclick="sendKeyToAircraft()">Send to aircraft</button>
+      </div>
+      <div class="set-row">
+        <button class="set-btn set-btn-warn" onclick="disableSigningOnAircraft()">Disable on aircraft</button>
+        <button class="set-btn set-btn-cancel" onclick="clearSigningKey()">Forget in app</button>
+      </div>
+      <div class="set-note">Set the passphrase here first, then send it to the aircraft while it is disarmed, ideally over USB.
+        After that the aircraft ignores unsigned commands on Wi-Fi/radio links. USB always accepts unsigned commands,
+        so a lost passphrase can be reset there (this app or Mission Planner). Reinstalling the app forgets the key — re-enter the passphrase.</div>
     </div>
   </div>
 </div>
@@ -827,6 +919,10 @@ function makeVehicle(sysid) {
     battPct: null, volts: null, gpsFix: 0, gpsSats: 0,
     roll: null, pitch: null,
     homeLat: null, homeLon: null,
+    // Fixed-wing extras
+    airspeed: null, windDir: null, windSpd: null,
+    armedAt: null, lastFlightMs: 0,
+    currentA: null, battMahUsed: null, battTimeRemS: null,
     // Per-ESC RPMs and temps (up to 12). Indexes 0..11 = ESC 1..12.
     escRpms:  new Array(12).fill(null),
     escTemps: new Array(12).fill(null),
@@ -1304,8 +1400,10 @@ function u32(p, o) { return new DataView(p.buffer, p.byteOffset+o, 4).getUint32(
 
 let _lastSysId = 1;
 
+let _lastSigState = 'none', _lastLinkSrc = 'default';   // 'none' (v1) | 'unsigned' | 'signed'
+
 class MAVParser {
-  constructor(onMsg) { this._buf = new Uint8Array(0); this._onMsg = onMsg; }
+  constructor(onMsg, src) { this._buf = new Uint8Array(0); this._onMsg = onMsg; this._src = src || 'default'; }
   push(bytes) {
     const c = new Uint8Array(this._buf.length + bytes.length);
     c.set(this._buf); c.set(bytes, this._buf.length); this._buf = c;
@@ -1319,25 +1417,24 @@ class MAVParser {
       else { this._buf = this._buf.slice(1); }
     }
   }
+  // Every frame is CRC-checked against CRC_EXTRA before it is used. A frame that fails
+  // (line noise on a serial radio, or a stray 0xFE/0xFD inside other data) costs one
+  // byte and the scan resyncs. A frame we have no CRC_EXTRA for can't be checked and
+  // isn't used anyway, so it is skipped whole.
   _tryV1() {
     const buf = this._buf;
     if (buf.length < 8) return false;
     const payLen = buf[1], frameLen = 8 + payLen;
+    // A known message can't be longer than its full length — this start byte is noise.
+    if (buf.length >= 6 && MSG_LEN[buf[5]] !== undefined && payLen > MSG_LEN[buf[5]]) { this._buf = buf.slice(1); return true; }
     if (buf.length < frameLen) return false;
-    _lastSysId = buf[3];
     const msgId = buf[5];
-    const payload = buf.slice(6, 6 + payLen);
-    // Only computed for HEARTBEAT — gates new-vehicle registration in handleMAV
-    // so stray LAN traffic that merely *looks* structurally like a HEARTBEAT
-    // (right magic byte, length, msgid, plausible type/autopilot) can't
-    // fabricate a phantom vehicle. Already-known vehicles ignore this flag.
-    let hbCrcValid = false;
-    if (msgId === 0) {
-      const crc = crc16([payLen, buf[2], buf[3], buf[4], msgId, ...payload, CRC_EXTRA[0]]);
-      hbCrcValid = (crc & 0xFF) === buf[6 + payLen] && ((crc >> 8) & 0xFF) === buf[7 + payLen];
-    }
+    const ok = _frameCrcOk(buf, 6 + payLen, msgId);
+    if (ok === false) { this._buf = buf.slice(1); return true; }
     this._buf = buf.slice(frameLen);
-    this._onMsg(msgId, payload, hbCrcValid);
+    if (ok === null) return true;
+    _lastSysId = buf[3]; _lastSigState = 'none'; _lastLinkSrc = this._src;
+    this._onMsg(msgId, _padPayload(msgId, buf.slice(6, 6 + payLen)), true);
     return true;
   }
   _tryV2() {
@@ -1347,19 +1444,51 @@ class MAVParser {
     const incompat = buf[2];
     const sigLen = (incompat & 0x01) ? 13 : 0; // MAVLINK_IFLAG_SIGNED adds 13-byte signature
     const frameLen = 12 + payLen + sigLen;
-    if (buf.length < frameLen) return false;
-    _lastSysId = buf[5];
     const msgId = buf[7] | (buf[8] << 8) | (buf[9] << 16);
-    const payload = buf.slice(10, 10 + payLen);
-    let hbCrcValid = false;
-    if (msgId === 0) {
-      const crc = crc16([payLen, buf[2], buf[3], buf[4], buf[5], buf[6], buf[7], buf[8], buf[9], ...payload, CRC_EXTRA[0]]);
-      hbCrcValid = (crc & 0xFF) === buf[10 + payLen] && ((crc >> 8) & 0xFF) === buf[11 + payLen];
-    }
+    // Same plausibility check as v1; also only flags 0/1 exist in incompat_flags.
+    if ((MSG_LEN[msgId] !== undefined && payLen > MSG_LEN[msgId]) || (incompat & ~0x01)) { this._buf = buf.slice(1); return true; }
+    if (buf.length < frameLen) return false;
+    const ok = _frameCrcOk(buf, 10 + payLen, msgId);
+    if (ok === false) { this._buf = buf.slice(1); return true; }
     this._buf = buf.slice(frameLen);
-    this._onMsg(msgId, payload, hbCrcValid);
+    if (ok === null) return true;
+    // Signed frame: check the signature when we hold a key. A mismatch means a different
+    // key (or forgery) — drop it, and say so now and then so a wrong passphrase is obvious.
+    if (sigLen) {
+      const ok2 = _verifySigned(buf, frameLen);
+      if (ok2 === false) {
+        _sign.badCount++;
+        if (Date.now() - _sign.lastBadLog > 5000) {
+          _sign.lastBadLog = Date.now();
+          addLog('⚠ Dropped ' + _sign.badCount + ' frame(s) from sys ' + buf[5] + ' signed with a different key — check the passphrase', 3);
+        }
+        return true;
+      }
+      _lastSigState = ok2 ? 'signed' : 'unsigned';
+    } else _lastSigState = 'unsigned';
+    _lastSysId = buf[5]; _lastLinkSrc = this._src;
+    this._onMsg(msgId, _padPayload(msgId, buf.slice(10, 10 + payLen)), true);
     return true;
   }
+}
+
+// true = CRC good, false = bad, null = unknown message (no CRC_EXTRA to check with).
+function _frameCrcOk(buf, crcPos, msgId) {
+  const extra = CRC_EXTRA[msgId];
+  if (extra === undefined) return null;
+  const crc = crc16([...buf.subarray(1, crcPos), extra]);
+  return (crc & 0xFF) === buf[crcPos] && (crc >> 8) === buf[crcPos + 1];
+}
+
+// MAVLink2 drops trailing zero bytes from payloads; receivers must put them back.
+// Without this, e.g. a GPS_RAW_INT with 0 sats/no fix arrives short and gets ignored,
+// leaving the last good fix on screen.
+function _padPayload(msgId, p) {
+  const full = MSG_LEN[msgId];
+  if (!full || p.length >= full) return p;
+  const q = new Uint8Array(full);
+  q.set(p);
+  return q;
 }
 
 // One parser per source endpoint ("ip:port", or "usb"). Two drones broadcasting
@@ -1369,7 +1498,7 @@ class MAVParser {
 const _mavParsers = new Map();
 function _parserFor(src) {
   let p = _mavParsers.get(src);
-  if (!p) { p = new MAVParser((msgId, payload, hbCrcValid) => handleMAV(msgId, payload, hbCrcValid)); _mavParsers.set(src, p); }
+  if (!p) { p = new MAVParser((msgId, payload, hbCrcValid) => handleMAV(msgId, payload, hbCrcValid), src); _mavParsers.set(src, p); }
   return p;
 }
 
@@ -1657,11 +1786,12 @@ window.onGCSReady = function(ip, recv, send, active) {
   _hbInterval = setInterval(sendHeartbeat, 1000);
   startCommsWatchdog();
   startVehicleSweep();
+  renderSigningStatus();
 };
 
 function sendHeartbeat() {
   // GCS heartbeat: custom_mode=0, type=6(GCS), autopilot=8(INVALID), base_mode=0, status=4(ACTIVE), mavlink_version=3
-  const frame = buildFrame(0, [0,0,0,0, 6, 0, 0, 4, 3]);
+  const frame = buildFrame(0, [0,0,0,0, 6, 8, 0, 4, 3]);
   const b64 = btoa(String.fromCharCode(...frame));
   if (typeof Android !== 'undefined') Android.sendBroadcast(b64);
 }
@@ -1678,6 +1808,15 @@ function handleMAV(msgId, p, hbCrcValid) {
   // vehicles keep updating from any message type — hbCrcValid isn't consulted.
   // HEARTBEAT payload: custom_mode u32 @0, type u8 @4, autopilot u8 @5.
   if (!vehicles.has(_lastSysId) && (msgId !== 0 || p.length < 6 || p[4] === 6 || p[5] === 8 || !hbCrcValid)) return;
+  // Signing: once a vehicle has sent us correctly signed frames, unsigned frames claiming to
+  // be it over the network are treated as spoofed — except RADIO_STATUS (109) / RADIO (166),
+  // which radios insert unsigned, and anything arriving over USB.
+  if (signingActive()) {
+    const known = vehicles.get(_lastSysId);
+    if (known && _lastSigState === 'signed' && !known.signedLink) { known.signedLink = true; renderSigningStatus(); }
+    if (known && known.signedLink && _lastSigState !== 'signed' && _lastLinkSrc !== 'usb' &&
+        msgId !== 109 && msgId !== 166) return;
+  }
   const v = getVehicle(_lastSysId);
   const isActive = () => v.sysid === activeSysId;
   switch (msgId) {
@@ -1686,7 +1825,10 @@ function handleMAV(msgId, p, hbCrcValid) {
       v.lastHbTime = Date.now();
       v.fcSysId    = _lastSysId;
       v.customMode = u32(p, 0);
+      const wasArmed = v.armed;
       v.armed      = !!(p[6] & 0x80);
+      if (v.armed && !wasArmed) v.armedAt = Date.now();                       // flight timer start
+      if (!v.armed && wasArmed && v.armedAt) { v.lastFlightMs = Date.now() - v.armedAt; v.armedAt = null; }
       const newType   = p[4]; // MAV_TYPE byte
       const typeChanged = newType !== v.mavType;
       v.mavType = newType;
@@ -1713,7 +1855,10 @@ function handleMAV(msgId, p, hbCrcValid) {
       break;
     }
     case 1:
-      if (p.length >= 31) { v.volts = u16(p, 14) / 1000; v.battPct = p[30]; }
+      // voltage_battery UINT16_MAX = unknown; battery_remaining is int8 with -1 = unknown
+      v.volts   = u16(p, 14) === 0xFFFF ? null : u16(p, 14) / 1000;
+      v.battPct = p[30] > 100 ? null : p[30];
+      _noteCurrent(v, new DataView(p.buffer, p.byteOffset).getInt16(16, true)); // current_battery, cA (-1 = unknown)
       break;
     case 24:
       if (p.length >= 30) { v.gpsFix = p[28]; v.gpsSats = p[29]; checkAutoHome(v); }
@@ -1726,11 +1871,12 @@ function handleMAV(msgId, p, hbCrcValid) {
       v.lat    = i32(p, 4)  / 1e7;
       v.lon    = i32(p, 8)  / 1e7;
       v.altRel = i32(p, 16) / 1000;
-      v.hdg    = u16(p, 26) / 100;
+      if (u16(p, 26) !== 0xFFFF) v.hdg = u16(p, 26) / 100; // UINT16_MAX = heading unknown
       updatePlane(v);
       checkAutoHome(v);
       break;
     case 74:
+      v.airspeed    = r32(p, 0);
       v.groundspeed = r32(p, 4);
       v.climbRate   = r32(p, 12);
       v.throttle    = u16(p, 18);
@@ -1766,20 +1912,38 @@ function handleMAV(msgId, p, hbCrcValid) {
       }
       break;
     }
+    case 168: { // WIND (ardupilotmega): direction the wind is coming FROM (deg), speed m/s
+      const dir = r32(p, 0), spd = r32(p, 4);
+      if (isFinite(dir) && isFinite(spd)) { v.windDir = ((dir % 360) + 360) % 360; v.windSpd = spd; }
+      break;
+    }
+    case 147: { // BATTERY_STATUS — first battery only
+      if (p[32] !== 0) break;
+      const dv = new DataView(p.buffer, p.byteOffset);
+      const used = dv.getInt32(0, true), rem = dv.getInt32(36, true);
+      v.battMahUsed  = used >= 0 ? used : null;
+      v.battTimeRemS = rem > 0 ? rem : null;            // 0 = FC doesn't provide it
+      _noteCurrent(v, dv.getInt16(30, true));
+      break;
+    }
     case 44: { // MISSION_COUNT
       const cnt = u16(p, 0);
+      // Only act on a COUNT we are waiting for: a repeated or late COUNT (duplicate
+      // REQUEST_LIST, or one arriving after MISSION_CURRENT already got the mission)
+      // must not restart the download.
+      if (!v.missionDl.active || v.missionDl.count > 0) return;
       clearTimeout(v.missionDl.timer); v.missionDl.timer = null; // stop request-list retries
       addLog('V' + v.sysid + ' MISSION_COUNT=' + cnt, 6);
-      if (cnt === 0) { addLog('No waypoints on V' + v.sysid, 6); v.missionDl.active = false; return; }
-      v.missionDl = { active: true, count: cnt, items: [], timer: null };
-      _requestMissionItem(v, 0);
+      if (cnt === 0) { addLog('No waypoints on V' + v.sysid, 6); v.missionDl.active = false; v.missionLoaded = true; return; }
+      _beginMissionItems(v, cnt);
       return;
     }
     case 39: // MISSION_ITEM (float lat/lon — old firmware fallback)
     case 73: { // MISSION_ITEM_INT (int32 lat/lon *1e7)
-      if (!v.missionDl.active) break;
-      clearTimeout(v.missionDl.timer);
       const seq2 = u16(p, 28);
+      // Only the item we asked for; duplicates (retries, v1+v2 replies, broadcast copies) are dropped.
+      if (!v.missionDl.active || seq2 !== v.missionDl.expect) break;
+      clearTimeout(v.missionDl.timer);
       let lat2, lon2;
       if (msgId === 73) {
         lat2 = p.length >= 24 ? i32(p, 16) / 1e7 : 0;
@@ -1793,9 +1957,8 @@ function handleMAV(msgId, p, hbCrcValid) {
         v.homeLat = lat2; v.homeLon = lon2; updateHomeMarker(v);
       }
       v.missionDl.items[seq2] = seq2 === 0 ? null : { lat: lat2, lon: lon2, alt: alt2 }; // seq0 = home, skip
-      const got = v.missionDl.items.filter(x => x !== undefined).length;
       addLog('V' + v.sysid + ' WP ' + seq2 + '/' + (v.missionDl.count-1) + ' lat=' + lat2.toFixed(5), 6);
-      if (got >= v.missionDl.count) {
+      if (seq2 + 1 >= v.missionDl.count) {
         _finishMissionDownload(v);
       } else {
         _requestMissionItem(v, seq2 + 1);
@@ -1810,8 +1973,9 @@ function handleMAV(msgId, p, hbCrcValid) {
       addLog('V' + v.sysid + ' MISSION_ACK ' + (MRES[mtype] || mtype), mtype === 0 ? 6 : 4);
       return;
     }
-    case 77: { // COMMAND_ACK
-      const cmd = u16(p, 0), res = p[2];
+    case 77: { // COMMAND_ACK — v2 may strip trailing zero bytes (e.g. result 0)
+      if (p.length < 2) return;
+      const cmd = u16(p, 0), res = p.length > 2 ? p[2] : 0;
       // Camera/video info probes (521 REQUEST_CAMERA_INFORMATION … 532) come from
       // gimbal/camera backends or other GCSs on the network — never from us. A FC
       // with no camera always replies UNSUPPORTED (res=3); don't spam the log.
@@ -1821,7 +1985,16 @@ function handleMAV(msgId, p, hbCrcValid) {
         addLog('ACK cmd=' + cmd + ' ' + (RESULTS[res] || res), res === 0 ? 6 : 4);
       }
       if (cmd === 42424 && res !== 0 && _compassCal.open) onMagCalStartRejected(res);
+      if (cmd === 42425 && _compassCal.open) onMagCalAcceptAck(res);
       if (cmd === 241   && _accelCal.open) onAccelCalAck(res);
+      return;
+    }
+    case 76: { // COMMAND_LONG from the FC — used by ArduPilot to drive the 6-position
+               // accel cal (MAV_CMD_ACCELCAL_VEHICLE_POS, param1 = requested position).
+               // v2 strips trailing zero bytes, so pad before reading.
+      const q = new Uint8Array(33); q.set(p.subarray(0, 33));
+      const cmd = u16(q, 28);
+      if (cmd === 42429) onAccelCalPosRequest(Math.round(r32(q, 0)));
       return;
     }
     case 22: { // PARAM_VALUE
@@ -1834,6 +2007,9 @@ function handleMAV(msgId, p, hbCrcValid) {
       const count = u16(p, 4);
       const index = u16(p, 6);
       const name  = decodeParamId(p, 8);
+      // Param names are inserted into HTML and onclick handlers in the params view, so
+      // only accept what ArduPilot actually uses (A–Z, 0–9, _). Anything else is spoofed.
+      if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) { addLog('Ignored PARAM_VALUE with invalid name', 4); return; }
       const ptype = p[24];
       onParamValue(name, value, ptype, index, count);
       return;
@@ -1856,7 +2032,8 @@ function handleMAV(msgId, p, hbCrcValid) {
       const getF = o => (o + 4 <= p.length) ? r32(p, o) : 0;
       const getU = o => (o < p.length) ? p[o] : 0;
       onMagCalReport({
-        fitness: getF(0), status: getU(42), autosaved: getU(43),
+        fitness: getF(0), compassId: getU(40), calMask: getU(41),
+        status: getU(42), autosaved: getU(43),
       });
       return;
     }
@@ -1886,16 +2063,13 @@ function handleMAV(msgId, p, hbCrcValid) {
         const total = u16(p, 2);
         if (total > 0 && !v.missionDl.active) {
           // FC told us how many items it has — use it directly instead of MISSION_REQUEST_LIST
-          clearTimeout(v.missionDl.timer); v.missionDl.timer = null;
-          v.missionDl = { active: true, count: total, items: [], timer: null };
+          if (v.missionDlBackoffUntil && Date.now() < v.missionDlBackoffUntil) break;
           addLog('V' + v.sysid + ' MISSION_CURRENT: total=' + total + ' → downloading', 6);
-          _requestMissionItem(v, 0);
+          _beginMissionItems(v, total);
         } else if (total > 0 && v.missionDl.active && v.missionDl.count === 0) {
           // Already active from startMissionDownload but waiting for COUNT — fill it in
-          clearTimeout(v.missionDl.timer); v.missionDl.timer = null;
-          v.missionDl.count = total;
           addLog('V' + v.sysid + ' MISSION_CURRENT: total=' + total + ' → downloading', 6);
-          _requestMissionItem(v, 0);
+          _beginMissionItems(v, total);
         }
       }
       return;
@@ -1910,7 +2084,12 @@ function handleMAV(msgId, p, hbCrcValid) {
 
 // ── MAVLink command builder ───────────────────────────────────────────────────
 let txSeq = 0;
-const CRC_EXTRA = { 0:50, 1:124, 11:89, 20:214, 21:159, 22:220, 23:168, 24:24, 30:39, 33:104, 39:254, 40:230, 43:149, 44:221, 47:153, 51:196, 66:148, 73:38, 74:20, 76:152, 77:143, 86:5, 191:92, 192:36, 253:83 };
+// MAVLink CRC_EXTRA and full (v2, incl. extensions) payload lengths for every message in
+// the ardupilotmega dialect (301 messages), generated from pymavlink. Every incoming
+// frame is CRC-checked with these; a wrong value makes the FC silently drop what we send
+// (43 used to be 149 instead of 132, which broke MISSION_REQUEST_LIST).
+const CRC_EXTRA = {0:50,1:124,2:137,4:237,5:217,6:104,7:119,11:89,20:214,21:159,22:220,23:168,24:24,25:23,26:170,27:144,28:67,29:115,30:39,31:246,32:185,33:104,34:237,35:244,36:222,37:212,38:9,39:254,40:230,41:28,42:28,43:132,44:221,45:232,46:11,47:153,48:41,49:39,50:78,51:196,54:15,55:3,61:167,62:183,63:119,64:191,65:118,66:148,67:21,69:243,70:124,73:38,74:20,75:158,76:152,77:143,81:106,82:49,83:22,84:143,85:140,86:5,87:150,89:231,90:183,91:63,92:54,93:47,100:175,101:102,102:158,103:208,104:56,105:93,106:138,107:108,108:32,109:185,110:84,111:34,112:174,113:124,114:237,115:4,116:76,117:128,118:56,119:116,120:134,121:237,122:203,123:250,124:87,125:203,126:220,127:25,128:226,129:46,130:29,131:223,132:85,133:6,134:229,135:203,136:1,137:195,138:109,139:168,140:181,141:47,142:72,143:131,144:127,146:103,147:154,148:178,149:200,150:134,151:219,152:208,153:188,154:84,155:22,156:19,157:21,158:134,160:78,161:68,162:189,163:127,164:154,165:21,166:21,167:144,168:1,169:234,170:73,171:181,172:22,173:83,174:167,175:138,176:234,177:240,178:47,179:189,180:52,181:174,182:229,183:85,184:159,185:186,186:72,191:92,192:36,193:71,194:98,195:120,200:134,201:205,214:69,215:101,216:50,217:202,218:17,219:162,225:208,226:207,230:163,231:105,232:151,233:35,234:150,235:179,241:90,242:104,243:85,244:95,245:130,246:184,247:81,248:8,249:204,250:49,251:170,252:44,253:83,254:46,256:71,257:131,258:187,259:92,260:146,261:179,262:12,263:133,264:49,265:26,266:193,267:35,268:14,269:109,270:59,271:22,275:126,276:18,277:62,280:70,281:48,282:123,283:74,284:99,285:137,286:210,287:1,288:20,295:234,296:158,299:19,301:243,310:28,311:95,320:243,321:88,322:243,323:78,324:132,330:23,331:91,332:236,333:231,335:225,339:199,340:99,345:209,350:232,360:11,370:75,373:117,375:251,376:199,385:147,386:132,387:4,388:8,390:156,9000:113,9005:117,10001:209,10002:186,10003:4,10004:133,10005:103,10006:193,10007:71,10008:240,10151:195,11000:134,11001:15,11002:234,11003:64,11004:11,11005:93,11010:46,11011:106,11020:205,11030:144,11031:133,11032:85,11033:195,11034:79,11035:128,11036:177,11037:130,11038:47,11039:142,11040:132,11041:208,11042:201,11043:193,11044:189,11060:162,12900:114,12901:254,12902:140,12903:249,12904:77,12905:49,12915:94,12918:139,12919:7,12920:20,42000:227,42001:239,50001:246,50002:181,50003:62,50004:240,50005:152,52000:13,52001:239};
+const MSG_LEN = {0:9,1:43,2:12,4:14,5:28,6:3,7:32,11:6,20:20,21:2,22:25,23:23,24:52,25:101,26:24,27:29,28:16,29:16,30:28,31:48,32:28,33:28,34:22,35:22,36:37,37:7,38:7,39:38,40:5,41:4,42:6,43:3,44:5,45:3,46:2,47:4,48:21,49:20,50:37,51:5,54:27,55:25,61:72,62:26,63:181,64:225,65:42,66:6,67:4,69:30,70:38,73:38,74:20,75:35,76:33,77:10,81:22,82:39,83:37,84:53,85:51,86:53,87:51,89:28,90:56,91:42,92:33,93:81,100:34,101:117,102:117,103:57,104:116,105:63,106:44,107:65,108:92,109:9,110:254,111:16,112:12,113:39,114:44,115:64,116:24,117:6,118:14,119:12,120:97,121:2,122:2,123:113,124:57,125:6,126:79,127:35,128:35,129:24,130:13,131:255,132:39,133:18,134:43,135:8,136:22,137:16,138:120,139:43,140:41,141:32,142:243,143:16,144:93,146:100,147:54,148:78,149:60,150:42,151:8,152:8,153:12,154:15,155:13,156:6,157:15,158:15,160:12,161:3,162:9,163:28,164:44,165:3,166:9,167:22,168:12,169:18,170:34,171:66,172:98,173:8,174:48,175:19,176:3,177:20,178:24,179:29,180:47,181:4,182:40,183:2,184:206,185:7,186:29,191:27,192:54,193:26,194:33,195:37,200:42,201:14,214:8,215:3,216:3,217:6,218:7,219:2,225:73,226:8,230:42,231:40,232:65,233:182,234:40,235:42,241:32,242:60,243:61,244:6,245:2,246:38,247:19,248:254,249:36,250:30,251:18,252:18,253:54,254:9,256:42,257:9,258:232,259:237,260:14,261:61,262:23,263:255,264:32,265:20,266:255,267:255,268:4,269:215,270:20,271:53,275:32,276:50,277:30,280:33,281:13,282:35,283:149,284:32,285:49,286:57,287:23,288:23,295:12,296:41,299:96,301:58,310:17,311:116,320:20,321:2,322:149,323:147,324:146,330:167,331:233,332:239,333:109,335:24,339:5,340:70,345:21,350:252,360:25,370:109,373:42,375:140,376:8,385:133,386:16,387:72,388:37,390:240,9000:137,9005:34,10001:20,10002:41,10003:1,10004:9,10005:9,10006:4,10007:17,10008:14,10151:85,11000:52,11001:136,11002:180,11003:5,11004:232,11005:230,11010:49,11011:44,11020:16,11030:44,11031:44,11032:44,11033:37,11034:5,11035:8,11036:34,11037:28,11038:38,11039:9,11040:44,11041:44,11042:44,11043:44,11044:44,11060:78,12900:44,12901:59,12902:53,12903:46,12904:54,12905:43,12915:249,12918:51,12919:18,12920:5,42000:1,42001:46,50001:32,50002:246,50003:19,50004:10,50005:6,52000:100,52001:1};
 
 function crc16(data) {
   let c = 0xFFFF;
@@ -1927,28 +2106,58 @@ function decodeParamId(p, o) { let s=''; for (let i=0;i<16;i++) { const b=p[o+i]
 
 // ── Mission download (per vehicle) ────────────────────────────────────────────
 // Each vehicle downloads and stores its own mission into v.missionDl / v.missionItems.
+// Mission download (FC → GCS). One request at a time, one message format at a time,
+// and only the reply for the item we asked for is accepted. Sending REQUEST_INT and
+// REQUEST together while advancing on every reply doubled the traffic per waypoint.
+const MISSION_RETRY_MS = 1500, MISSION_MAX_TRIES = 6, MISSION_BACKOFF_MS = 30000;
+
 function startMissionDownload(v) {
-  if (v.missionDl.active) return;
-  v.missionDl = { active: true, count: 0, items: [], timer: null };
+  if (v.missionDl.active || v.missionLoaded) return;
+  if (v.missionDlBackoffUntil && Date.now() < v.missionDlBackoffUntil) return;
+  clearTimeout(v.missionDl.timer);
+  v.missionDl = { active: true, count: 0, items: [], timer: null, expect: -1, tries: 0 };
   _sendMissionRequestList(v);
 }
 
+function _missionGiveUp(v, why) {
+  clearTimeout(v.missionDl.timer);
+  v.missionDl.active = false;
+  v.missionDlBackoffUntil = Date.now() + MISSION_BACKOFF_MS;
+  addLog('⚠ V' + v.sysid + ' mission download stopped: ' + why + ' — retrying in 30 s', 4);
+}
+
 function _sendMissionRequestList(v) {
-  if (!v.missionDl.active || v.missionDl.count > 0) return; // stop once we got COUNT
+  const dl = v.missionDl;
+  if (!dl.active || dl.count > 0) return; // stop once we got COUNT
+  if (dl.tries++ >= MISSION_MAX_TRIES) { _missionGiveUp(v, 'no MISSION_COUNT'); return; }
   const sys = v.fcSysId || 1;
   // MAVLink v2 with mission_type=0 — ArduPilot requires v2 for mission protocol
   fcSend(buildFrameV2(43, [sys, 1, 0])); // MISSION_REQUEST_LIST + mission_type=0
-  v.missionDl.timer = setTimeout(() => _sendMissionRequestList(v), 2000); // retry every 2s
+  clearTimeout(dl.timer);
+  dl.timer = setTimeout(() => _sendMissionRequestList(v), 2000);
+}
+
+// Shared by MISSION_COUNT and MISSION_CURRENT(total).
+function _beginMissionItems(v, count) {
+  clearTimeout(v.missionDl.timer);
+  v.missionDl = { active: true, count, items: [], timer: null, expect: -1, tries: 0 };
+  _requestMissionItem(v, 0);
 }
 
 function _requestMissionItem(v, seq) {
+  const dl = v.missionDl;
+  if (!dl.active) return;
+  if (dl.expect !== seq) { dl.expect = seq; dl.tries = 0; }
+  if (dl.tries >= MISSION_MAX_TRIES) { _missionGiveUp(v, 'no reply for item ' + seq); return; }
   const sys = v.fcSysId || 1;
-  // Send both MISSION_REQUEST_INT (v2) and MISSION_REQUEST (v1 fallback)
-  // so we work with both old and new ArduPilot firmware
-  fcSend(buildFrameV2(51, [...u16b(seq), sys, 1, 0])); // MISSION_REQUEST_INT v2
-  fcSend(buildFrame(40, [...u16b(seq), sys, 1]));       // MISSION_REQUEST v1 fallback
-  addLog('V' + v.sysid + ' Req WP ' + seq + '/' + (v.missionDl.count - 1), 6);
-  v.missionDl.timer = setTimeout(() => _requestMissionItem(v, seq), 1500); // retry
+  // MISSION_REQUEST_INT normally; the deprecated MISSION_REQUEST only on alternate
+  // retries, for old firmware that ignores the INT version.
+  if (dl.tries % 2 === 0) fcSend(buildFrameV2(51, [...u16b(seq), sys, 1, 0])); // MISSION_REQUEST_INT
+  else                    fcSend(buildFrame(40, [...u16b(seq), sys, 1]));       // MISSION_REQUEST
+  if (dl.tries === 0) addLog('V' + v.sysid + ' Req WP ' + seq + '/' + (dl.count - 1), 6);
+  dl.tries++;
+  clearTimeout(dl.timer);
+  dl.timer = setTimeout(() => _requestMissionItem(v, seq), MISSION_RETRY_MS);
 }
 
 function _finishMissionDownload(v) {
@@ -2156,16 +2365,183 @@ function requestStreams(v) {
   for (const sid of [0, 2, 3, 11, 12]) { // ALL, EXTENDED_STATUS, RC_CHANNELS (SERVO_OUTPUT_RAW), EXTRA2, EXTRA3
     fcSend(buildFrame(66, [...u16b(2), sys, 1, sid, 1]));
   }
+  // WIND and BATTERY_STATUS at 1 Hz for the airspeed/wind/glide/battery-time cells
+  fcSend(cmdLong(511, 168, 1000000));
+  fcSend(cmdLong(511, 147, 1000000));
   setTimeout(() => {
     addLog('V' + v.sysid + ' requesting mission list…', 6);
     startMissionDownload(v);
   }, 1000);
 }
 
+// ── MAVLink2 message signing ──────────────────────────────────────────────────
+// ardupilot.org/copter/docs/common-MAVLink2-signing.html, mavlink.io/en/guide/message_signing.html
+//  • Key = SHA-256(passphrase): the same derivation as Mission Planner and MAVProxy, so the
+//    same passphrase works in all three.
+//  • With a key set, every frame we send is MAVLink2 with a 13-byte signature: link_id,
+//    48-bit timestamp (10 µs units since 2015-01-01), and the first 6 bytes of
+//    SHA-256(key ‖ header ‖ payload ‖ CRC ‖ link_id ‖ timestamp).
+//  • Once ArduPilot has a key, non-USB links only act on correctly signed messages.
+//    USB always accepts unsigned ones, which is how a lost key is recovered.
+//  • SETUP_SIGNING (256) stores the key on the FC; it is refused while armed. An all-zero
+//    key turns signing off.
+//  • Incoming: frames signed with a different key are dropped. Once a vehicle has been
+//    seen signing, its unsigned frames from the network are dropped too (spoofing), except
+//    over USB, and except RADIO_STATUS/RADIO, which radios inject unsigned.
+
+// Compact synchronous SHA-256 (FIPS 180-4). Input/output: Uint8Array.
+const _SHA_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256(data) {
+  const len = data.length, bitLen = len * 8;
+  const padLen = ((len + 9 + 63) >> 6) << 6;
+  const m = new Uint8Array(padLen);
+  m.set(data); m[len] = 0x80;
+  const dv = new DataView(m.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000));
+  dv.setUint32(padLen - 4, bitLen >>> 0);
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const W = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padLen; off += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+      const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+      W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + _SHA_K[i] + W[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  const out = new Uint8Array(32), ov = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) ov.setUint32(i * 4, H[i]);
+  return out;
+}
+
+const SIGN_KEY_STORE = 'gcs.signKey';
+const SIGN_EPOCH_S = 1420070400;           // 2015-01-01T00:00:00Z
+const _sign = { key: null, linkId: 0, lastTs: 0, badCount: 0, lastBadLog: 0 };
+(function _signLoad() {
+  try {
+    const hex = localStorage.getItem(SIGN_KEY_STORE);
+    if (hex && /^[0-9a-f]{64}$/.test(hex)) _sign.key = Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+  } catch {}
+})();
+function signingActive() { return !!_sign.key; }
+function _hex(b) { return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function signingFingerprint() { return _sign.key ? _hex(sha256(_sign.key).slice(0, 3)).toUpperCase() : null; }
+
+function _signTimestamp() {
+  const now = Math.floor((Date.now() / 1000 - SIGN_EPOCH_S) * 1e5);
+  _sign.lastTs = Math.max(_sign.lastTs + 1, now);   // strictly increasing, as the FC requires
+  return _sign.lastTs;
+}
+function _u48le(t) { const b = []; for (let i = 0; i < 6; i++) { b.push(t % 256); t = Math.floor(t / 256); } return b; }
+function _u48read(a, o) { let t = 0; for (let i = 5; i >= 0; i--) t = t * 256 + a[o + i]; return t; }
+
+// 6-byte signature over header(10, incl. 0xFD) ‖ payload ‖ crc(2) ‖ link_id ‖ timestamp(6).
+function _signatureFor(key, frameNoSig) {
+  const m = new Uint8Array(32 + frameNoSig.length);
+  m.set(key); m.set(frameNoSig, 32);
+  return sha256(m).slice(0, 6);
+}
+
+// Verify a received signed v2 frame (buf starts at 0xFD, frame length = total incl. signature).
+function _verifySigned(buf, frameLen) {
+  if (!_sign.key) return null;
+  const body = buf.subarray(0, frameLen - 6);       // everything up to the 6-byte signature
+  const sig = _signatureFor(_sign.key, body);
+  for (let i = 0; i < 6; i++) if (sig[i] !== buf[frameLen - 6 + i]) return false;
+  return true;
+}
+
+function setSigningPassphrase(pass) {
+  pass = String(pass || '');
+  if (pass.length < 8) { showToast('Use a passphrase of at least 8 characters', 2500); return false; }
+  _sign.key = sha256(new TextEncoder().encode(pass));
+  try { localStorage.setItem(SIGN_KEY_STORE, _hex(_sign.key)); } catch {}
+  addLog('🔒 Signing ON in app (key ' + signingFingerprint() + ')', 5);
+  renderSigningStatus();
+  return true;
+}
+function clearSigningKey() {
+  _sign.key = null;
+  try { localStorage.removeItem(SIGN_KEY_STORE); } catch {}
+  vehicles.forEach(v => { v.signedLink = false; });
+  addLog('Signing OFF in app', 4);
+  renderSigningStatus();
+}
+
+// SETUP_SIGNING (256): initial_timestamp u64, target_system, target_component, secret_key[32].
+function _setupSigningFrame(keyBytes, ts) {
+  const sys = tele.fcSysId || 1;
+  const tsb = _u48le(ts); tsb.push(0, 0);
+  return buildFrameV2(256, [...tsb, sys, 1, ...keyBytes]);
+}
+function sendKeyToAircraft() {
+  if (!_sign.key) { showToast('Set a passphrase first', 2000); return; }
+  if (tele.armed) { showToast('Disarm first — the FC refuses signing changes while armed', 3000); return; }
+  if (!vehicles.size) { showToast('No aircraft connected', 2000); return; }
+  const overUsb = _lastLinkSrc === 'usb';
+  if (!overUsb && !confirm('This sends the key over the current Wi-Fi/radio link without encryption. ' +
+      'Anyone capturing it could learn the key. Connecting the FC by USB is safer.\n\nSend anyway?')) return;
+  fcSend(_setupSigningFrame(_sign.key, _signTimestamp()));
+  addLog('SETUP_SIGNING sent (key ' + signingFingerprint() + ') — waiting for the aircraft to start signing…', 5);
+  tele.signVerifyAt = Date.now();
+  setTimeout(() => {
+    if (tele.signedLink) addLog('✓ Aircraft is signing with key ' + signingFingerprint(), 5);
+    else addLog('⚠ Aircraft not signing yet. If it already had a different key, change it over USB.', 4);
+    renderSigningStatus();
+  }, 4000);
+}
+function disableSigningOnAircraft() {
+  if (tele.armed) { showToast('Disarm first', 2000); return; }
+  if (!confirm('Turn signing OFF on the aircraft? Its links will accept unsigned commands again.')) return;
+  // All-zero key + zero timestamp disables. Sent signed with the current key so the FC accepts it.
+  fcSend(_setupSigningFrame(new Array(32).fill(0), 0));
+  vehicles.forEach(v => { v.signedLink = false; });
+  addLog('SETUP_SIGNING (disable) sent', 5);
+  setTimeout(renderSigningStatus, 1500);
+}
+
+function renderSigningStatus() {
+  const el = document.getElementById('sign-status');
+  const badge = document.getElementById('sign-badge');
+  const on = signingActive();
+  const fcSigning = vehicles.size && [...vehicles.values()].some(v => v.signedLink);
+  if (el) {
+    el.className = on ? (fcSigning ? 'good' : '') : '';
+    el.textContent = !on ? 'Off — commands are unsigned.'
+      : 'On in app, key ' + signingFingerprint() + '. ' +
+        (fcSigning ? 'Aircraft is signing with this key ✓' : 'Aircraft not signing (no key set on it yet?).');
+  }
+  if (badge) {
+    badge.style.display = on ? 'inline-block' : 'none';
+    badge.textContent = fcSigning ? '🔒' : '🔓';
+    badge.title = fcSigning ? 'Signed link' : 'App signing, aircraft not';
+  }
+}
+
 const GCS_SYS  = 255;
 const GCS_COMP = 190; // MAV_COMP_ID_MISSIONPLANNER
 
 function buildFrame(msgId, payload) {
+  if (signingActive()) return buildFrameV2(msgId, payload);   // signing needs MAVLink2
   const seq = (txSeq++)&0xFF;
   const crc = crc16([payload.length,seq,GCS_SYS,GCS_COMP,msgId,...payload,CRC_EXTRA[msgId]??0]);
   return new Uint8Array([0xFE,payload.length,seq,GCS_SYS,GCS_COMP,msgId,...payload,crc&0xFF,crc>>8]);
@@ -2175,8 +2551,13 @@ function buildFrame(msgId, payload) {
 function buildFrameV2(msgId, payload) {
   const seq = (txSeq++)&0xFF;
   const mid0=msgId&0xFF, mid1=(msgId>>8)&0xFF, mid2=(msgId>>16)&0xFF;
-  const crc = crc16([payload.length,0,0,seq,GCS_SYS,GCS_COMP,mid0,mid1,mid2,...payload,CRC_EXTRA[msgId]??0]);
-  return new Uint8Array([0xFD,payload.length,0,0,seq,GCS_SYS,GCS_COMP,mid0,mid1,mid2,...payload,crc&0xFF,crc>>8]);
+  const inc = signingActive() ? 0x01 : 0;   // MAVLINK_IFLAG_SIGNED
+  const crc = crc16([payload.length,inc,0,seq,GCS_SYS,GCS_COMP,mid0,mid1,mid2,...payload,CRC_EXTRA[msgId]??0]);
+  const frame = [0xFD,payload.length,inc,0,seq,GCS_SYS,GCS_COMP,mid0,mid1,mid2,...payload,crc&0xFF,crc>>8];
+  if (!inc) return new Uint8Array(frame);
+  frame.push(_sign.linkId, ..._u48le(_signTimestamp()));
+  const body = new Uint8Array(frame);
+  return new Uint8Array([...frame, ..._signatureFor(_sign.key, body)]);
 }
 function cmdLong(cmd,p1=0,p2=0,p3=0,p4=0,p5=0,p6=0,p7=0) {
   const sys = tele.fcSysId || 1;
@@ -2204,8 +2585,12 @@ function buildGuidedTarget(lat, lon, altM) {
 }
 
 function fcSend(frame) {
-  if (typeof Android !== 'undefined')
-    Android.sendBroadcast(btoa(String.fromCharCode(...frame)));
+  if (typeof Android === 'undefined') return;
+  const b64 = btoa(String.fromCharCode(...frame));
+  // Builds with Bridge.sendToVehicles send each command once per vehicle. Older
+  // builds only have sendBroadcast (broadcast + unicast copies), so fall back to it.
+  if (typeof Android.sendToVehicles === 'function') Android.sendToVehicles(b64);
+  else Android.sendBroadcast(b64);
 }
 
 // ── Parameter protocol ───────────────────────────────────────────────────────
@@ -2566,30 +2951,66 @@ function setParamWithRetry(name, value) {
 }
 
 // ── Compass calibration ─────────────────────────────────────────────────────
-// Triggers ArduPilot's onboard mag cal (MAV_CMD_DO_START_MAG_CAL = 42424) and
+// Drives ArduPilot's onboard mag cal (MAV_CMD_DO_START_MAG_CAL = 42424) and
 // renders a live 3D cube + body-axis gizmo driven by ATTITUDE telemetry so the
 // user can see how far they've rotated. Beeps 1× at start, 2× at 50%, 3× done.
-const _compassCal = { open: false, pct: 0, status: 0, halfBeeped: false, vizRaf: 0, strictness: 'normal' };
+//
+// How ArduPilot's onboard cal actually behaves (ardupilot.org/dev/docs/mavlink-calibration.html,
+// AP_Compass_Calibration.cpp, CompassCalibrator.cpp):
+//  • Every compass with COMPASS_USEx=1 is calibrated at once. Each sends its own
+//    MAG_CAL_PROGRESS / MAG_CAL_REPORT tagged with compass_id, so progress must be
+//    tracked per compass — not as one shared bar.
+//  • completion_pct runs 0–33 % in step 1 (sampling) and 33–99 % in step 2 (fitting);
+//    it only reads 100 % on SUCCESS.
+//  • Progress and report are on the EXTRA3 stream. If that stream is 0 on this link
+//    nothing arrives, so we ask for both explicitly with SET_MESSAGE_INTERVAL.
+//    NB: interval −1 means "stop sending", 0 means "default rate".
+//  • With autosave=1 a successful fit is saved by the FC by itself. ACCEPT_MAG_CAL
+//    only works on a calibrator that has already reached SUCCESS — sending it while
+//    the cal is still running fails AND stops the calibrator.
+//  • MAG_CAL_REPORT is resent at the stream rate until the cal ends, so treat it as
+//    level-triggered, not one-shot.
+//  • After any compass cal the FC refuses to arm ("Compass calibrated requires reboot")
+//    until it is rebooted.
+const _compassCal = {
+  open: false, pct: 0, status: 0, halfBeeped: false, vizRaf: 0, strictness: 'normal',
+  comps: {}, mask: 0, finished: false, started: false,
+};
 
-// COMPASS_OFFS_MAX values per strictness preset. Lower = stricter solver
-// (ArduPilot default is 1800); higher values let the solver accept larger
-// offsets — useful when the cal won't push past ~90% due to local magnetic
-// interference. Sent before the cal start so the threshold is in place
-// when the user taps Accept.
-const COMPASS_STRICTNESS = { strict: 1800, normal: 2500, relaxed: 4000 };
+// Strictness presets → COMPASS_CAL_FIT (fitness tolerance; ArduPilot default 16,
+// 4 = very strict … 32 = relaxed) and COMPASS_OFFS_MAX (largest offset the solver
+// will accept; default 1800). Both are read when the cal STARTS, so changing them
+// mid-cal restarts it.
+const COMPASS_STRICTNESS = {
+  strict:  { fit: 8,  offsMax: 1800 },
+  normal:  { fit: 16, offsMax: 1800 },
+  relaxed: { fit: 32, offsMax: 3000 },
+};
+
+function _ccApplyStrictnessParams() {
+  const s = COMPASS_STRICTNESS[_compassCal.strictness] || COMPASS_STRICTNESS.normal;
+  const set = (name, val) => {
+    if (_param.store && _param.store.has(name)) setParamWithRetry(name, val);
+    else { paramSet(name, val); setTimeout(() => paramSet(name, val), 250); }
+  };
+  set('COMPASS_CAL_FIT', s.fit);
+  set('COMPASS_OFFS_MAX', s.offsMax);
+  addLog('Compass cal strictness ' + _compassCal.strictness +
+         ' (COMPASS_CAL_FIT=' + s.fit + ', COMPASS_OFFS_MAX=' + s.offsMax + ')', 6);
+}
 
 function setCompassStrictness(level) {
-  if (!COMPASS_STRICTNESS[level]) return;
+  if (!COMPASS_STRICTNESS[level] || level === _compassCal.strictness) return;
   _compassCal.strictness = level;
   document.querySelectorAll('.cc-strict-pill').forEach(b => {
     b.classList.toggle('on', b.dataset.level === level);
   });
-  const v = COMPASS_STRICTNESS[level];
-  if (_param.store && _param.store.has('COMPASS_OFFS_MAX')) {
-    setParamWithRetry('COMPASS_OFFS_MAX', v);
-  } else {
-    paramSet('COMPASS_OFFS_MAX', v);
-    addLog('COMPASS_OFFS_MAX → ' + v + ' (strictness ' + level + ')', 6);
+  // The FC reads the tolerance when the cal starts, so restart a running cal
+  // for the new setting to take effect.
+  if (_compassCal.open && _compassCal.started && !_compassCal.finished) {
+    showToast('Restarting compass cal with ' + level + ' setting', 2200);
+    fcSend(cmdLong(42426, 0));
+    setTimeout(() => { if (_compassCal.open) _ccBegin(); }, 500);
   }
 }
 
@@ -2716,6 +3137,7 @@ function _ccUpdateViz() {
 }
 
 function onMagCalStartRejected(res) {
+  if (_compassCal.finished) return;
   const status = document.getElementById('cc-status');
   const fill   = document.getElementById('cc-progress-fill');
   status.className = 'bad';
@@ -2723,10 +3145,13 @@ function onMagCalStartRejected(res) {
   let msg;
   if (res === 1)      msg = 'TEMP REJECTED — disarm the aircraft (or finish any running cal) and try again';
   else if (res === 2) msg = 'DENIED — disarm the aircraft and try again';
-  else if (res === 3) msg = 'UNSUPPORTED — firmware too old for onboard cal';
-  else if (res === 4) msg = 'FAILED — likely armed, or no COMPASS_USE-enabled compass';
+  else if (res === 3) msg = 'UNSUPPORTED — this firmware build has no onboard compass cal';
+  else if (res === 4) msg = 'FAILED — aircraft armed, no compass enabled (COMPASS_USE), a compass unhealthy, ' +
+                            'or a compass priority change is waiting for a reboot';
   else                msg = 'Rejected by FC (result ' + res + ')';
   status.textContent = msg;
+  _compassCal.finished = true;
+  _ccStreamsDefault();
   document.getElementById('cc-restart').style.display = 'block';
   document.getElementById('cc-accept').style.display = 'none';
   clearTimeout(_compassCal.diagTimer);
@@ -2734,20 +3159,82 @@ function onMagCalStartRejected(res) {
   if (typeof navigator.vibrate === 'function') navigator.vibrate([200, 80, 200]);
 }
 
-function openCompassCal() {
-  if (_compassCal.open) return;
-  _compassCal.open = true;
+// Ask for MAG_CAL_PROGRESS (191) and MAG_CAL_REPORT (192) at 2 Hz on this link,
+// independent of the SRx_EXTRA3 rate.
+function _ccStreamsOn() {
+  fcSend(cmdLong(511, 191, 500000));
+  fcSend(cmdLong(511, 192, 500000));
+}
+// Hand both back to the FC's default (stream-rate) scheduling.
+function _ccStreamsDefault() {
+  fcSend(cmdLong(511, 191, 0));
+  fcSend(cmdLong(511, 192, 0));
+}
+
+function _ccResetUi() {
   _compassCal.pct = 0;
   _compassCal.status = 0;
   _compassCal.halfBeeped = false;
   _compassCal.firstProgress = false;
-  _compassCal.stuckHintShown = false;
-  _compassCal.acceptShown = false;
-  _compassCal.accepting = false;
+  _compassCal.comps = {};
+  _compassCal.mask = 0;
+  _compassCal.finished = false;
   _compassCal.trail = [];
   _compassCal.lastSample = 0;
   const poly = document.getElementById('cc-trail');
   if (poly) poly.setAttribute('points', '');
+  for (let i = 0; i < CC_SECTOR_COUNT; i++) {
+    const d = document.getElementById('cc-sec-' + i);
+    if (d) { d.setAttribute('fill', '#5a1a1a'); d.setAttribute('opacity', '0.7'); }
+  }
+  const fill = document.getElementById('cc-progress-fill');
+  fill.className = '';
+  fill.style.width = '0%';
+  document.getElementById('cc-progress-text').textContent = '0%';
+  document.getElementById('cc-status').className = '';
+  document.getElementById('cc-status').textContent = 'Starting…';
+  document.getElementById('cc-comps').textContent = '';
+  document.getElementById('cc-restart').style.display = 'none';
+  document.getElementById('cc-accept').style.display = 'none';
+  document.getElementById('cc-reboot').style.display = 'none';
+  document.getElementById('cc-cancel').textContent = 'Cancel';
+}
+
+// Send the cal parameters, then (once they've had time to land) start the cal.
+function _ccBegin() {
+  _ccResetUi();
+  _compassCal.started = false;
+  _ccApplyStrictnessParams();
+  clearTimeout(_compassCal.startTimer);
+  _compassCal.startTimer = setTimeout(() => {
+    if (!_compassCal.open) return;
+    _ccStreamsOn();
+    // MAV_CMD_DO_START_MAG_CAL: p1=mask (0 = all), p2=retry on failure, p3=autosave,
+    // p4=delay s, p5=autoreboot. No retry: a failure is reported so the user can pick
+    // a more relaxed setting instead of looping forever. Autosave: no Accept needed.
+    fcSend(cmdLong(42424, 0, 0, 1, 0, 0, 0, 0));
+    _compassCal.started = true;
+    _compassCal.startedAt = Date.now();
+    addLog('Compass calibration started', 6);
+    beep(900, 250, 0.45);  // 1× at start
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(80);
+  }, 900);
+  // No progress within ~5 s of the start usually means the start was rejected
+  // or MAG_CAL_PROGRESS isn't making it over this link.
+  clearTimeout(_compassCal.diagTimer);
+  _compassCal.diagTimer = setTimeout(() => {
+    if (_compassCal.open && !_compassCal.firstProgress && !_compassCal.finished) {
+      addLog('⚠ No MAG_CAL_PROGRESS yet — check arm state / link', 3);
+      document.getElementById('cc-status').textContent =
+        'No progress from FC yet. Is the aircraft disarmed and the link up?';
+      document.getElementById('cc-restart').style.display = 'block';
+    }
+  }, 6000);
+}
+
+function openCompassCal() {
+  if (_compassCal.open) return;
+  _compassCal.open = true;
   // Lazily build the 80 sector dots once and reuse on subsequent opens.
   const secGroup = document.getElementById('cc-sectors');
   if (secGroup && !secGroup.firstChild) {
@@ -2759,135 +3246,137 @@ function openCompassCal() {
       c.setAttribute('opacity', '0.7');
       secGroup.appendChild(c);
     }
-  } else if (secGroup) {
-    // Reset colors on re-open
-    for (let i = 0; i < CC_SECTOR_COUNT; i++) {
-      const d = document.getElementById('cc-sec-' + i);
-      if (d) { d.setAttribute('fill', '#5a1a1a'); d.setAttribute('opacity', '0.7'); }
-    }
   }
   document.getElementById('compass-cal-modal').style.display = 'flex';
-  document.getElementById('cc-progress-fill').className = '';
-  document.getElementById('cc-progress-fill').style.width = '0%';
-  document.getElementById('cc-progress-text').textContent = '0%';
-  document.getElementById('cc-status').className = '';
-  document.getElementById('cc-status').textContent = 'Starting…';
-  document.getElementById('cc-restart').style.display = 'none';
-  document.getElementById('cc-accept').style.display = 'none';
-  // Switch to MANUAL (custom mode 0 on ArduPlane) — gives the user direct
-  // control and prevents any autonomous behavior from interfering while the
-  // airframe is rotated by hand.
+  _ccResetUi();
+  if (tele.armed) {
+    document.getElementById('cc-status').className = 'bad';
+    document.getElementById('cc-status').textContent = 'Aircraft is ARMED — disarm, then tap Retry.';
+    document.getElementById('cc-restart').style.display = 'block';
+    _compassCal.finished = true;
+    _ccUpdateViz();
+    return;
+  }
+  // Switch to MANUAL (custom mode 0 on ArduPlane) so no autonomous behaviour
+  // interferes while the airframe is rotated by hand.
   sendMode(0);
-  // Apply the selected strictness so the solver uses the right offset cap
-  // when the user taps Accept at the end.
-  const strictVal = COMPASS_STRICTNESS[_compassCal.strictness] || COMPASS_STRICTNESS.normal;
-  paramSet('COMPASS_OFFS_MAX', strictVal);
-  addLog('Compass cal: → MANUAL, strictness ' + _compassCal.strictness +
-         ' (COMPASS_OFFS_MAX=' + strictVal + ')', 6);
-
-  beep(900, 250, 0.45);  // 1× at start
-  if (typeof navigator.vibrate === 'function') navigator.vibrate(80);
-  // Small delay so the FC processes the mode change before the cal start.
-  // MAV_CMD_DO_START_MAG_CAL: p1=mask(0=all), p2=retry, p3=autosave, p4=delay, p5=autoreboot
-  setTimeout(() => {
-    if (!_compassCal.open) return;
-    fcSend(cmdLong(42424, 0, 0, 1, 0, 0, 0, 0));
-    // ArduPilot 4.4+ favors SET_MESSAGE_INTERVAL (cmd 511) over REQUEST_DATA_STREAM.
-    // Ask explicitly for MAG_CAL_PROGRESS (191) at 2 Hz and MAG_CAL_REPORT (192) on event.
-    // interval_us: 500000 → 2 Hz, -1 → default (event-driven).
-    fcSend(cmdLong(511, 191, 500000));
-    fcSend(cmdLong(511, 192, -1));
-  }, 400);
-  addLog('Compass calibration started', 6);
-  // If we don't see a progress packet within 4 s, warn the user — usually means
-  // the FC rejected the start (e.g. armed) or the stream isn't being delivered.
-  clearTimeout(_compassCal.diagTimer);
-  _compassCal.diagTimer = setTimeout(() => {
-    if (_compassCal.open && !_compassCal.firstProgress) {
-      addLog('⚠ No MAG_CAL_PROGRESS yet — check arm state / mode', 3);
-      document.getElementById('cc-status').textContent =
-        'No progress from FC. Is the aircraft disarmed?';
-    }
-  }, 4000);
+  _ccBegin();
   _ccUpdateViz();
 }
 
 function cancelCompassCal() {
   if (!_compassCal.open) return;
-  // MAV_CMD_DO_CANCEL_MAG_CAL: p1=mask(0=all)
-  fcSend(cmdLong(42426, 0));
-  closeCompassCal('cancelled');
+  if (!_compassCal.finished) {
+    // MAV_CMD_DO_CANCEL_MAG_CAL: p1=mask (0 = all)
+    fcSend(cmdLong(42426, 0));
+    closeCompassCal('cancelled');
+  } else {
+    closeCompassCal();
+  }
 }
 
 function closeCompassCal(reason) {
   _compassCal.open = false;
-  _compassCal.accepting = false;
+  _compassCal.started = false;
   if (_compassCal.vizRaf) cancelAnimationFrame(_compassCal.vizRaf);
   _compassCal.vizRaf = 0;
   clearTimeout(_compassCal.diagTimer);
+  clearTimeout(_compassCal.startTimer);
+  _ccStreamsDefault();
   document.getElementById('compass-cal-modal').style.display = 'none';
-  document.getElementById('cc-accept').style.display = 'none';
   if (reason) addLog('Compass cal ' + reason, reason === 'success' ? 5 : 4);
 }
 
 function restartCompassCal() {
-  closeCompassCal();
-  setTimeout(openCompassCal, 150);
+  if (!_compassCal.open) { openCompassCal(); return; }
+  if (tele.armed) {
+    document.getElementById('cc-status').className = 'bad';
+    document.getElementById('cc-status').textContent = 'Aircraft is ARMED — disarm, then tap Retry.';
+    return;
+  }
+  if (_compassCal.started && !_compassCal.finished) fcSend(cmdLong(42426, 0));
+  sendMode(0);
+  setTimeout(() => { if (_compassCal.open) _ccBegin(); }, 300);
 }
 
 const MAG_CAL_STATUS = {
-  0:'Not started', 1:'Waiting…', 2:'Step 1 — rotate slowly',
-  3:'Step 2 — confirming', 4:'Success', 5:'Failed',
-  6:'Bad orientation', 7:'Bad radius',
+  0:'Not started', 1:'Waiting to start', 2:'Step 1 — rotate slowly through every orientation',
+  3:'Step 2 — keep rotating', 4:'Success', 5:'Failed — fit not good enough',
+  6:'Failed — orientation check', 7:'Failed — field strength out of range',
+};
+// What to do about each failure kind.
+const MAG_CAL_FAIL_HINT = {
+  5: 'Move away from metal/cars/concrete rebar, keep phones away, rotate more slowly — or try RELAXED.',
+  6: 'Compass mounting orientation looks wrong — check COMPASS_ORIENTx for the external compass.',
+  7: 'Field strength looks wrong — strong local interference or a faulty sensor. Move somewhere clear and retry.',
 };
 
+function _ccCompsLine() {
+  const ids = Object.keys(_compassCal.comps).map(Number).sort();
+  if (ids.length < 2) return '';
+  return ids.map(id => {
+    const c = _compassCal.comps[id];
+    const tag = c.done ? (c.status === 4 ? '✓' : '✗') : (c.pct + '%');
+    return 'Compass ' + (id + 1) + ': ' + tag;
+  }).join('  ·  ');
+}
+
+// Compasses we expect a verdict for: from cal_mask if the FC told us, else
+// every compass we've heard from.
+function _ccExpectedIds() {
+  const ids = new Set(Object.keys(_compassCal.comps).map(Number));
+  for (let i = 0; i < 8; i++) if (_compassCal.mask & (1 << i)) ids.add(i);
+  return [...ids].sort();
+}
+
+function _ccComp(id) {
+  if (!_compassCal.comps[id]) _compassCal.comps[id] = { pct: 0, status: 0, done: false };
+  return _compassCal.comps[id];
+}
+
 function onMagCalProgress(m) {
-  if (!_compassCal.open) return;
+  if (!_compassCal.open || _compassCal.finished) return;
   if (!_compassCal.firstProgress) {
     _compassCal.firstProgress = true;
     addLog('MAG_CAL_PROGRESS streaming — rotate aircraft', 6);
   }
-  const pct = Math.max(0, Math.min(100, m.pct | 0));
-  _compassCal.status = m.status;
+  _compassCal.mask |= m.calMask || 0;
+  const c = _ccComp(m.compassId);
+  if (c.done) return;              // stale progress after this compass finished
+  if (m.status >= 1 && m.status <= 3) c.seenRunning = true;
+  c.pct = Math.max(0, Math.min(100, m.pct | 0));
+  c.status = m.status;
+  c.completionMask = m.completionMask;
+
+  // Overall bar = the least-complete running compass (that's the one the
+  // user still has to rotate for). Sector dots come from the same compass.
+  const running = Object.values(_compassCal.comps).filter(x => !x.done);
+  const worst = running.reduce((a, b) => (b.pct < a.pct ? b : a), running[0] || c);
+  const pct = worst.pct;
+  _compassCal.status = worst.status;
   document.getElementById('cc-progress-fill').style.width = pct + '%';
   document.getElementById('cc-progress-text').textContent = pct + '%';
 
   // Paint sector dots from completion_mask (80 bits across 10 bytes).
-  // ArduPilot's true icosahedral mapping isn't exposed, so we colour the
-  // Fibonacci dots by bit index; the count of green vs red is still
-  // accurate even if the spatial mapping is approximate.
-  if (m.completionMask) {
+  // ArduPilot's geodesic-grid mapping isn't exposed, so the dots are coloured by
+  // bit index; the count of green vs red is accurate even if placement isn't.
+  if (worst.completionMask) {
     for (let i = 0; i < CC_SECTOR_COUNT; i++) {
       const d = document.getElementById('cc-sec-' + i);
       if (!d) continue;
-      const covered = (m.completionMask[i >> 3] >> (i & 7)) & 1;
+      const covered = (worst.completionMask[i >> 3] >> (i & 7)) & 1;
       d.setAttribute('fill', covered ? '#3fb950' : '#5a1a1a');
       d.setAttribute('opacity', covered ? '0.95' : '0.7');
     }
   }
 
-  let statusTxt = (MAG_CAL_STATUS[m.status] || 'Status ' + m.status) +
-                  (m.compassId ? '  (compass ' + m.compassId + ')' : '');
-  // ArduPilot computes pct from sphere-sector coverage; the last few sectors
-  // are awkward orientations (upside-down, on the side). Prompt the user.
-  if (pct >= 90 && pct < 100 && m.status === 2) {
-    statusTxt += ' — keep rotating, or tap Accept to use current samples';
-    if (!_compassCal.stuckHintShown) {
-      _compassCal.stuckHintShown = true;
-      addLog('Cal near complete — keep rotating, or tap Accept to use current samples', 5);
-    }
-  }
-  if (_compassCal.accepting) statusTxt = 'Accepting cal — running solver…';
+  let statusTxt = MAG_CAL_STATUS[worst.status] || ('Status ' + worst.status);
+  if (worst.status === 1) statusTxt = 'Waiting — start rotating the aircraft';
+  document.getElementById('cc-status').className = '';
   document.getElementById('cc-status').textContent = statusTxt;
+  document.getElementById('cc-comps').textContent = _ccCompsLine();
 
-  // Reveal Accept once enough sectors are covered that a solve is likely
-  // viable. Below 90% the fit is usually poor — keep the user rotating.
-  if (pct >= 90 && !_compassCal.acceptShown && m.status === 2) {
-    _compassCal.acceptShown = true;
-    document.getElementById('cc-accept').style.display = 'block';
-  }
-
-  // 2× beep at the 50% mark
+  // 2× beep at the 50 % mark
   if (!_compassCal.halfBeeped && pct >= 50) {
     _compassCal.halfBeeped = true;
     beep(1100, 160, 0.4);
@@ -2897,49 +3386,114 @@ function onMagCalProgress(m) {
   _compassCal.pct = pct;
 }
 
+// Only offered when a compass reached SUCCESS but the FC did not autosave it
+// (e.g. it was armed at the moment of success). ACCEPT is valid at that point.
 function acceptCompassCal() {
-  if (!_compassCal.open || _compassCal.accepting) return;
-  _compassCal.accepting = true;
-  // MAV_CMD_DO_ACCEPT_MAG_CAL: p1=mask(0=all compasses). FC will run the
-  // solver on whatever samples it has and emit MAG_CAL_REPORT.
+  if (!_compassCal.open) return;
+  // MAV_CMD_DO_ACCEPT_MAG_CAL: p1=mask (0 = all compasses)
   fcSend(cmdLong(42425, 0));
   document.getElementById('cc-accept').style.display = 'none';
-  document.getElementById('cc-status').textContent = 'Accepting cal — running solver…';
-  showToast('Accepting cal — running solver…', 2500);
-  addLog('Compass cal accept sent — waiting for solver', 6);
+  document.getElementById('cc-status').textContent = 'Saving calibration…';
+  addLog('Compass cal accept sent', 6);
+}
+
+function onMagCalAcceptAck(res) {
+  if (!_compassCal.open) return;
+  const status = document.getElementById('cc-status');
+  if (res === 0) {
+    status.className = 'good';
+    status.textContent = 'Saved. Reboot the flight controller before flying.';
+    document.getElementById('cc-reboot').style.display = 'block';
+  } else {
+    status.className = 'bad';
+    status.textContent = 'FC could not save the calibration (result ' + res + '). Retry the cal.';
+    document.getElementById('cc-restart').style.display = 'block';
+  }
 }
 
 function onMagCalReport(m) {
-  if (!_compassCal.open) return;
-  _compassCal.accepting = false;
-  document.getElementById('cc-accept').style.display = 'none';
+  if (!_compassCal.open || !_compassCal.started) return;
+  _compassCal.mask |= m.calMask || 0;
+  const c = _ccComp(m.compassId);
+  // The FC keeps resending the previous run's final report until the new run
+  // resets its calibrator, so ignore reports for a compass we haven't yet seen
+  // running in this session (with a grace period in case progress was lost).
+  if (!c.seenRunning && Date.now() - (_compassCal.startedAt || 0) < 4000) return;
+  // Reports repeat at the stream rate — only act when something changes.
+  if (c.done && c.status === m.status && c.autosaved === m.autosaved) return;
+  c.done = true;
+  c.status = m.status;
+  c.autosaved = !!m.autosaved;
+  c.fitness = m.fitness;
+  c.pct = m.status === 4 ? 100 : c.pct;
+  addLog('Compass ' + (m.compassId + 1) + ' cal ' + (m.status === 4 ? 'OK' : 'FAILED') +
+         ' — fitness ' + (m.fitness || 0).toFixed(1) +
+         (m.status === 4 ? (m.autosaved ? ', saved' : ', not saved') : ' (' + (MAG_CAL_STATUS[m.status] || m.status) + ')'),
+         m.status === 4 ? 5 : 3);
+  document.getElementById('cc-comps').textContent = _ccCompsLine();
+
+  const expected = _ccExpectedIds();
+  if (!expected.every(id => _compassCal.comps[id] && _compassCal.comps[id].done)) {
+    document.getElementById('cc-status').textContent =
+      'Compass ' + (m.compassId + 1) + (m.status === 4 ? ' done' : ' failed') + ' — keep rotating for the others';
+    return;
+  }
+  _ccFinish(expected.map(id => _compassCal.comps[id]));
+}
+
+function _ccFinish(list) {
+  _compassCal.finished = true;
+  clearTimeout(_compassCal.diagTimer);
+  _ccStreamsDefault();
   const status = document.getElementById('cc-status');
   const fill   = document.getElementById('cc-progress-fill');
-  if (m.status === 4) {
-    // 3× ascending beeps at completion
+  document.getElementById('cc-cancel').textContent = 'Close';
+  const failed = list.filter(c => c.status !== 4);
+  const fits = list.map(c => (c.fitness || 0).toFixed(1)).join(' / ');
+  if (!failed.length) {
     beep(900, 140, 0.45);
     setTimeout(() => beep(1100, 140, 0.45), 180);
     setTimeout(() => beep(1400, 220, 0.5),  360);
     if (typeof navigator.vibrate === 'function') navigator.vibrate([100, 50, 100, 50, 200]);
-    status.textContent = 'Success — fitness ' + (m.fitness ? m.fitness.toFixed(2) : '?') +
-                         (m.autosaved ? ' (saved)' : ' (not saved)');
-    status.className = 'good';
     fill.className = 'done';
     fill.style.width = '100%';
     document.getElementById('cc-progress-text').textContent = '100%';
-    document.getElementById('cc-cancel').textContent = 'Close';
-    addLog('✓ Compass cal success — fitness ' + (m.fitness||0).toFixed(2), 5);
+    if (list.every(c => c.autosaved)) {
+      status.className = 'good';
+      status.textContent = 'Success (fitness ' + fits + ') — saved. Reboot the flight controller before flying.';
+      document.getElementById('cc-reboot').style.display = 'block';
+    } else {
+      status.className = '';
+      status.textContent = 'Fit OK (fitness ' + fits + ') but not saved yet — tap Accept to save.';
+      document.getElementById('cc-accept').style.display = 'block';
+    }
+    addLog('✓ Compass cal success — fitness ' + fits, 5);
   } else {
     beep(280, 700, 0.5);
     if (typeof navigator.vibrate === 'function') navigator.vibrate([300, 100, 300]);
-    status.textContent = (MAG_CAL_STATUS[m.status] || 'Failed') +
-                         ' — fitness ' + (m.fitness ? m.fitness.toFixed(2) : '?');
+    const f = failed[0];
+    let txt = (MAG_CAL_STATUS[f.status] || 'Failed') + ' (fitness ' + fits + '). ' + (MAG_CAL_FAIL_HINT[f.status] || '');
+    if (f.status === 5 && _compassCal.strictness !== 'relaxed')
+      txt += ' Tip: RELAXED accepts fitness up to ' + COMPASS_STRICTNESS.relaxed.fit + '.';
     status.className = 'bad';
+    status.textContent = txt;
     fill.className = 'fail';
-    document.getElementById('cc-cancel').textContent = 'Close';
     document.getElementById('cc-restart').style.display = 'block';
-    addLog('⚠ Compass cal failed (' + (MAG_CAL_STATUS[m.status] || m.status) + ')', 3);
+    // Any compass that did pass was already autosaved and needs a reboot to apply.
+    if (list.some(c => c.status === 4 && c.autosaved)) document.getElementById('cc-reboot').style.display = 'block';
+    addLog('⚠ Compass cal failed — ' + (MAG_CAL_STATUS[f.status] || f.status), 3);
   }
+}
+
+// MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN (246): p1=1 reboots the autopilot. The FC
+// refuses while armed. Needed after compass and accel cals before it will arm.
+function rebootFC() {
+  if (tele.armed) { showToast('Disarm before rebooting the flight controller', 2500); return; }
+  fcSend(cmdLong(246, 1));
+  addLog('Reboot requested (PREFLIGHT_REBOOT_SHUTDOWN)', 5);
+  showToast('Rebooting flight controller — link will drop for a few seconds', 3500);
+  if (_compassCal.open) closeCompassCal();
+  if (_accelCal.open) closeAccelCal();
 }
 
 // ── Calibrations picker ─────────────────────────────────────────────────────
@@ -2959,31 +3513,110 @@ function pickCalibration(which) {
 }
 
 // ── Accelerometer calibration ───────────────────────────────────────────────
-// Uses ArduPilot's simple "level" accel cal: MAV_CMD_PREFLIGHT_CALIBRATION
-// (241) with param5=4. The FC takes a single snapshot while the airframe is
-// held flat and saves it as the level reference.
+// Three ArduPilot accel cals, all started with MAV_CMD_PREFLIGHT_CALIBRATION (241)
+// and selected by param5 (ardupilot.org/dev/docs/mavlink-calibration.html):
+//   param5 = 1  Full 6-position cal — the proper one. Fits offsets AND scale factors.
+//   param5 = 2  Board level (trim) — sets AHRS_TRIM_X/Y from the current attitude.
+//               This is Mission Planner's "Calibrate Level". It needs a 6-position
+//               (or simple) cal to have been done first.
+//   param5 = 4  Simple accel cal — one position, assumes level, recomputes offsets and
+//               resets scale factors to 1. Meant for vehicles too big to rotate; it
+//               OVERWRITES a previous 6-position cal.
 //
-// param5=1 (the full interactive 6-position cal) was tested against this
-// aircraft's firmware and confirmed to return MAV_RESULT_UNSUPPORTED — the
-// FC rejects the start command outright, so there's no position-prompt
-// sequence to drive from the GCS side. Calling param5=4 repeatedly across
-// orientations is NOT a substitute: each call just recomputes a level/trim
-// reference from whatever gravity vector it currently sees, it does not fit
-// a 6-point offset+scale solution the way a real 6-position cal does. So
-// this stays a single-snapshot level/trim cal, labeled accordingly in the
-// picker and modal above rather than as a 6-position cal.
-const _accelCal = { open: false, running: false, done: false };
+// The 6-position cal is a two-way exchange. After the 241 command the FC first
+// calibrates the gyros (keep still — a gyro failure comes back as MAV_RESULT_FAILED and
+// no positions are requested). It then sends the GCS a COMMAND_LONG
+// MAV_CMD_ACCELCAL_VEHICLE_POS (42429) with param1 = the position it wants
+// (1 LEVEL, 2 LEFT, 3 RIGHT, 4 NOSEDOWN, 5 NOSEUP, 6 BACK), repeated every second. Once
+// the airframe is in place, the GCS sends the same command back with the same param1.
+// The FC samples and asks for the next position. At the end it sends param1 = 16777215
+// (SUCCESS) or 16777216 (FAILED), along with a "Calibration successful/FAILED" STATUSTEXT.
+// A full or simple cal means the FC will not arm until it has been rebooted.
+const ACCEL_POS_SUCCESS = 16777215;
+const ACCEL_POS_FAILED  = 16777216;
+const ACCEL_MODES = {
+  full:   { p5: 1, title: 'Accelerometer — 6-Position',
+            instr: 'Calibrates offsets and scale. You will place the aircraft in 6 orientations; hold each one still, then tap the button.' },
+  level:  { p5: 2, title: 'Accelerometer — Level (Trim)',
+            instr: 'Sets the level reference only. Do the 6-position cal first; use this afterwards to trim out a small lean.' },
+  simple: { p5: 4, title: 'Accelerometer — Simple',
+            instr: 'Single position for aircraft too large to rotate. Replaces any 6-position cal and resets scale factors.' },
+};
+const ACCEL_POSES = {
+  1: { name: 'LEVEL',          hint: 'Right way up, flat on a level surface.' },
+  2: { name: 'LEFT SIDE DOWN', hint: 'Roll it onto its LEFT wingtip/side, nose pointing forward.' },
+  3: { name: 'RIGHT SIDE DOWN',hint: 'Roll it onto its RIGHT wingtip/side, nose pointing forward.' },
+  4: { name: 'NOSE DOWN',      hint: 'Stand it vertically on its nose.' },
+  5: { name: 'NOSE UP',        hint: 'Stand it vertically on its tail.' },
+  6: { name: 'ON ITS BACK',    hint: 'Upside down, flat and level.' },
+};
+
+const _accelCal = { open: false, running: false, done: false, mode: 'full',
+                    pos: 0, confirmedPos: 0, confirmedAt: 0, ackOk: false };
+
+// Small schematic of the airframe for each pose: view from behind for level/left/
+// right/back, side view (nose to the right) for nose down/up.
+function _acPoseSvg(pos) {
+  const ground = '<line x1="-56" y1="58" x2="56" y2="58" stroke="#30363d" stroke-width="2"/>';
+  let body, rot;
+  if (pos === 4 || pos === 5) {
+    // side view: fuselage, fin at the tail (left), nose dot (right)
+    body = '<line x1="-30" y1="0" x2="30" y2="0" stroke="#58a6ff" stroke-width="5" stroke-linecap="round"/>' +
+           '<line x1="-28" y1="0" x2="-34" y2="-14" stroke="#58a6ff" stroke-width="4" stroke-linecap="round"/>' +
+           '<circle cx="31" cy="0" r="4" fill="#f0a500"/>';
+    rot = pos === 4 ? 90 : -90;
+  } else {
+    // view from behind: wing, fuselage, fin; left wingtip marked
+    body = '<line x1="-38" y1="0" x2="38" y2="0" stroke="#58a6ff" stroke-width="4" stroke-linecap="round"/>' +
+           '<circle cx="0" cy="0" r="7" fill="#58a6ff"/>' +
+           '<line x1="0" y1="-6" x2="0" y2="-20" stroke="#58a6ff" stroke-width="4" stroke-linecap="round"/>' +
+           '<circle cx="-38" cy="0" r="3.5" fill="#f0a500"/>';
+    rot = { 1: 0, 2: -90, 3: 90, 6: 180 }[pos] || 0;
+  }
+  // Wingtip labels stay upright: rotate their anchor points, not the text.
+  let labels = '';
+  if (!(pos === 4 || pos === 5)) {
+    const r = rot * Math.PI / 180;
+    const at = (x, y) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
+    const [lx, ly] = at(-46, 0), [rx, ry] = at(46, 0);
+    labels = '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="#f0a500" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">L</text>' +
+             '<text x="' + rx.toFixed(1) + '" y="' + ry.toFixed(1) + '" fill="#8b949e" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">R</text>';
+  }
+  return '<svg viewBox="-60 -60 120 120" width="96" height="96">' + ground +
+         '<g transform="rotate(' + rot + ')">' + body + '</g>' + labels + '</svg>';
+}
+
+function setAccelMode(mode) {
+  if (!ACCEL_MODES[mode] || _accelCal.running) return;
+  _accelCal.mode = mode;
+  document.querySelectorAll('.ac-mode-pill').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  _renderAccelIdle();
+}
 
 function _renderAccelIdle() {
-  document.getElementById('ac-pos-icon').textContent = '🛬';
-  document.getElementById('ac-pos-num').textContent  = 'LEVEL CALIBRATION';
+  const m = ACCEL_MODES[_accelCal.mode];
+  document.getElementById('ac-title').textContent = m.title;
+  document.getElementById('ac-instr').textContent = m.instr;
+  document.getElementById('ac-pos-icon').innerHTML = _acPoseSvg(1);
+  document.getElementById('ac-pos-num').textContent  = _accelCal.mode === 'full' ? 'GET READY' : 'SINGLE POSITION';
   document.getElementById('ac-pos-name').textContent = 'PLACE LEVEL';
-  document.getElementById('ac-pos-hint').textContent =
-    'Set the plane on a flat, level surface. When ready, tap START CAL.';
+  document.getElementById('ac-pos-hint').textContent = _accelCal.mode === 'full'
+    ? 'Start level and keep it completely still while the gyros calibrate.'
+    : 'Set it on a flat, level surface and keep it still. Tap Start when ready.';
   const fill = document.getElementById('ac-progress-fill');
   fill.className = '';
   fill.style.width = '0%';
   document.getElementById('ac-progress-text').textContent = '—';
+  const next = document.getElementById('ac-next');
+  next.style.display = 'block';
+  next.disabled = false;
+  next.textContent = 'Start Cal';
+  document.getElementById('ac-status').className = '';
+  document.getElementById('ac-status').textContent = 'Ready — aircraft must be disarmed.';
+  document.getElementById('ac-restart').style.display = 'none';
+  document.getElementById('ac-reboot').style.display = 'none';
+  document.getElementById('ac-cancel').textContent = 'Cancel';
+  document.getElementById('ac-mode-row').classList.remove('locked');
 }
 
 function openAccelCal() {
@@ -2991,49 +3624,121 @@ function openAccelCal() {
   _accelCal.open = true;
   _accelCal.running = false;
   _accelCal.done = false;
+  _accelCal.pos = 0;
   document.getElementById('accel-cal-modal').style.display = 'flex';
-  document.getElementById('ac-status').className = '';
-  document.getElementById('ac-status').textContent =
-    'Ready — set the plane level, then tap START CAL.';
-  document.getElementById('ac-restart').style.display = 'none';
-  const next = document.getElementById('ac-next');
-  next.style.display = 'block';
-  next.disabled = false;
-  next.textContent = 'Start Cal';
-  document.getElementById('ac-cancel').textContent = 'Cancel';
+  setAccelMode(_accelCal.mode);
   _renderAccelIdle();
   // Drop into MANUAL so the cal runs without any auto-mode interference.
   sendMode(0);
-  addLog('Accel cal ready (level / simple)', 6);
+  addLog('Accel cal ready', 6);
 }
 
+// The orange button is "Start" before the cal runs and "Captured — next" during a
+// 6-position cal.
 function accelCalStart() {
-  if (!_accelCal.open || _accelCal.running || _accelCal.done) return;
+  if (!_accelCal.open || _accelCal.done) return;
+  if (_accelCal.running) { _acConfirmPosition(); return; }
+  if (tele.armed) {
+    document.getElementById('ac-status').className = 'bad';
+    document.getElementById('ac-status').textContent = 'Aircraft is ARMED — disarm first.';
+    return;
+  }
+  const m = ACCEL_MODES[_accelCal.mode];
   _accelCal.running = true;
-  document.getElementById('ac-next').disabled = true;
-  document.getElementById('ac-status').textContent = 'Sampling — hold steady…';
+  _accelCal.ackOk = false;
+  _accelCal.pos = 0;
+  _accelCal.confirmedPos = 0;
+  document.getElementById('ac-mode-row').classList.add('locked');
+  const next = document.getElementById('ac-next');
+  next.disabled = true;
+  document.getElementById('ac-status').className = '';
+  document.getElementById('ac-status').textContent = _accelCal.mode === 'full'
+    ? 'Calibrating gyros — keep it completely still…'
+    : 'Sampling — keep it completely still…';
   const fill = document.getElementById('ac-progress-fill');
   fill.className = '';
-  fill.style.width = '60%';
+  fill.style.width = _accelCal.mode === 'full' ? '3%' : '50%';
   document.getElementById('ac-progress-text').textContent = '…';
   beep(900, 250, 0.45);
   if (typeof navigator.vibrate === 'function') navigator.vibrate(80);
-  // MAV_CMD_PREFLIGHT_CALIBRATION (241): p5=4 → simple level cal (single snapshot)
-  fcSend(cmdLong(241, 0, 0, 0, 0, 4, 0, 0));
-  addLog('Accel cal: PREFLIGHT_CALIBRATION p5=4', 6);
+  fcSend(cmdLong(241, 0, 0, 0, 0, m.p5, 0, 0));
+  addLog('Accel cal: PREFLIGHT_CALIBRATION param5=' + m.p5 + ' (' + _accelCal.mode + ')', 6);
+  // The FC answers only after the gyro cal / sampling finishes (it allows itself up
+  // to 30 s), so don't call it a timeout too early.
   clearTimeout(_accelCal.diagTimer);
   _accelCal.diagTimer = setTimeout(() => {
-    if (_accelCal.open && _accelCal.running && !_accelCal.done) {
+    if (_accelCal.open && _accelCal.running && !_accelCal.ackOk && !_accelCal.pos) {
       document.getElementById('ac-status').textContent =
-        'No response from FC — is the plane disarmed and connected?';
-      addLog('⚠ No accel-cal ACK after 4 s', 3);
+        'Still waiting for the FC… is it disarmed and connected?';
+      document.getElementById('ac-restart').style.display = 'block';
+      addLog('⚠ No accel-cal response after 20 s', 3);
     }
-  }, 4000);
+  }, 20000);
+}
+
+function _acConfirmPosition() {
+  const pos = _accelCal.pos;
+  if (!pos || _accelCal.confirmedPos === pos) return;
+  _accelCal.confirmedPos = pos;
+  _accelCal.confirmedAt = Date.now();
+  // MAV_CMD_ACCELCAL_VEHICLE_POS back to the FC with the position it asked for.
+  fcSend(cmdLong(42429, pos));
+  const next = document.getElementById('ac-next');
+  next.disabled = true;
+  next.textContent = 'Sampling…';
+  document.getElementById('ac-status').textContent = 'Sampling ' + ACCEL_POSES[pos].name.toLowerCase() + ' — hold still…';
+  document.getElementById('ac-progress-fill').style.width = Math.round(((pos - 0.5) / 6) * 100) + '%';
+  beep(1000, 120, 0.4);
+  addLog('Accel cal: position ' + pos + ' (' + ACCEL_POSES[pos].name + ') confirmed', 6);
+}
+
+// FC → GCS COMMAND_LONG MAV_CMD_ACCELCAL_VEHICLE_POS (resent every second).
+function onAccelCalPosRequest(pos) {
+  if (!_accelCal.open || _accelCal.done) return;
+  if (pos === ACCEL_POS_SUCCESS) { _acFinish(true);  return; }
+  if (pos === ACCEL_POS_FAILED)  { _acFinish(false); return; }
+  if (!ACCEL_POSES[pos]) return;
+  // If the user reopened the dialog while the FC was already mid-cal, just follow it.
+  if (!_accelCal.running) {
+    _accelCal.mode = 'full';
+    setAccelMode('full');
+    _accelCal.running = true;
+    document.getElementById('ac-mode-row').classList.add('locked');
+  }
+  clearTimeout(_accelCal.diagTimer);
+  const next = document.getElementById('ac-next');
+  if (pos !== _accelCal.pos) {
+    _accelCal.pos = pos;
+    const p = ACCEL_POSES[pos];
+    document.getElementById('ac-pos-icon').innerHTML = _acPoseSvg(pos);
+    document.getElementById('ac-pos-num').textContent  = 'POSITION ' + pos + ' OF 6';
+    document.getElementById('ac-pos-name').textContent = p.name;
+    document.getElementById('ac-pos-hint').textContent = p.hint;
+    document.getElementById('ac-progress-fill').style.width = Math.round(((pos - 1) / 6) * 100) + '%';
+    document.getElementById('ac-progress-text').textContent = (pos - 1) + '/6';
+    document.getElementById('ac-status').className = '';
+    document.getElementById('ac-status').textContent = 'Place it ' + p.name.toLowerCase() + ', hold still, then tap the button.';
+    next.disabled = false;
+    next.textContent = 'In position — capture';
+    beep(pos === 1 ? 900 : 1200, 160, 0.4);
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(60);
+  } else if (_accelCal.confirmedPos === pos && Date.now() - _accelCal.confirmedAt > 3500) {
+    // Still asking for the same position well after we confirmed: the confirm was
+    // lost on the link, or the FC wasn't ready to sample. Let the user send it again.
+    _accelCal.confirmedPos = 0;
+    next.disabled = false;
+    next.textContent = 'In position — capture';
+    document.getElementById('ac-status').textContent = 'FC didn\'t take that sample — hold still and tap again.';
+  }
 }
 
 function cancelAccelCal() {
   if (!_accelCal.open) return;
-  closeAccelCal('cancelled');
+  if (_accelCal.running && _accelCal.mode === 'full' && _accelCal.pos) {
+    // ArduPilot has no MAVLink "cancel accel cal" — it stays waiting until reboot.
+    addLog('Accel cal closed mid-way — the FC stays in cal mode until it is rebooted', 4);
+  }
+  closeAccelCal(_accelCal.done ? null : 'cancelled');
 }
 
 function closeAccelCal(reason) {
@@ -3045,61 +3750,90 @@ function closeAccelCal(reason) {
 }
 
 function restartAccelCal() {
-  closeAccelCal();
-  setTimeout(openAccelCal, 150);
+  _accelCal.running = false;
+  _accelCal.done = false;
+  _accelCal.pos = 0;
+  clearTimeout(_accelCal.diagTimer);
+  _renderAccelIdle();
 }
 
-function onAccelCalAck(res) {
-  if (!_accelCal.open || _accelCal.done) return;
+function _acFinish(ok, msg) {
+  if (_accelCal.done) return;
+  _accelCal.done = true;
+  _accelCal.running = false;
   clearTimeout(_accelCal.diagTimer);
   const status = document.getElementById('ac-status');
   const fill   = document.getElementById('ac-progress-fill');
-  if (res === 0) {
-    _accelCal.done = true;
-    _accelCal.running = false;
+  document.getElementById('ac-next').style.display = 'none';
+  document.getElementById('ac-cancel').textContent = 'Close';
+  if (ok) {
     fill.className = 'done';
     fill.style.width = '100%';
     document.getElementById('ac-progress-text').textContent = '✓';
     status.className = 'good';
-    status.textContent = 'Success — level calibration saved.';
-    document.getElementById('ac-next').style.display = 'none';
-    document.getElementById('ac-cancel').textContent = 'Close';
+    if (_accelCal.mode === 'level') {
+      status.textContent = 'Level saved (AHRS trim updated).';
+    } else {
+      status.textContent = 'Calibration saved. Reboot the flight controller before flying.';
+      document.getElementById('ac-reboot').style.display = 'block';
+    }
     beep(900, 140, 0.45);
     setTimeout(() => beep(1100, 140, 0.45), 180);
     setTimeout(() => beep(1400, 220, 0.5),  360);
     if (typeof navigator.vibrate === 'function') navigator.vibrate([100, 50, 100, 50, 200]);
-    addLog('✓ Accel level cal saved', 5);
+    addLog('✓ Accel cal (' + _accelCal.mode + ') saved', 5);
+  } else {
+    fill.className = 'fail';
+    status.className = 'bad';
+    status.textContent = msg || 'Calibration FAILED — make sure each position is held completely still and the airframe is not leaning against anything that moves.';
+    document.getElementById('ac-restart').style.display = 'block';
+    beep(280, 600, 0.45);
+    if (typeof navigator.vibrate === 'function') navigator.vibrate([200, 80, 200]);
+    addLog('⚠ Accel cal failed: ' + status.textContent, 3);
+  }
+}
+
+// COMMAND_ACK for MAV_CMD_PREFLIGHT_CALIBRATION.
+function onAccelCalAck(res) {
+  if (!_accelCal.open || _accelCal.done || !_accelCal.running) return;
+  if (res === 0) {
+    _accelCal.ackOk = true;
+    clearTimeout(_accelCal.diagTimer);
+    if (_accelCal.mode === 'full') {
+      if (!_accelCal.pos) document.getElementById('ac-status').textContent = 'Gyros done — waiting for the first position…';
+    } else {
+      _acFinish(true);
+    }
     return;
   }
-  // Anything non-zero is a failure of some kind — surface a useful message
-  // and let the user retry once they've addressed it.
-  _accelCal.running = false;
-  fill.className = 'fail';
-  status.className = 'bad';
+  // Broadcast links can deliver the command twice; a late rejection of the
+  // duplicate must not override a cal that is already under way.
+  if (_accelCal.ackOk || _accelCal.pos) return;
   let msg;
-  if      (res === 1) msg = 'TEMP REJECTED — disarm the aircraft (or finish any running cal) and try again';
+  if      (res === 1) msg = 'TEMP REJECTED — another calibration is running; finish it or reboot the FC';
   else if (res === 2) msg = 'DENIED — disarm the aircraft and try again';
-  else if (res === 3) msg = 'UNSUPPORTED — firmware does not support this cal';
-  else if (res === 4) msg = 'FAILED — could not sample (vibration? not level?)';
-  else if (res === 5) msg = 'IN PROGRESS — another cal is already running';
+  else if (res === 3) msg = _accelCal.mode === 'full'
+    ? 'UNSUPPORTED — this firmware build leaves out the 6-position cal. Use SIMPLE, then LEVEL.'
+    : 'UNSUPPORTED — firmware does not support this cal';
+  else if (res === 4) msg = _accelCal.mode === 'full'
+    ? 'FAILED — gyro calibration failed (the aircraft moved) or it is armed. Keep it completely still and retry.'
+    : 'FAILED — it moved while sampling, is armed, or no 6-position cal has been done yet. Keep it still and retry.';
+  else if (res === 5) msg = 'IN PROGRESS — another calibration is already running';
   else                msg = 'Rejected by FC (result ' + res + ')';
-  status.textContent = msg;
-  document.getElementById('ac-next').disabled = false;
-  document.getElementById('ac-restart').style.display = 'block';
-  beep(280, 600, 0.45);
-  if (typeof navigator.vibrate === 'function') navigator.vibrate([200, 80, 200]);
-  addLog('⚠ Accel cal failed: ' + msg, 3);
+  _acFinish(false, msg);
 }
 
 function onAccelCalText(txt) {
-  // Surface explicit FC verdicts. The simple cal usually finishes via the
-  // COMMAND_ACK path, but some firmwares emit a STATUSTEXT either way.
-  if (!_accelCal.open || _accelCal.done) return;
+  if (!_accelCal.open || _accelCal.done || _accelCal.mode !== 'full' || !_accelCal.running) return;
   const lc = txt.toLowerCase();
-  if (lc.includes('calibration successful') || lc.includes('calibration success')) {
-    onAccelCalAck(0);
-  } else if (lc.includes('calibration failed') || lc.includes('calibration fail')) {
-    onAccelCalAck(4);
+  if (lc.includes('calibration successful')) _acFinish(true);
+  else if (lc.includes('calibration failed')) _acFinish(false);
+  else if (lc.includes('not ready to sample')) {
+    _accelCal.confirmedPos = 0;
+    const next = document.getElementById('ac-next');
+    next.disabled = false;
+    next.textContent = 'In position — capture';
+    document.getElementById('ac-status').textContent = 'FC not ready to sample — hold still a moment and tap again.';
   }
 }
 
@@ -3261,6 +3995,91 @@ function scheduleUpdate() {
 
 function fmt(v, d=1) { return v != null ? v.toFixed(d) : '—'; }
 
+// ── Fixed-wing extras ─────────────────────────────────────────────────────────
+const GLIDE_RATIO_KEY = 'gcs.glideRatio';
+function glideRatio() {
+  try { const g = parseFloat(localStorage.getItem(GLIDE_RATIO_KEY)); if (g > 0) return g; } catch {}
+  return 8;   // conservative default for a small powered RC plane with the motor stopped
+}
+function setGlideRatio(v) {
+  const g = parseFloat(v);
+  if (g > 0 && g < 60) { try { localStorage.setItem(GLIDE_RATIO_KEY, String(g)); } catch {} scheduleUpdate(); }
+}
+
+// Exponentially smoothed battery current (A), so the time estimate doesn't jump with throttle blips.
+function _noteCurrent(v, cA) {
+  if (cA < 0) return;                       // -1 = not measured
+  const a = cA / 100;
+  v.currentA = v.currentA == null ? a : v.currentA * 0.9 + a * 0.1;
+}
+
+function _mmss(ms) {
+  const t = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+           : m + ':' + String(s).padStart(2, '0');
+}
+
+// Glide-to-home margin: reachable glide distance ÷ distance home. Uses the set
+// glide ratio, corrected for the wind component along the track home, at the
+// plane's trim airspeed (AIRSPEED_CRUISE, else TRIM_ARSPD_CM, else current airspeed).
+function glideHome(v) {
+  if (vehicleKind(v.mavType) !== 'plane') return null;
+  if (v.lat == null || v.homeLat == null || !v.homeLat || v.altRel == null) return null;
+  const dist = haversineDist(v.lat, v.lon, v.homeLat, v.homeLon);
+  if (dist < 30) return { margin: Infinity, reach: 0, dist };
+  if (v.altRel <= 0) return { margin: 0, reach: 0, dist };
+  const st = v === tele ? _param.store : (v.paramState && v.paramState.store);
+  const pv = n => (st && st.has(n)) ? st.get(n).value : null;
+  let va = pv('AIRSPEED_CRUISE');
+  if (!(va > 0)) { const cm = pv('TRIM_ARSPD_CM'); va = cm > 0 ? cm / 100 : null; }
+  if (!(va > 0)) va = v.airspeed > 3 ? v.airspeed : 15;
+  let ratio = glideRatio();
+  if (v.windSpd != null && v.windDir != null) {
+    const track = bearingDeg(v.lat, v.lon, v.homeLat, v.homeLon);
+    const headwind = v.windSpd * Math.cos((track - v.windDir) * Math.PI / 180);
+    ratio *= Math.max(0, va - headwind) / va;
+  }
+  const reach = v.altRel * ratio;
+  return { margin: reach / dist, reach, dist };
+}
+
+function updateFixedWingCells() {
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('h-aspd', tele.airspeed != null ? (tele.airspeed * 3.6).toFixed(0) : '—');
+
+  if (tele.windSpd != null) {
+    set('h-wind', (tele.windSpd * 3.6).toFixed(0));
+    set('h-wind-unit', 'km/h from ' + String(Math.round(tele.windDir) % 360).padStart(3, '0') + '°');
+  } else { set('h-wind', '—'); set('h-wind-unit', 'km/h'); }
+
+  const g = glideHome(tele), gc = document.getElementById('glide-cell');
+  if (!g) { set('h-glide', '—'); set('h-glide-unit', vehicleKind(tele.mavType) === 'plane' ? 'reach' : 'planes only'); if (gc) gc.className = 'hud-cell'; }
+  else {
+    set('h-glide', g.margin === Infinity ? 'HOME' : g.margin >= 9.95 ? '10×+' : g.margin.toFixed(1) + '×');
+    set('h-glide-unit', g.margin === Infinity ? 'overhead' : (g.reach / 1000).toFixed(1) + ' / ' + (g.dist / 1000).toFixed(1) + ' km');
+    if (gc) gc.className = 'hud-cell' + (g.margin >= 1.5 ? ' gps-ok' : g.margin >= 1.0 ? ' warn' : ' gps-bad');
+  }
+
+  set('h-ftime', tele.armedAt ? _mmss(Date.now() - tele.armedAt) : tele.lastFlightMs ? _mmss(tele.lastFlightMs) : '—');
+
+  // Battery time left: FC's own estimate if it sends one, else remaining mAh ÷ smoothed current.
+  let remS = tele.battTimeRemS, src = 'FC';
+  if (remS == null && tele.currentA > 0.5) {
+    const cap = _param.store && _param.store.has('BATT_CAPACITY') ? _param.store.get('BATT_CAPACITY').value : null;
+    let remMah = null;
+    if (cap > 0 && tele.battMahUsed != null) remMah = cap - tele.battMahUsed;
+    else if (cap > 0 && tele.battPct != null) remMah = cap * tele.battPct / 100;
+    if (remMah != null) { remS = Math.max(0, remMah) / (tele.currentA * 1000) * 3600; src = 'est. @ ' + tele.currentA.toFixed(1) + ' A'; }
+  }
+  set('h-btime', remS != null ? _mmss(remS * 1000) : '—');
+  set('h-btime-unit', remS != null ? src : (tele.armed ? 'needs current sensor' : ''));
+  const bc = document.getElementById('btime-cell');
+  if (bc) bc.className = 'hud-cell' + (remS == null ? '' : remS < 120 ? ' gps-bad' : remS < 300 ? ' warn' : '');
+}
+// Flight timer ticks even without telemetry updates
+setInterval(() => { if (tele && tele.armedAt) updateFixedWingCells(); }, 1000);
+
 function updateUI() {
   document.getElementById('h-spd').textContent = tele.groundspeed != null ? (tele.groundspeed*3.6).toFixed(1) : '—';
   document.getElementById('h-alt').textContent = fmt(tele.altRel);
@@ -3305,6 +4124,7 @@ function updateUI() {
   }
 
   updateVtolPanel();
+  updateFixedWingCells();
 
   // ESC telemetry — ensure cells exist for every detected ESC, then update values
   ensureEscCells(tele.escCount);
@@ -3621,6 +4441,9 @@ applyHudOrder();
 const logLines = [];
 function addLog(text, sev) {
   const cls = sev<=3?'err':sev===4?'warn':'';
+  // Log text can come straight off the network (STATUSTEXT, param names), so it is
+  // escaped — otherwise any device on the link could inject script into the WebView.
+  text = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   logLines.push({text,cls});
   if (logLines.length>40) logLines.shift();
   document.getElementById('log-inner').innerHTML =
@@ -3636,6 +4459,8 @@ function showSettings() {
     document.getElementById('s-recv').value = cfg[1];
     document.getElementById('s-send').value = cfg[2];
   }
+  document.getElementById('s-glide').value = glideRatio();
+  renderSigningStatus();
   document.getElementById('settings-modal').style.display = 'flex';
 }
 function hideSettings() {
@@ -3693,25 +4518,296 @@ function closeParams() {
 
 // Switch between the Parameters / Takeoff / Servos tabs of the Setup drawer.
 function setSetupTab(tab) {
-  _param.tab = (tab === 'servos' || tab === 'takeoff') ? tab : 'params';
+  _param.tab = (tab === 'servos' || tab === 'takeoff' || tab === 'tune') ? tab : 'params';
   _param.servoEditing = null;
   if (String(_param.editing || '').startsWith('tk:')) _param.editing = null;
   const t = _param.tab;
   document.getElementById('setup-tab-params')?.classList.toggle('active', t === 'params');
   document.getElementById('setup-tab-takeoff')?.classList.toggle('active', t === 'takeoff');
   document.getElementById('setup-tab-servos')?.classList.toggle('active', t === 'servos');
+  document.getElementById('setup-tab-tune')?.classList.toggle('active', t === 'tune');
+  document.getElementById('params-drawer')?.classList.toggle('wide', t === 'tune');   // cards side by side
   const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
   show('params-body', t === 'params');
   show('takeoff-body', t === 'takeoff');
   show('servos-body', t === 'servos');
+  show('tune-body', t === 'tune');
   show('params-search', t === 'params');   // search/progress/meta apply to the param list only
   show('params-progress', t === 'params');
   show('params-meta', t === 'params');
   if (t === 'params') renderParams();
   else {
     if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
-    if (t === 'servos') renderServos(); else renderTakeoff();
+    if (t === 'servos') renderServos(); else if (t === 'tune') renderTune(); else renderTakeoff();
   }
+}
+
+// ── Tuning tab — easy PID page (fixed-wing + QuadPlane) ───────────────────────
+// Rows list candidate parameter names; the first one the FC actually reports is used,
+// so renamed parameters work across firmware versions (e.g. AIRSPEED_CRUISE/TRIM_ARSPD_CM,
+// Q_P_NE_VEL_P/Q_P_VELXY_P, Q_A_ACC_R_MAX/Q_A_ACCEL_R_MAX). Rows the FC lacks are hidden.
+// r = typical range (warning only); step = fixed nudge, otherwise ±~5 %; scale = display factor.
+const TUNE_PAGES = {
+  fw: [
+    { title: 'Roll', hint: 'FF does most of the work on a plane. Raise P until it starts to twitch, then back off ~25 %. Smaller time constant = sharper response.', rows: [
+      ['Rate FF', 'RLL_RATE_FF', { r: [0, 3] }], ['Rate P', 'RLL_RATE_P', { r: [0.005, 1] }],
+      ['Rate I', 'RLL_RATE_I', { r: [0, 1] }], ['Rate D', 'RLL_RATE_D', { r: [0, 0.05] }],
+      ['Rate IMAX', 'RLL_RATE_IMAX', { step: 0.05, r: [0, 1] }],
+      ['Time constant', 'RLL2SRV_TCONST', { unit: 's', step: 0.05, r: [0.4, 1.0] }],
+      ['Max roll rate', 'RLL2SRV_RMAX', { unit: '°/s', step: 5, int: 1, r: [0, 180] }]] },
+    { title: 'Pitch', hint: 'Same method as roll. Roll compensation adds up-elevator in turns to hold height.', rows: [
+      ['Rate FF', 'PTCH_RATE_FF', { r: [0, 3] }], ['Rate P', 'PTCH_RATE_P', { r: [0.005, 1] }],
+      ['Rate I', 'PTCH_RATE_I', { r: [0, 1] }], ['Rate D', 'PTCH_RATE_D', { r: [0, 0.05] }],
+      ['Rate IMAX', 'PTCH_RATE_IMAX', { step: 0.05, r: [0, 1] }],
+      ['Time constant', 'PTCH2SRV_TCONST', { unit: 's', step: 0.05, r: [0.4, 1.0] }],
+      ['Max rate up', 'PTCH2SRV_RMAX_UP', { unit: '°/s', step: 5, int: 1, r: [0, 100] }],
+      ['Max rate down', 'PTCH2SRV_RMAX_DN', { unit: '°/s', step: 5, int: 1, r: [0, 100] }],
+      ['Roll compensation', 'PTCH2SRV_RLL', { step: 0.05, r: [0.7, 1.5] }]] },
+    { title: 'Yaw / rudder', hint: 'Coordination keeps turns clean. Damping fights Dutch roll; leave at 0 without a rudder.', rows: [
+      ['Coordination', 'YAW2SRV_RLL', { step: 0.05, r: [0.8, 1.2] }], ['Damping', 'YAW2SRV_DAMP', { step: 0.05, r: [0, 2] }],
+      ['Integrator', 'YAW2SRV_INT', { step: 0.05, r: [0, 2] }],
+      ['Yaw rate FF', 'YAW_RATE_FF', { r: [0, 3] }], ['Yaw rate P', 'YAW_RATE_P', { r: [0, 2.5] }],
+      ['Yaw rate I', 'YAW_RATE_I', { r: [0, 1] }], ['Yaw rate D', 'YAW_RATE_D', { r: [0, 0.5] }]] },
+    { title: 'Speed & height (TECS)', hint: 'Set climb/sink to what the plane can really do. Larger time constant = smoother but slower height/speed control.', rows: [
+      ['Max climb', 'TECS_CLMB_MAX', { unit: 'm/s', step: 0.5, r: [0.1, 20] }],
+      ['Min sink (idle)', 'TECS_SINK_MIN', { unit: 'm/s', step: 0.5, r: [0.1, 10] }],
+      ['Max sink', 'TECS_SINK_MAX', { unit: 'm/s', step: 0.5, r: [0, 20] }],
+      ['Time constant', 'TECS_TIME_CONST', { unit: 's', step: 0.5, r: [3, 10] }],
+      ['Throttle damping', 'TECS_THR_DAMP', { step: 0.05, r: [0.1, 1] }],
+      ['Pitch damping', 'TECS_PTCH_DAMP', { step: 0.05, r: [0.1, 1] }],
+      ['Speed weighting', 'TECS_SPDWEIGHT', { step: 0.1, r: [0, 2] }]] },
+    { title: 'Navigation (L1)', hint: 'Lower period = tighter tracking. Lower it until it weaves along a straight line, then raise by ~2.', rows: [
+      ['L1 period', 'NAVL1_PERIOD', { unit: 's', step: 1, r: [10, 25] }],
+      ['L1 damping', 'NAVL1_DAMPING', { step: 0.05, r: [0.6, 1] }]] },
+    { title: 'Airspeed & throttle', rows: [
+      ['Cruise airspeed', ['AIRSPEED_CRUISE', 'TRIM_ARSPD_CM'], { unit: 'm/s', step: 0.5, scale: { TRIM_ARSPD_CM: 0.01 } }],
+      ['Min airspeed', ['AIRSPEED_MIN', 'ARSPD_FBW_MIN'], { unit: 'm/s', step: 1, int: 1 }],
+      ['Max airspeed', ['AIRSPEED_MAX', 'ARSPD_FBW_MAX'], { unit: 'm/s', step: 1, int: 1 }],
+      ['Cruise throttle', 'TRIM_THROTTLE', { unit: '%', step: 1, int: 1, r: [0, 100] }],
+      ['Max throttle', 'THR_MAX', { unit: '%', step: 1, int: 1, r: [0, 100] }],
+      ['Min throttle', 'THR_MIN', { unit: '%', step: 1, int: 1, r: [-100, 100] }]] },
+    { title: 'Autotune', hint: 'Fly AUTOTUNE mode with firm stick inputs. Higher level = more aggressive tune.', rows: [
+      ['Level', 'AUTOTUNE_LEVEL', { step: 1, int: 1, r: [1, 10] }]] },
+  ],
+  q: [
+    { title: 'Roll rate (VTOL)', link: 'RLL', hint: 'Hover tune. Raise P and D together until it oscillates, then back off ~25 %. I ≈ P.', rows: [
+      ['P', 'Q_A_RAT_RLL_P', { r: [0.01, 0.5] }], ['I', 'Q_A_RAT_RLL_I', { r: [0.01, 2] }],
+      ['D', 'Q_A_RAT_RLL_D', { r: [0, 0.05] }], ['FF', 'Q_A_RAT_RLL_FF', { r: [0, 0.5] }],
+      ['IMAX', 'Q_A_RAT_RLL_IMAX', { step: 0.05, r: [0, 1] }],
+      ['D filter', 'Q_A_RAT_RLL_FLTD', { unit: 'Hz', step: 1, int: 1, r: [0, 100] }],
+      ['Target filter', 'Q_A_RAT_RLL_FLTT', { unit: 'Hz', step: 1, int: 1, r: [0, 100] }]] },
+    { title: 'Pitch rate (VTOL)', link: 'PIT', rows: [
+      ['P', 'Q_A_RAT_PIT_P', { r: [0.01, 0.5] }], ['I', 'Q_A_RAT_PIT_I', { r: [0.01, 2] }],
+      ['D', 'Q_A_RAT_PIT_D', { r: [0, 0.05] }], ['FF', 'Q_A_RAT_PIT_FF', { r: [0, 0.5] }],
+      ['IMAX', 'Q_A_RAT_PIT_IMAX', { step: 0.05, r: [0, 1] }],
+      ['D filter', 'Q_A_RAT_PIT_FLTD', { unit: 'Hz', step: 1, int: 1, r: [0, 100] }],
+      ['Target filter', 'Q_A_RAT_PIT_FLTT', { unit: 'Hz', step: 1, int: 1, r: [0, 100] }]] },
+    { title: 'Yaw rate (VTOL)', hint: 'Yaw usually needs little D. Use the error filter to calm motor noise.', rows: [
+      ['P', 'Q_A_RAT_YAW_P', { r: [0.1, 2.5] }], ['I', 'Q_A_RAT_YAW_I', { r: [0.01, 1] }],
+      ['D', 'Q_A_RAT_YAW_D', { r: [0, 0.02] }], ['FF', 'Q_A_RAT_YAW_FF', { r: [0, 0.5] }],
+      ['IMAX', 'Q_A_RAT_YAW_IMAX', { step: 0.05, r: [0, 1] }],
+      ['Error filter', 'Q_A_RAT_YAW_FLTE', { unit: 'Hz', step: 0.5, r: [0, 20] }]] },
+    { title: 'Angle & feel (VTOL)', hint: 'Angle P sets how hard it levels itself. Input time constant: smaller = crisper sticks.', rows: [
+      ['Roll angle P', 'Q_A_ANG_RLL_P', { step: 0.1, r: [3, 12] }], ['Pitch angle P', 'Q_A_ANG_PIT_P', { step: 0.1, r: [3, 12] }],
+      ['Yaw angle P', 'Q_A_ANG_YAW_P', { step: 0.1, r: [3, 12] }],
+      ['Input time constant', 'Q_A_INPUT_TC', { unit: 's', step: 0.01, r: [0, 1] }],
+      ['Roll accel max', ['Q_A_ACC_R_MAX', 'Q_A_ACCEL_R_MAX'], { unit: '°/s²', step: 10, int: 1, r: [0, 1800] }],
+      ['Pitch accel max', ['Q_A_ACC_P_MAX', 'Q_A_ACCEL_P_MAX'], { unit: '°/s²', step: 10, int: 1, r: [0, 1800] }],
+      ['Yaw accel max', ['Q_A_ACC_Y_MAX', 'Q_A_ACCEL_Y_MAX'], { unit: '°/s²', step: 10, int: 1, r: [0, 720] }],
+      ['Max lean angle', ['Q_ANGLE_MAX', 'Q_P_ANGLE_MAX'], { unit: '°', step: 1, int: 1, r: [10, 45] }]] },
+    { title: 'Position & altitude (VTOL)', hint: 'For QLOITER/QRTL hold. Tune the rate PIDs first.', rows: [
+      ['Horizontal pos P', ['Q_P_NE_POS_P', 'Q_P_POSXY_P'], { r: [0.5, 4] }],
+      ['Horizontal vel P', ['Q_P_NE_VEL_P', 'Q_P_VELXY_P'], { r: [0.1, 10] }],
+      ['Horizontal vel I', ['Q_P_NE_VEL_I', 'Q_P_VELXY_I'], { r: [0.1, 10] }],
+      ['Horizontal vel D', ['Q_P_NE_VEL_D', 'Q_P_VELXY_D'], { r: [0, 1] }],
+      ['Vertical pos P', ['Q_P_D_POS_P', 'Q_P_POSZ_P'], { r: [0.5, 4] }],
+      ['Vertical vel P', ['Q_P_D_VEL_P', 'Q_P_VELZ_P'], { r: [1, 10] }],
+      ['Vertical accel P', ['Q_P_D_ACC_P', 'Q_P_ACCZ_P'], { r: [0.01, 0.25] }],
+      ['Vertical accel I', ['Q_P_D_ACC_I', 'Q_P_ACCZ_I'], { r: [0, 0.5] }],
+      ['Vertical accel D', ['Q_P_D_ACC_D', 'Q_P_ACCZ_D'], { r: [0, 0.1] }]] },
+    { title: 'Motors & filters (VTOL)', hint: 'Hover throttle is learned in flight. Lower the gyro filter if motors run hot or it sounds rough.', rows: [
+      ['Hover throttle', 'Q_M_THST_HOVER', { step: 0.01, r: [0.125, 0.6875] }],
+      ['Thrust expo', 'Q_M_THST_EXPO', { step: 0.05, r: [-1, 1] }],
+      ['Spin min', 'Q_M_SPIN_MIN', { step: 0.01, r: [0, 0.3] }], ['Spin when armed', 'Q_M_SPIN_ARM', { step: 0.01, r: [0, 0.2] }],
+      ['Gyro filter', 'INS_GYRO_FILTER', { unit: 'Hz', step: 1, int: 1, r: [0, 256] }]] },
+    { title: 'QAutotune', hint: 'Fly QAUTOTUNE in a calm spot. Aggressiveness 0.1 = default; lower is safer.', rows: [
+      ['Aggressiveness', 'Q_AUTOTUNE_AGGR', { step: 0.005, r: [0.05, 0.1] }]] },
+  ],
+};
+
+const _tune = { page: 'fw', edits: new Map(), writing: new Set(), linkRP: false };
+
+function _tuneStore() { return _param.store; }
+function _tuneResolve(names) {
+  const st = _tuneStore();
+  for (const n of [].concat(names)) if (st.has(n)) return n;
+  return null;
+}
+// Range check with a float32-sized tolerance (0.1 comes back from the FC as 0.1000000015).
+function _tuneOut(v, opt) {
+  if (!opt.r || v == null) return false;
+  const tol = 1e-5 * Math.max(1, Math.abs(opt.r[0]), Math.abs(opt.r[1]));
+  return v < opt.r[0] - tol || v > opt.r[1] + tol;
+}
+function _tuneScale(opt, name) { return (opt.scale && opt.scale[name]) || 1; }
+function _tuneFmt(v, opt) {
+  if (v == null || !isFinite(v)) return '—';
+  if (opt.int) return String(Math.round(v));
+  const a = Math.abs(v);
+  const d = a === 0 ? 2 : a < 0.01 ? 5 : a < 0.1 ? 4 : a < 10 ? 3 : 1;
+  return String(+v.toFixed(d));
+}
+// ±~5 % of the value, rounded to a 1/2/5 step, unless the row has a fixed step.
+function _tuneStep(v, opt) {
+  if (opt.step) return opt.step;
+  const base = Math.max(Math.abs(v) * 0.05, 1e-4);
+  const p = Math.pow(10, Math.floor(Math.log10(base)));
+  const m = base / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p;
+}
+function _tuneCur(name, opt) {               // display units
+  const sc = _tuneScale(opt, name);
+  if (_tune.edits.has(name)) return _tune.edits.get(name) * sc;
+  const e = _tuneStore().get(name);
+  return e ? e.value * sc : null;
+}
+function _tuneSet(name, opt, displayVal, page, cardLink) {
+  const sc = _tuneScale(opt, name);
+  let raw = displayVal / sc;
+  if (opt.int) raw = Math.round(raw);
+  const orig = _tuneStore().get(name);
+  const same = orig && Math.abs(orig.value - raw) < 1e-6 * Math.max(1, Math.abs(raw));
+  if (same) _tune.edits.delete(name); else _tune.edits.set(name, raw);
+  // VTOL: optionally mirror roll ↔ pitch rate gains
+  if (_tune.linkRP && cardLink) {
+    const other = cardLink === 'RLL' ? name.replace('_RAT_RLL_', '_RAT_PIT_') : name.replace('_RAT_PIT_', '_RAT_RLL_');
+    if (other !== name && _tuneStore().has(other)) {
+      const o2 = _tuneStore().get(other);
+      if (o2 && Math.abs(o2.value - raw) < 1e-6 * Math.max(1, Math.abs(raw))) _tune.edits.delete(other);
+      else _tune.edits.set(other, raw);
+    }
+  }
+}
+
+function tuneNudge(name, dir) {
+  const { opt, link } = _tuneRowDef(name);
+  const cur = _tuneCur(name, opt);
+  if (cur == null) return;
+  const st = _tuneStep(cur, opt);
+  let nv = cur + dir * st;
+  nv = Math.round(nv / st) * st;              // keep on the step grid
+  if (!opt.int && nv <= 0 && cur > 0 && !(opt.r && opt.r[0] < 0)) nv = cur / 2;   // don't jump gains to 0
+  _tuneSet(name, opt, nv, _tune.page, link);
+  renderTune();
+}
+function tuneTyped(name, el) {
+  const v = parseFloat(el.value);
+  const { opt, link } = _tuneRowDef(name);
+  if (isFinite(v)) _tuneSet(name, opt, v, _tune.page, link);
+  renderTune();
+}
+function _tuneRowDef(name) {
+  for (const card of TUNE_PAGES[_tune.page]) for (const [, names, opt = {}] of card.rows)
+    if ([].concat(names).includes(name)) return { opt, link: card.link };
+  return { opt: {} };
+}
+function setTunePage(p) { _tune.page = p; renderTune(); }
+function toggleTuneLink() { _tune.linkRP = !_tune.linkRP; renderTune(); }
+function tuneRevertAll() { _tune.edits.clear(); renderTune(); }
+function tuneRevert(name) { _tune.edits.delete(name); renderTune(); }
+
+// Setup header: reboot the FC (many params — Q_ENABLE, SERIALx_*, frame/motor setup —
+// only take effect after a reboot). Refuses while armed; warns about unsaved work.
+function rebootFromSetup() {
+  if (tele.armed) { showToast('Disarm before rebooting the flight controller', 2500); return; }
+  if (!vehicles.size) { showToast('No aircraft connected', 2000); return; }
+  let msg = 'Reboot the flight controller?\n\nThe link drops for about 10–20 s and parameters reload afterwards.';
+  if (_tune.edits.size) msg += '\n\n⚠ ' + _tune.edits.size + ' tuning change(s) not written yet will be lost.';
+  if (_param.pendingSet.size) msg += '\n\n⚠ Some parameter writes are still waiting for confirmation.';
+  if (!confirm(msg)) return;
+  _tune.edits.clear();
+  _param.fresh = false;            // re-download once it's back
+  rebootFC();
+}
+
+function tuneWriteAll() {
+  if (!_tune.edits.size) return;
+  const list = [..._tune.edits.entries()];
+  const out = [];
+  for (const [name, raw] of list) {
+    const { opt } = _tuneRowDef(name);
+    const d = raw * _tuneScale(opt, name);
+    if (_tuneOut(d, opt)) out.push(name + ' = ' + _tuneFmt(d, opt) + ' (typical ' + opt.r[0] + '–' + opt.r[1] + ')');
+  }
+  let msg = 'Write ' + list.length + ' parameter' + (list.length > 1 ? 's' : '') + ' to the flight controller?';
+  if (out.length) msg += '\n\nOutside the usual range:\n• ' + out.join('\n• ');
+  if (tele.armed) msg += '\n\n⚠ The aircraft is ARMED — new gains take effect immediately.';
+  if ((out.length || tele.armed) && !confirm(msg)) return;
+  for (const [name, raw] of list) {
+    setParamWithRetry(name, raw);
+    _tune.writing.add(name);
+  }
+  addLog('Tuning: writing ' + list.length + ' param(s)', 6);
+  renderTune();
+}
+
+function renderTune() {
+  const body = document.getElementById('tune-body');
+  if (!body || !_param.drawerOpen || _param.tab !== 'tune') return;
+  // Don't rebuild under the user's fingers while they're typing a value.
+  if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const st = _tuneStore();
+  // Writes confirmed by the FC's PARAM_VALUE echo leave pendingSet; drop those edits.
+  for (const n of [..._tune.writing]) {
+    if (!_param.pendingSet.has(n)) {
+      _tune.writing.delete(n);
+      const e = st.get(n);
+      if (e && _tune.edits.has(n) && Math.abs(e.value - _tune.edits.get(n)) < 1e-4 * Math.max(1, Math.abs(e.value))) _tune.edits.delete(n);
+    }
+  }
+  const qOn = st.has('Q_ENABLE') && st.get('Q_ENABLE').value > 0;
+  if (_tune.page === 'q' && !qOn) _tune.page = 'fw';
+  if (!st.size) {
+    body.innerHTML = '<div class="param-empty">' + (_param.downloading ? 'Loading parameters…' : 'No parameters loaded — tap ⟳') + '</div>';
+    return;
+  }
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  let html = '<div class="tn-top"><div class="tn-seg">' +
+    `<button class="${_tune.page === 'fw' ? 'on' : ''}" onclick="setTunePage('fw')">✈ Fixed-wing</button>` +
+    `<button class="${_tune.page === 'q' ? 'on' : ''}" ${qOn ? '' : 'disabled title="Q_ENABLE is 0"'} onclick="setTunePage('q')">🚁 VTOL (Q)</button></div>`;
+  if (_tune.page === 'q') html += `<label class="tn-link"><input type="checkbox" ${_tune.linkRP ? 'checked' : ''} onchange="toggleTuneLink()"> Link roll &amp; pitch rate</label>`;
+  html += '</div><div class="tn-grid">';
+  let shownRows = 0;
+  for (const card of TUNE_PAGES[_tune.page]) {
+    const rows = [];
+    for (const [label, names, opt = {}] of card.rows) {
+      const name = _tuneResolve(names);
+      if (!name) continue;
+      const orig = st.get(name).value * _tuneScale(opt, name);
+      const cur = _tuneCur(name, opt);
+      const changed = _tune.edits.has(name);
+      const writing = _tune.writing.has(name);
+      const out = _tuneOut(cur, opt);
+      rows.push(`<div class="tn-row${changed ? ' changed' : ''}${writing ? ' writing' : ''}${out ? ' out' : ''}">
+        <div class="tn-info"><div class="tn-label">${esc(label)}${opt.unit ? ' <span class="tn-unit">' + esc(opt.unit) + '</span>' : ''}</div>
+          <div class="tn-pname">${esc(name)}${changed ? ' · was ' + _tuneFmt(orig, opt) + ` <span class="tn-undo" onclick="tuneRevert('${name}')">undo</span>` : ''}</div></div>
+        <button class="tn-step" onclick="tuneNudge('${name}',-1)">−</button>
+        <input class="tn-val" type="number" inputmode="decimal" step="any" value="${_tuneFmt(cur, opt)}" onchange="tuneTyped('${name}',this)" onkeydown="if(event.key==='Enter')this.blur()" onfocus="this.select()" onblur="setTimeout(renderTune,0)">
+        <button class="tn-step" onclick="tuneNudge('${name}',1)">+</button>
+      </div>`);
+    }
+    if (!rows.length) continue;
+    shownRows += rows.length;
+    html += `<div class="tn-card"><div class="tn-title">${esc(card.title)}</div>` +
+            (card.hint ? `<div class="tn-hint">${esc(card.hint)}</div>` : '') + rows.join('') + '</div>';
+  }
+  html += '</div>';
+  if (!shownRows) html += '<div class="param-empty">None of these parameters were reported by the FC.</div>';
+  const n = _tune.edits.size;
+  html += `<div class="tn-bar${n ? ' active' : ''}"><span>${n ? n + ' change' + (n > 1 ? 's' : '') + ' not written' : (_tune.writing.size ? 'Writing…' : 'No changes')}</span>
+    <button class="tn-btn sec" ${n ? '' : 'disabled'} onclick="tuneRevertAll()">Revert</button>
+    <button class="tn-btn ok" ${n ? '' : 'disabled'} onclick="tuneWriteAll()">Write ${n || ''} to FC</button></div>`;
+  body.innerHTML = html;
 }
 
 // ── Servos view — function + live PWM per channel ─────────────────────────────
@@ -4170,6 +5266,7 @@ function renderParams() {
   if (_param.tab === 'servos' && _param.servoEditing == null) renderServos();
   // Same for the Takeoff tab — skip while one of its editors is open.
   if (_param.tab === 'takeoff' && !String(_param.editing || '').startsWith('tk:')) renderTakeoff();
+  if (_param.tab === 'tune') renderTune();
   const body = document.getElementById('params-body');
   const meta = document.getElementById('params-meta-count');
   const status = document.getElementById('params-meta-status');
@@ -4231,7 +5328,8 @@ function renderParams() {
     html += `<div class="params-section-lbl">All Parameters</div>`;
     html += rest.map(n => _paramRowHtml(n, _param.store.get(n), false)).join('');
   } else if (q && favs.length === 0) {
-    html += `<div class="param-empty">No params match “${q}”.</div>`;
+    const qEsc = q.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html += `<div class="param-empty">No params match “${qEsc}”.</div>`;
   }
   body.innerHTML = html;
   body.classList.toggle('editing-active', !!_param.editing);
@@ -4404,8 +5502,8 @@ function checkForUpdatesNow() {
     <div class="cp-opt" onclick="pickCalibration('accel')">
       <div class="cp-opt-icon">📐</div>
       <div class="cp-opt-body">
-        <div class="cp-opt-name">Accelerometer (Level/Trim)</div>
-        <div class="cp-opt-desc">Quick single-snapshot level calibration. This firmware doesn't support the full 6-position cal.</div>
+        <div class="cp-opt-name">Accelerometer</div>
+        <div class="cp-opt-desc">Full 6-position cal, level (trim), or simple one-position cal.</div>
       </div>
     </div>
   </div>
@@ -4415,15 +5513,20 @@ function checkForUpdatesNow() {
 <div id="accel-cal-modal">
   <div id="ac-box">
     <div id="ac-head">
-      <span id="ac-title">Accelerometer (Level) Calibration</span>
+      <span id="ac-title">Accelerometer Calibration</span>
       <button id="ac-close" onclick="cancelAccelCal()">✕</button>
     </div>
-    <div id="ac-instr">Place the plane flat and level on a stable surface, then tap START CAL.</div>
+    <div id="ac-mode-row">
+      <button class="cc-strict-pill ac-mode-pill on" data-mode="full"   onclick="setAccelMode('full')">6-POSITION</button>
+      <button class="cc-strict-pill ac-mode-pill"    data-mode="level"  onclick="setAccelMode('level')">LEVEL</button>
+      <button class="cc-strict-pill ac-mode-pill"    data-mode="simple" onclick="setAccelMode('simple')">SIMPLE</button>
+    </div>
+    <div id="ac-instr"></div>
     <div id="ac-pos-card">
-      <div id="ac-pos-icon">🛬</div>
-      <div id="ac-pos-num">LEVEL CALIBRATION</div>
+      <div id="ac-pos-icon"></div>
+      <div id="ac-pos-num">GET READY</div>
       <div id="ac-pos-name">PLACE LEVEL</div>
-      <div id="ac-pos-hint">Set the plane on a flat, level surface. When ready, tap START CAL.</div>
+      <div id="ac-pos-hint"></div>
     </div>
     <div id="ac-progress-wrap">
       <div id="ac-progress-track"><div id="ac-progress-fill"></div></div>
@@ -4434,6 +5537,7 @@ function checkForUpdatesNow() {
       <button id="ac-cancel" onclick="cancelAccelCal()">Cancel</button>
       <button id="ac-next" onclick="accelCalStart()">Start Cal</button>
       <button id="ac-restart" onclick="restartAccelCal()" style="display:none">Retry</button>
+      <button id="ac-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
     </div>
   </div>
 </div>
@@ -4483,10 +5587,12 @@ function checkForUpdatesNow() {
       <div id="cc-progress-text">0%</div>
     </div>
     <div id="cc-status">Waiting for FC…</div>
+    <div id="cc-comps"></div>
     <div id="cc-row">
       <button id="cc-cancel" onclick="cancelCompassCal()">Cancel</button>
       <button id="cc-accept" onclick="acceptCompassCal()" style="display:none">Accept</button>
       <button id="cc-restart" onclick="restartCompassCal()" style="display:none">Retry</button>
+      <button id="cc-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
     </div>
   </div>
 </div>
@@ -4510,6 +5616,7 @@ function checkForUpdatesNow() {
   <div id="params-header">
     <div id="params-title-row">
       <span id="params-title">Setup</span>
+      <button id="params-reboot-btn" class="params-icon-btn" onclick="rebootFromSetup()" title="Reboot flight controller">⏻ Reboot FC</button>
       <button id="params-refresh-btn" class="params-icon-btn" onclick="refreshParams()" title="Re-download all">⟳</button>
       <button id="params-close-btn" onclick="closeParams()">✕</button>
     </div>
@@ -4517,6 +5624,7 @@ function checkForUpdatesNow() {
       <button id="setup-tab-params" class="setup-tab active" onclick="setSetupTab('params')">Parameters</button>
       <button id="setup-tab-takeoff" class="setup-tab" onclick="setSetupTab('takeoff')">Takeoff</button>
       <button id="setup-tab-servos" class="setup-tab" onclick="setSetupTab('servos')">Servos</button>
+      <button id="setup-tab-tune" class="setup-tab" onclick="setSetupTab('tune')">Tuning</button>
     </div>
     <input id="params-search" type="text" placeholder="Search (e.g. RTL, BATT, FENCE)…"
            autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
@@ -4526,6 +5634,7 @@ function checkForUpdatesNow() {
   <div id="params-body"></div>
   <div id="takeoff-body" style="display:none"></div>
   <div id="servos-body" style="display:none"></div>
+  <div id="tune-body" style="display:none"></div>
 </div>
 
 <!-- Mission log drawer -->

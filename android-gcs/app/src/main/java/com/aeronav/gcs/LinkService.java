@@ -39,10 +39,9 @@ public class LinkService extends Service {
                 if (!LinkService.this.alarmShown) {
                     LinkService.this.showAlarm();
                 }
-                if (now - LinkService.this.deadSinceMs > 60000) {
-                    LinkService.this.stopSelf();
-                    return;
-                }
+                // Keep watching: the service used to stop itself 60 s after the link died,
+                // so a link that came back later was no longer monitored. It now runs until
+                // the app returns to the foreground (MainActivity.onStart stops it).
             }
             LinkService.this.nm().notify(42, LinkService.this.buildStatus(alive));
             LinkService.this.handler.postDelayed(this, 2000L);
