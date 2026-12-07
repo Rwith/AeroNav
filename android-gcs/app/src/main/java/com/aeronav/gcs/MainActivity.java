@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     WifiManager.WifiLock wifiLock;
     boolean videoLive = false;
     boolean videoFull = false;
+    /** Running activity, so the link notification's RTL button can reach the page. */
+    static volatile MainActivity instance;
     // Fullscreen video: mini-map swiped away (tap the video to bring it back)
     boolean miniMapHidden = false;
     float mapDownX, mapDownY;
@@ -89,6 +91,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        instance = this;
         getWindow().addFlags(128);
         getWindow().setFlags(1024, 1024);
         getWindow().getDecorView().setSystemUiVisibility(5894);
@@ -560,8 +563,16 @@ public class MainActivity extends Activity {
         return sawValidVehicleHb;
     }
 
+    /** Runs a notification action in the page (e.g. "rtl" → sendMode(RTL), signed if signing is on). */
+    void notifAction(String a) {
+        jsCall("window.notifAction&&window.notifAction('" + a + "')");
+    }
+
     @Override
     protected void onDestroy() {
+        if (instance == this) {
+            instance = null;
+        }
         super.onDestroy();
         try {
             stopService(new Intent(this, (Class<?>) LinkService.class));
@@ -802,6 +813,13 @@ public class MainActivity extends Activity {
                     MainActivity.this.usbLink.send(data);
                 }
             });
+        }
+
+        /** Page sends the composed background-notification text (see LinkService.Tele.nRaw). */
+        @JavascriptInterface
+        public void setNotif(String s) {
+            LinkService.Tele.nRaw = s;
+            LinkService.Tele.nMs = System.currentTimeMillis();
         }
 
         /** Page asks to enter (true) or leave (false) full-screen video. Ignored if no video is live. */

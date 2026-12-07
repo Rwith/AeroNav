@@ -49,7 +49,16 @@ Map-first layout for phone and tablet. All flight logic is unchanged; only the s
   map; tap for the other controls (they hide again after 5 s, adjustable). Tap the round map for the map.
   Native change: `applyVideoLayout()` keeps the transparent page above the video in full screen and
   calls `window.onVideoMode(live, full, pip)`; new bridge method `Android.setVideoFull(boolean)`.
-- Tests: `tools/caltest/run.js` (100 checks) and `tools/caltest/ui_redesign.js` (32 checks).
+- **Background notification** (while the app is in the background and the link is up): title
+  "FBWA · Armed · 120 m · 61 km/h", a summary line, expanded lines (alt/speed/home, battery and
+  time left, glide check, current waypoint), a battery bar, and **RTL** (tap twice) / **Open** buttons.
+  RTL is handed back to the page so it goes out signed when signing is on.
+- **Warning pop-up** over other apps: low battery (20 %, then 10 %), GPS fix lost, can't glide home.
+- **Android 16 Live Update**: requests promotion (status-bar chip like "120 m · 64%" or "RTL · 1.2 km",
+  lock screen / always-on card, mission progress bar with one segment per leg). Needs the new
+  `POST_PROMOTED_NOTIFICATIONS` permission (added to the manifest) and Live Updates allowed for the app.
+  The page composes all text (`_composeNotif` in gcs.html) and sends it with `Android.setNotif` once a second.
+- Tests: `tools/caltest/run.js` (100 checks) and `tools/caltest/ui_redesign.js` (44 checks).
 
 ## Calibration fixes (2026-12-06)
 

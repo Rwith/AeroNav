@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace 'com.aeronav.gcs'
-    compileSdk 34
+    compileSdk 36   // Android 16 APIs (Live Update: setShortCriticalText, ProgressStyle); targetSdk unchanged
 
     defaultConfig {
         applicationId 'com.aeronav.gcs'

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>AeroNav GCS</title>
 <link rel="stylesheet" href="leaflet.min.css">
 <script src="qrcode.js"></script>
@@ -1079,6 +1079,18 @@ body.video-full #main{position:absolute;inset:0;top:0}
   #tb-stats{gap:10px}
   .hc-card{min-width:60px}
 }
+
+/* Keep corner controls clear of rounded screen corners */
+:root{--edge:max(20px, env(safe-area-inset-right, 0px))}
+#topbar{padding:0 var(--edge) 0 14px}
+#menu{padding:12px var(--edge) 14px 16px}
+#menu-head{height:56px;padding-right:2px}
+.pg-head{padding:0 var(--edge) 0 8px}
+#mp-head .x-btn{margin-right:2px}
+#hz-wrap,#map-btns{right:var(--edge)}
+.leaflet-top.leaflet-right{right:calc(var(--edge) + 50px)}
+#arm-float{right:var(--edge)}
+#cp-head,#params-title-row{padding-right:var(--edge) !important}
 
 #params-close-btn,#missions-close-btn{display:none !important}
 </style>
@@ -2272,6 +2284,7 @@ function sendHeartbeat() {
 
 function handleMAV(msgId, p, hbCrcValid) {
   if (typeof _rxCount === 'number') _rxCount++;
+  if (typeof _pushNotif === 'function') _pushNotif();
   // Frames are routed to the *sending* vehicle (by sysid), not the active one,
   // so every plane on the network updates independently. Our own broadcast GCS
   // heartbeats (sysid 255) must never be mistaken for a vehicle.
@@ -6476,6 +6489,81 @@ function _vidMapUpdate() {
 // Zoom buttons sit next to the Follow button, top-right under the horizon
 try { map.zoomControl.setPosition('topright'); } catch {}
 _qbKey = ''; renderQuick(); updateShell();
+
+// ── Background notification (sent to the native LinkService once a second) ──
+// Fields, joined with U+001F: title, text, big text, status-chip text, battery %,
+// mission legs, progress (legs×100), warning key, warning title, warning text.
+var _notifLast = 0;
+function _battLeftS() {
+  let remS = tele.battTimeRemS;
+  if (remS == null && tele.currentA > 0.5) {
+    const cap = _param.store && _param.store.has('BATT_CAPACITY') ? _param.store.get('BATT_CAPACITY').value : null;
+    let remMah = null;
+    if (cap > 0 && tele.battMahUsed != null) remMah = cap - tele.battMahUsed;
+    else if (cap > 0 && tele.battPct != null) remMah = cap * tele.battPct / 100;
+    if (remMah != null) remS = Math.max(0, remMah) / (tele.currentA * 1000) * 3600;
+  }
+  return remS;
+}
+function _composeNotif() {
+  if (tele.mavType < 0) return ['AeroNav link active', 'Waiting for an aircraft', '', '', '-1', '0', '0', '', '', ''];
+  const k = _kind(), armed = !!tele.armed, mode = (tele.modeName || '—').replace(/_/g, ' ');
+  const alt = tele.altRel != null ? Math.round(tele.altRel) : null;
+  const spdMs = k === 'plane' && tele.airspeed != null ? tele.airspeed : tele.groundspeed;
+  const spd = spdMs != null ? Math.round(spdMs * 3.6) : null;
+  let dHome = null;
+  if (tele.lat != null && tele.homeLat != null && tele.homeLat !== 0) dHome = haversineDist(tele.lat, tele.lon, tele.homeLat, tele.homeLon);
+  const homeTxt = dHome != null ? _distTxt(dHome).join(' ') : null;
+  const pct = tele.battPct != null ? tele.battPct : null;
+  const leftS = _battLeftS();
+  const fly = tele.armedAt ? _mmss(Date.now() - tele.armedAt) : null;
+  const title = mode + ' · ' + (armed ? 'Armed' : 'Disarmed') + (armed && alt != null ? ' · ' + alt + ' m' : '') + (armed && spd != null ? ' · ' + spd + ' km/h' : '');
+  const text = [pct != null ? pct + '% battery' : null, homeTxt ? homeTxt + ' from home' : null, fly ? fly + ' flying' : (armed ? null : 'on the ground')].filter(Boolean).join(' · ');
+  const g = glideHome(tele);
+  const wps = tele.missionItems || [];
+  const wpIdx = wps.findIndex(w => w.seq === tele.wpCur);
+  const inAuto = /AUTO/.test(tele.modeName || '') && wpIdx >= 0;
+  const lines = [
+    ['ALT ' + (alt != null ? alt + ' m' : '—'), 'SPEED ' + (spd != null ? spd + ' km/h' : '—'), 'HOME ' + (homeTxt || '—')].join(' · '),
+    ['Battery ' + (pct != null ? pct + '%' : '—') + (tele.volts != null ? ' · ' + tele.volts.toFixed(1) + ' V' : ''),
+     leftS != null ? '~' + Math.round(leftS / 60) + ' min left' : null,
+     g && g.margin !== Infinity && armed ? 'glide home ' + (g.margin >= 1 ? '✓' : '✗') + ' ' + (g.margin >= 9.95 ? '10×+' : g.margin.toFixed(1) + '×') : null].filter(Boolean).join(' · '),
+    inAuto ? 'Heading to WP ' + tele.wpCur + ' of ' + wps.length : 'GPS ' + (tele.gpsSats || 0) + ' sats · ' + (tele.gpsFix >= 3 ? '3D fix' : 'no fix'),
+  ];
+  const chip = /RTL/.test(tele.modeName || '') && homeTxt ? 'RTL · ' + homeTxt
+    : armed && alt != null ? alt + ' m' + (pct != null ? ' · ' + pct + '%' : '') : (pct != null ? pct + '%' : '');
+  let legs = 0, prog = 0;
+  if (inAuto && armed) {
+    legs = Math.min(wps.length, 20);
+    const prev = wpIdx === 0 ? (tele.homeLat ? { lat: tele.homeLat, lon: tele.homeLon } : null) : wps[wpIdx - 1];
+    let frac = 0;
+    if (prev && tele.lat != null) {
+      const legLen = haversineDist(prev.lat, prev.lon, wps[wpIdx].lat, wps[wpIdx].lon);
+      const rem = haversineDist(tele.lat, tele.lon, wps[wpIdx].lat, wps[wpIdx].lon);
+      frac = legLen > 1 ? Math.max(0, Math.min(1, 1 - rem / legLen)) : 0;
+    }
+    prog = Math.round((Math.min(wpIdx, legs - 1) + frac) * 100);
+  }
+  // Warning pop-up (shown over other apps while AeroNav is in the background)
+  let wk = '', wt = '', wx = '';
+  const where = (leftS != null ? 'About ' + Math.max(0, Math.round(leftS / 60)) + ' min of flying left. ' : '') + (homeTxt ? "You're " + homeTxt + ' from home.' : '');
+  if (armed && pct != null && pct <= 10) { wk = 'batt10'; wt = 'Battery critical — ' + pct + '%'; wx = where || 'Land or return home now.'; }
+  else if (armed && tele.gpsFix < 3 && tele.mavType >= 0) { wk = 'gps'; wt = 'GPS fix lost'; wx = 'The aircraft has no 3D fix — RTL and AUTO need GPS.'; }
+  else if (armed && pct != null && pct <= 20) { wk = 'batt20'; wt = 'Low battery — ' + pct + '%'; wx = where || 'Time to head home.'; }
+  else if (armed && k === 'plane' && g && g.margin < 1 && tele.altRel > 20) { wk = 'glide'; wt = "Can't glide home"; wx = 'With the motor off it would land ' + _distTxt(Math.max(0, g.dist - g.reach)).join(' ') + ' short of home.'; }
+  return [title, text, lines.join('\n'), chip, pct != null ? String(pct) : '-1', String(legs), String(prog), wk, wt, wx];
+}
+function _pushNotif(force) {
+  if (!window.Android || typeof Android.setNotif !== 'function') return;
+  const now = Date.now();
+  if (!force && now - _notifLast < 1000) return;
+  _notifLast = now;
+  try { Android.setNotif(_composeNotif().join('\u001f')); } catch (e) {}
+}
+// Called by the native notification's RTL button (after its tap-again confirm)
+window.notifAction = function (a) {
+  if (a === 'rtl' && tele.mavType >= 0) { addLog('RTL from the notification', 4); sendMode(RTL_MODE[_kind()]); }
+};
 
 </script>
 <div id="comms-overlay">
