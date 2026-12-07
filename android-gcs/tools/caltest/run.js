@@ -329,9 +329,9 @@ Object.assign(scenarios, {
     let r = await page.evaluate(() => ({
       fcKey: window.__sim.signKey ? Array.from(window.__sim.signKey) : null,
       appKey: Array.from(_sign.key), signedLink: vehicles.get(1).signedLink,
-      badge: document.getElementById('sign-badge').textContent }));
+      badge: document.getElementById('sign-badge').title }));
     check('aircraft got the passphrase key via SETUP_SIGNING', r.fcKey && r.fcKey.join() === r.appKey.join());
-    check('app sees the aircraft signing (🔒)', r.signedLink === true && r.badge === '🔒', JSON.stringify({ s: r.signedLink, b: r.badge }));
+    check('app sees the aircraft signing (green lock)', r.signedLink === true && r.badge === 'Signed link', JSON.stringify({ s: r.signedLink, b: r.badge }));
 
     await page.evaluate(() => { window.__sim.rx.length = 0; fcSend(cmdLong(176, 1, 0)); });
     await sleep(300);

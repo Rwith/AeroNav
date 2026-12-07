@@ -85,7 +85,7 @@
   setInterval(() => { if (sim.missionCurrentTotal) send(42, [...u16(0), ...u16(sim.mission.length), 0, 0]); }, 1000);
 
   // Heartbeat: fixed wing, ArduPilot, custom mode enabled (+0x80 if armed)
-  setInterval(() => send(0, [...u32(0), 1, 3, 0x01 | (sim.armed ? 0x80 : 0), 3, 3]), 500);
+  setInterval(() => send(0, [...u32(sim.mode || 0), 1, 3, 0x01 | (sim.armed ? 0x80 : 0), 3, 3]), 500);
 
   // ── compass cal model ──
   // Stream gating mirrors ArduPilot: a message flows only if the GCS asked for it

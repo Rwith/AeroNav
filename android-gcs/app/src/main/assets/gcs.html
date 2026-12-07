@@ -732,30 +732,445 @@ body.pip #pip-hud{display:flex}
 #saved-route-banner b{color:#bc8cff}
 #srb-close{background:#21262d;border:none;color:#8b949e;border-radius:50%;width:22px;height:22px;
   font-size:13px;cursor:pointer;line-height:1;flex-shrink:0}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   2026.12 redesign — map-first overlay layout (phone + tablet)
+   The map fills the screen; flight data floats on it. Everything that used to
+   live in the right-hand panel is in the telemetry sheet, the menu or a page.
+   ═════════════════════════════════════════════════════════════════════════════ */
+:root{--tb-h:52px;--pad:12px;--card-gap:5px;--hz:124px;--qb-h:48px;
+  --c-bg:#0d1117;--c-panel:#161b22;--c-line:#30363d;--c-line2:#262c34;--c-text:#e6edf3;--c-muted:#8b949e;
+  --c-blue:#58a6ff;--c-green:#3fb950;--c-amber:#f0a500;--c-red:#f85149;--c-red2:#ff7b72;--c-bar:#111111;
+  --vcard-w:max(180px,min(28vw,340px))}
+body{background:var(--c-bg)}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+
+/* ── Top bar ── */
+#topbar{height:var(--tb-h);background:var(--c-bar);border-bottom:1px solid var(--c-line);
+  padding:0 8px 0 12px;gap:10px}
+#status-dot{width:10px;height:10px}
+#mode-badge{height:40px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--c-line);
+  background:var(--c-panel);color:var(--c-text);font-size:15px;font-weight:800;letter-spacing:.5px;
+  display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+#mode-badge::after{content:"";width:8px;height:8px;border-right:2px solid var(--c-muted);border-bottom:2px solid var(--c-muted);
+  transform:translateY(-2px) rotate(45deg);margin-left:2px}
+#arm-badge{height:30px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:800;letter-spacing:.6px;
+  display:flex;align-items:center;white-space:nowrap}
+#arm-badge.armed{background:rgba(248,81,73,.16);border:1px solid var(--c-red);color:var(--c-red2)}
+#arm-badge.disarmed{background:var(--c-panel);border:1px solid var(--c-line);color:var(--c-muted)}
+#tb-stats{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:18px;font-size:14px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.tb-stat{display:flex;align-items:center;gap:6px}
+.tb-stat .sub{color:var(--c-muted)}
+.tb-stat b.good{color:var(--c-green)} .tb-stat b.warn{color:var(--c-amber)} .tb-stat b.bad{color:var(--c-red)}
+#sign-badge{width:44px;height:44px;display:none;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+#sign-badge svg{display:block}
+#menu-btn{height:32px;width:78px;padding:0 12px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-panel);
+  color:#c9d1d9;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;
+  position:relative}
+#menu-btn::before{content:"";position:absolute;inset:-6px -2px}   /* 44px touch area */
+#menu-btn.open{border-color:var(--c-blue);background:#1f2a3a}
+#app-name,#cal-btn,#params-btn,#missions-btn,#settings-btn{display:none}
+
+/* ── Map + floating layer ── */
+#main{display:block}
+#map{position:absolute;inset:0}
+.ovl{position:absolute;z-index:600}
+.glass{background:rgba(13,17,23,.82);border:1px solid var(--c-line)}
+
+/* HUD cards */
+#hc{left:var(--pad);top:8px;display:flex;gap:var(--card-gap)}
+.hc-card{border-radius:10px;padding:4px 9px 5px;min-width:70px}
+.hc-lbl{font-size:9px;letter-spacing:.9px;color:var(--c-muted);font-weight:700;white-space:nowrap}
+.hc-row{display:flex;align-items:baseline;gap:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc-val{font-size:19px;font-weight:800;color:var(--c-text)}
+.hc-unit{font-size:10.5px;color:var(--c-muted)}
+.hc-sub{font-size:10.5px;font-weight:700;margin-left:3px;color:var(--c-muted)}
+.hc-sub.good{color:var(--c-green)} .hc-sub.warn{color:var(--c-amber)} .hc-sub.bad{color:var(--c-red)}
+#hc-chips{left:var(--pad);top:61px;display:flex;gap:5px;font-size:11px;font-variant-numeric:tabular-nums}
+.hc-chip{border-radius:999px;padding:3px 8px;color:#c9d1d9;white-space:nowrap}
+.hc-chip b{color:var(--c-text)}
+
+/* Artificial horizon + heading */
+#hz-wrap{right:var(--pad);top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#hz-svg{width:var(--hz);height:var(--hz);display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+#hz-hdg{border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;
+  background:rgba(13,17,23,.86)}
+#map-btns{right:var(--pad);top:calc(var(--hz) + 52px);display:flex;gap:6px}
+#follow-btn,.leaflet-control-zoom a{width:44px !important;height:44px !important;border-radius:10px !important;
+  background:rgba(13,17,23,.86) !important;border:1px solid var(--c-line) !important;color:#c9d1d9 !important;
+  display:flex !important;align-items:center;justify-content:center;font-size:22px !important;line-height:1 !important;
+  padding:0;cursor:pointer;text-decoration:none}
+#follow-btn{font-size:0 !important}
+#follow-btn.on{border-color:var(--c-blue) !important}
+#follow-btn svg{display:block}
+.leaflet-control-zoom{border:none !important;display:flex;gap:6px;margin:0 !important;box-shadow:none !important}
+.leaflet-touch .leaflet-control-zoom a{width:44px !important;height:44px !important;line-height:44px !important}
+.leaflet-top.leaflet-right{top:calc(var(--hz) + 52px);right:calc(var(--pad) + 50px)}
+.leaflet-right .leaflet-control{margin-right:0 !important;margin-top:0 !important}
+.leaflet-bottom.leaflet-right{opacity:.6}
+
+/* Quick mode buttons (bottom-left) */
+#qb{left:var(--pad);bottom:var(--pad);display:flex;gap:8px;align-items:center}
+.qb-btn{height:var(--qb-h);padding:0 16px;border-radius:12px;border:1px solid var(--c-line);background:rgba(13,17,23,.9);
+  color:var(--c-text);font-size:14px;font-weight:800;letter-spacing:.4px;cursor:pointer;white-space:nowrap;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.qb-btn.rtl{border:none;background:var(--c-amber);color:#111;font-size:15px;font-weight:900;padding:0 18px;letter-spacing:.6px}
+.qb-btn.active{border:2px solid var(--c-blue);background:#13233a}
+.qb-btn.rtl.active{box-shadow:0 0 0 3px rgba(240,165,0,.35)}
+.qb-btn.editing{border:2px solid var(--c-blue);background:#13233a;box-shadow:0 0 0 4px rgba(88,166,255,.2)}
+#guided-alt-row{position:absolute;z-index:600;left:var(--pad);bottom:calc(var(--qb-h) + var(--pad) + 8px);
+  border-radius:12px;padding:6px 10px;background:rgba(13,17,23,.88);border:1px solid var(--c-line)}
+#vtol-panel{left:var(--pad);top:96px;bottom:auto}
+
+/* Telemetry handle (bottom-centre) */
+#sheet-handle{position:absolute;z-index:600;left:50%;bottom:0;transform:translateX(-50%);width:160px;height:44px;
+  border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:4px;padding-bottom:7px;color:#c9d1d9;font-size:12px;font-weight:700;cursor:pointer;
+  text-shadow:0 1px 2px #000}
+#sheet-handle span{width:44px;height:5px;border-radius:3px;background:var(--c-muted)}
+
+/* Arm / disarm — only on the ground */
+#arm-float{right:var(--pad);bottom:var(--pad);height:var(--qb-h);padding:0 16px 0 12px;border-radius:12px;
+  background:rgba(13,17,23,.92);border:2px solid #2f5f3a;color:var(--c-green);font-size:14px;font-weight:800;
+  display:none;align-items:center;gap:8px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#arm-float.show{display:flex}
+#arm-float.disarm{border-color:var(--c-red);color:var(--c-red2)}
+#arm-float.blocked{border-color:#484f58;color:#8b949e}
+#arm-float svg{flex-shrink:0}
+body.video-live:not(.video-full) #arm-float{right:calc(var(--vcard-w) + 28px)}
+
+/* Pre-arm floating text — no box, just shadowed text over the map */
+#prearm{left:50%;top:38%;transform:translate(-50%,-50%);width:min(480px,70vw);text-align:center;display:none;
+  text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.8);cursor:pointer}
+#prearm.show{display:block}
+#prearm .pa-k{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:800;
+  letter-spacing:1.6px;color:var(--c-amber)}
+#prearm .pa-k svg{filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px rgba(0,0,0,.9))}
+#prearm .pa-main{font-size:22px;font-weight:800;color:#fff;margin-top:3px;line-height:1.2}
+#prearm .pa-more{font-size:13px;font-weight:600;color:var(--c-text);margin-top:6px;line-height:1.5}
+#prearm .pa-hint{font-size:11px;font-weight:700;color:#79c0ff;margin-top:6px}
+
+/* ── Telemetry bottom sheet (was the right-hand panel) ── */
+#panel{position:absolute;z-index:1500;left:0;right:0;bottom:0;width:auto;max-height:78%;
+  background:rgba(13,17,23,.97);border:none;border-top:1px solid var(--c-line);border-radius:18px 18px 0 0;
+  transform:translateY(105%);transition:transform .22s ease;overflow-y:auto;overflow-x:hidden;
+  padding:0 var(--pad) 12px;display:block;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+body.sheet-open #panel{transform:translateY(0)}
+#sheet-top{position:sticky;top:0;z-index:2;background:rgba(13,17,23,.97);padding:6px 0 4px;touch-action:none}
+#sheet-grab{display:flex;justify-content:center;margin-bottom:4px}
+#sheet-grab span{width:44px;height:5px;border-radius:3px;background:var(--c-muted)}
+#sheet-title{display:flex;align-items:baseline;gap:10px}
+#sheet-title b{font-size:15px}
+#sheet-title span{font-size:11px;color:var(--c-muted)}
+#panel .sec-title{padding:8px 0 4px}
+#panel #hud{padding:0}
+#panel .hud-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#panel .hud-cell{background:var(--c-panel);border-color:var(--c-line2);border-radius:10px;padding:6px 10px 7px}
+#panel .hud-val{font-size:18px;font-weight:800}
+#panel #bat-wrap{margin:6px 0 0;background:var(--c-panel);border-color:var(--c-line2);border-radius:10px}
+#panel #modes{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));padding:0;gap:6px}
+#panel .mode-btn{padding:12px 2px;font-size:12px;border-radius:10px}
+#panel #arm-wrap{padding:8px 0 0}
+#panel #arm-btn{height:56px}
+#log-wrap{display:none}
+
+/* ── Menu panel ── */
+#menu-scrim{position:fixed;inset:0;z-index:3000;background:rgba(1,4,9,.55);display:none}
+#menu{position:fixed;z-index:3001;top:0;right:0;bottom:0;width:min(392px,100vw);background:var(--c-bg);
+  border-left:1px solid var(--c-line);border-radius:20px 0 0 20px;box-shadow:-14px 0 36px rgba(0,0,0,.5);
+  display:flex;flex-direction:column;padding:0 12px 12px 14px;transform:translateX(105%);transition:transform .2s ease}
+body.menu-open #menu{transform:translateX(0)}
+body.menu-open #menu-scrim{display:block}
+#menu-head{height:52px;display:flex;align-items:center;gap:10px;flex:none}
+#menu-head .brand{font-size:16px;font-weight:800;color:var(--c-blue)}
+#menu-head .veh{font-size:12px;color:var(--c-muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-panel);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+#menu-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.m-tile{height:74px;border-radius:12px;border:1px solid var(--c-line2);background:var(--c-panel);color:var(--c-text);
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:9px 10px 8px;
+  text-align:left;min-width:0;cursor:pointer}
+.m-tile:active{background:#1c2330}
+.m-tile .t{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.m-tile .s{display:block;font-size:11px;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.m-tile .s.good{color:var(--c-green)} .m-tile .s.warn{color:var(--c-amber)} .m-tile .s.bad{color:var(--c-red2)}
+#menu-veh{display:none;margin-top:12px;background:var(--c-panel);border:1px solid var(--c-line2);border-radius:14px;padding:10px 14px}
+#menu-foot{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:10px}
+#menu-foot button{height:44px;flex:1;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer}
+#menu-reboot{border:1px solid var(--c-amber);background:rgba(240,165,0,.08);color:var(--c-amber)}
+#menu-foot #app-version{background:none;border:none;font-size:11px;color:#6e7681;padding:0 4px;margin:0;font-family:inherit}
+
+/* ── Pages (Connection, Signing, Logs, Settings) and restyled drawers ── */
+.page{position:fixed;inset:0;z-index:4000;background:var(--c-bar);display:none;flex-direction:column}
+.page.open{display:flex}
+.pg-head{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 6px;border-bottom:1px solid var(--c-line);background:var(--c-bar)}
+.pg-back{height:44px;padding:0 10px 0 6px;border-radius:10px;border:none;background:none;color:var(--c-blue);
+  font-size:14px;font-weight:700;display:flex;align-items:center;gap:2px;cursor:pointer;flex-shrink:0}
+.pg-title{font-size:17px;font-weight:800;white-space:nowrap}
+.pg-spacer{flex:1}
+.pg-status{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--c-line);
+  font-size:12px;font-weight:700;white-space:nowrap;color:#c9d1d9;font-variant-numeric:tabular-nums;flex-shrink:0}
+.pg-status i{width:8px;height:8px;border-radius:50%;background:var(--c-red);display:inline-block}
+.pg-status i.ok{background:var(--c-green)}
+.pg-status .armed{color:var(--c-red2)}
+.pg-btn{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-panel);color:#c9d1d9;
+  font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.pg-btn.primary{border:none;background:#1f6feb;color:#fff}
+.pg-btn.amber{border-color:var(--c-amber);background:rgba(240,165,0,.08);color:var(--c-amber)}
+.pg-btn.red{border-color:var(--c-red);background:rgba(248,81,73,.08);color:var(--c-red2)}
+.pg-body{flex:1;overflow-y:auto;padding:10px;display:grid;gap:8px;align-content:start}
+.pg-grid2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--c-panel);border:1px solid var(--c-line2);border-radius:14px;padding:8px 12px 6px;min-width:0}
+.card-t{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--c-muted);min-height:20px}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #21262d}
+.row .lab{flex:1;min-width:0}
+.row .lab b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .lab small{display:block;font-size:10.5px;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row input{height:36px;border-radius:8px;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);
+  padding:0 10px;font-size:14px;font-weight:700;outline:none;font-variant-numeric:tabular-nums;min-width:0}
+.row input:focus{border-color:var(--c-blue)}
+.seg{display:flex;height:34px;border-radius:9px;border:1px solid var(--c-line);overflow:hidden;flex-shrink:0}
+.seg button{padding:0 12px;border:none;border-left:1px solid var(--c-line);background:var(--c-panel);color:#c9d1d9;
+  font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.seg button:first-child{border-left:none}
+.seg button.on{background:#1f6feb;color:#fff;font-weight:800}
+.sw{width:48px;height:28px;border-radius:14px;background:var(--c-line);position:relative;border:none;cursor:pointer;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#238636} .sw.on::after{left:24px}
+.stp{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.stp button{width:36px;height:36px;border-radius:8px;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font-size:18px;cursor:pointer}
+.stp span{min-width:58px;height:36px;border-radius:8px;border:1px solid var(--c-line);background:var(--c-bg);display:flex;
+  align-items:center;justify-content:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;padding:0 6px}
+.note{margin:8px 0 6px;padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.4}
+.note.amber{background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.4);color:#f0c96b}
+.note.plain{color:var(--c-muted);padding:6px 0}
+.big-status{display:flex;align-items:center;gap:12px;padding:6px 0 10px}
+.big-status .dot{width:12px;height:12px;border-radius:50%;background:var(--c-red);flex-shrink:0}
+.big-status .dot.ok{background:var(--c-green);box-shadow:0 0 0 4px rgba(63,185,80,.18)}
+.big-status b{display:block;font-size:16px;font-weight:800}
+.big-status small{display:block;font-size:11.5px;color:var(--c-muted);line-height:1.4}
+.btn-row{display:flex;gap:8px;padding:10px 0 6px;border-top:1px solid #21262d}
+.btn-row button{flex:1;height:42px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid var(--c-line);background:var(--c-bg);color:#c9d1d9}
+.btn-row button.primary{border:none;background:#1f6feb;color:#fff}
+.btn-row button.red{border-color:var(--c-red);background:rgba(248,81,73,.08);color:var(--c-red2)}
+#sign-status{font-size:12px;margin:0}
+/* Logs page */
+#logs-chips{display:flex;gap:6px;align-items:center;padding:8px 10px 0;flex-wrap:wrap}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--c-line);background:var(--c-panel);color:#c9d1d9;
+  font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.chip.on{border-color:var(--c-blue);background:#13233a;color:var(--c-text)}
+#logs-list{flex:1;overflow-y:auto;padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px}
+.lg{min-height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:4px 10px;border-radius:9px;background:var(--c-panel);border:1px solid #21262d}
+.lg.warn{background:rgba(240,165,0,.07)} .lg.err{background:rgba(248,81,73,.08)}
+.lg .tm{font-size:11px;color:var(--c-muted);font-variant-numeric:tabular-nums;width:58px;flex:none}
+.lg .dt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c-muted)}
+.lg .lv{font-size:10px;font-weight:800;letter-spacing:.6px;width:62px;flex:none;color:var(--c-muted)}
+.lg .tx{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
+.lg.info .dt{background:var(--c-blue)} .lg.info .lv{color:var(--c-blue)}
+.lg.warn .dt{background:var(--c-amber)} .lg.warn .lv{color:var(--c-amber)}
+.lg.err .dt{background:var(--c-red)} .lg.err .lv{color:var(--c-red)}
+.lg.dbg .tx{color:var(--c-muted);font-weight:500}
+/* Calibrate page */
+#cal-pick-modal{background:var(--c-bar) !important;align-items:stretch !important;justify-content:stretch !important}
+#cp-box{width:100% !important;max-width:none !important;max-height:none !important;height:100%;border:none !important;border-radius:0 !important;
+  background:var(--c-bar) !important;padding:0 !important;display:flex;flex-direction:column}
+#cp-head{height:52px;display:flex;align-items:center;gap:8px;padding:0 8px 0 6px;border-bottom:1px solid var(--c-line);margin:0 !important}
+#cp-instr{padding:10px 14px 0}
+.cp-opt{margin:10px 10px 0 !important;border-radius:14px !important;background:var(--c-panel) !important;border:1px solid var(--c-line2) !important;min-height:84px}
+
+/* Setup drawer → full-screen page */
+#params-drawer,#params-drawer.wide{width:100vw !important;max-width:none !important;border-left:none !important;background:var(--c-bar) !important}
+#params-header{background:var(--c-bar) !important}
+#params-title-row{height:52px;margin:0 -8px 6px;padding:0 8px 0 0;border-bottom:1px solid var(--c-line);display:flex;align-items:center;gap:8px}
+#params-title{font-size:17px !important;font-weight:800 !important;flex:1;color:var(--c-text) !important}
+/* Mission page → right side panel, map stays visible */
+#missions-drawer{width:min(340px,92vw) !important;border-radius:18px 0 0 0;background:var(--c-bg) !important}
+#missions-title-row{height:52px;display:flex;align-items:center;gap:8px}
+#missions-title{flex:1;font-size:17px !important;font-weight:800 !important}
+#fcm-list{display:flex;flex-direction:column;gap:6px;padding:4px 0 10px}
+.fcm-row{display:flex;align-items:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--c-line2);background:var(--c-panel);padding:0 10px 0 6px}
+.fcm-row.cur{border-color:var(--c-amber);background:#1a1a12}
+.fcm-n{width:26px;height:26px;border-radius:50%;background:var(--c-bg);border:2px solid var(--c-blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
+.fcm-row.cur .fcm-n{border-color:var(--c-amber)}
+.fcm-t{flex:1;min-width:0}
+.fcm-t b{display:block;font-size:13px;font-weight:800;white-space:nowrap}
+.fcm-t small{display:block;font-size:11px;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcm-a{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ── Mode picker ── */
+#mp-scrim{position:fixed;inset:0;z-index:3500;background:rgba(1,4,9,.55);display:none}
+#mp{position:fixed;z-index:3501;left:var(--pad);top:calc(var(--tb-h) + 6px);width:min(760px,calc(100vw - 24px));max-height:calc(100% - var(--tb-h) - 20px);
+  overflow-y:auto;background:var(--c-bg);border:1px solid var(--c-line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.5);
+  padding:10px 12px 12px;display:none}
+#mp.assign{top:auto;bottom:calc(var(--qb-h) + var(--pad) + 10px)}
+body.mp-open #mp,body.mp-open #mp-scrim{display:block}
+#mp-head{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:4px}
+#mp-head .h{flex:1;min-width:0}
+#mp-head .h b{display:block;font-size:15px;font-weight:800}
+#mp-head .h small{display:block;font-size:11px;color:var(--c-muted)}
+.mp-grp{font-size:10px;letter-spacing:1px;color:var(--c-muted);font-weight:700;margin:8px 0 5px}
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+.mp-m{height:44px;min-width:0;padding:0 3px;border-radius:10px;border:1px solid var(--c-line2);background:var(--c-panel);color:var(--c-text);
+  font-size:12px;font-weight:800;letter-spacing:.3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  white-space:nowrap;overflow:hidden;cursor:pointer}
+.mp-m small{font-size:9px;font-weight:700;letter-spacing:.4px}
+.mp-m.warn{color:var(--c-amber)}
+.mp-m.cur{border-color:#2f5f3a} .mp-m.cur small{color:var(--c-green)}
+.mp-m.onbtn{border-color:var(--c-blue);background:#13233a} .mp-m.onbtn small{color:var(--c-blue)}
+.mp-m.fixed{color:#6e7681;background:var(--c-bg)}
+
+/* ── Video: native card bottom-right; full-screen video gets the overlay ── */
+#vid-ovl{display:none}
+body.video-full{background:transparent !important}
+html.video-full{background:transparent !important}
+body.video-full #main{background:transparent}
+body.video-full #map{visibility:hidden}
+body.video-full #vid-ovl{display:block}
+body.video-full #hz-wrap,body.video-full #map-btns,body.video-full .leaflet-control-container,body.video-full #vtol-panel,
+body.video-full #prearm,body.video-full #saved-route-banner{display:none !important}
+body.video-full:not(.video-ui) #topbar{visibility:hidden}
+body.video-full:not(.video-ui) #hc,body.video-full:not(.video-ui) #hc-chips,body.video-full:not(.video-ui) #sheet-handle,
+body.video-full:not(.video-ui) #arm-float,body.video-full:not(.video-ui) #guided-alt-row,
+body.video-full:not(.video-ui) .qb-btn:not(.rtl){display:none !important}
+body.video-full #topbar{background:rgba(17,17,17,.72);border-bottom-color:rgba(48,54,61,.6)}
+body.video-full #arm-float{right:calc(var(--pad) + 104px)}
+#vid-tap{position:absolute;inset:0;z-index:550}
+#vid-map{position:absolute;z-index:620;right:var(--pad);bottom:var(--pad);width:92px;height:92px;border-radius:50%;overflow:hidden;
+  border:2px solid rgba(230,237,243,.85);box-shadow:0 4px 14px rgba(0,0,0,.5);background:#17221b}
+#vid-map .leaflet-container{background:#17221b}
+#vid-map-n{position:absolute;z-index:621;right:calc(var(--pad) + 46px);bottom:calc(var(--pad) + 74px);transform:translateX(50%);
+  font-size:9px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+#vid-hint{position:absolute;z-index:560;left:50%;bottom:14px;transform:translateX(-50%);font-size:11px;font-weight:700;
+  color:rgba(255,255,255,.7);text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);white-space:nowrap;pointer-events:none}
+body.video-ui #vid-hint{display:none}
+#vid-top{position:absolute;z-index:620;right:var(--pad);top:calc(var(--tb-h) + 8px);display:none;align-items:center;gap:6px}
+body.video-ui #vid-top{display:flex}
+.vid-pill{height:30px;padding:0 10px;border-radius:999px;background:rgba(13,17,23,.72);border:1px solid rgba(48,54,61,.8);
+  display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--c-text);white-space:nowrap}
+.vid-pill i{width:8px;height:8px;border-radius:50%;background:var(--c-red)}
+#vid-exit{height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(48,54,61,.8);background:rgba(13,17,23,.72);
+  color:var(--c-text);font-size:13px;font-weight:800;cursor:pointer}
+body.video-full .qb-btn.rtl{height:52px;padding:0 22px;font-size:16px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+body.video-full #hc{top:calc(var(--tb-h) + 8px)} body.video-full #hc-chips{top:calc(var(--tb-h) + 61px)}
+body.video-full #main{position:absolute;inset:0;top:0}
+
+/* ── Tablet ── */
+@media (min-width:900px) and (min-height:560px){
+  :root{--tb-h:60px;--pad:16px;--hz:184px;--qb-h:56px;--card-gap:8px}
+  #mode-badge{height:44px;font-size:17px} #arm-badge{height:34px;font-size:14px}
+  #tb-stats{font-size:16px;gap:26px}
+  #menu-btn{height:36px}
+  .hc-card{border-radius:14px;padding:8px 16px 10px;min-width:104px}
+  .hc-lbl{font-size:11px} .hc-val{font-size:34px} .hc-unit{font-size:13px} .hc-sub{font-size:12px}
+  #hc-chips{top:92px;font-size:13px}
+  #hz-hdg{font-size:16px;padding:5px 16px}
+  .qb-btn{font-size:16px;padding:0 20px;border-radius:14px}
+  .qb-btn.rtl{font-size:17px;padding:0 24px}
+  #menu{width:470px;border-radius:24px 0 0 24px;padding:8px 16px 16px 18px}
+  .m-tile{height:96px;border-radius:14px;padding:12px 12px 10px}
+  .m-tile .t{font-size:16px} .m-tile .s{font-size:12px}
+  #menu-veh{display:block}
+  #vtol-panel{top:136px}
+  #panel .hud-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  #tb-stats .sub{display:none}
+  #tb-stats{gap:10px}
+  .hc-card{min-width:60px}
+}
+
+#params-close-btn,#missions-close-btn{display:none !important}
 </style>
 </head>
 <body>
 
-<!-- Topbar -->
+<!-- Top bar -->
 <div id="topbar">
   <div id="status-dot"></div>
-  <span id="sign-badge" style="display:none" onclick="showSettings()"></span>
-  <div id="app-name">AeroNav GCS</div>
-  <span id="app-version" onclick="checkForUpdatesNow()" title="Tap to check for updates">v?</span>
-  <span id="mode-badge">—</span>
+  <button id="mode-badge" onclick="openModePicker()" aria-label="Flight mode — tap to change">—</button>
   <span id="arm-badge" class="disarmed">DISARMED</span>
   <!-- Inline multi-vehicle picker (chips); shown only when >1 vehicle is seen -->
   <div id="vehicle-chips"></div>
-  <button id="follow-btn" class="on" onclick="toggleFollow()">⊙ FOLLOW</button>
-  <button id="cal-btn" onclick="openCalibrationsPicker()">🛠 CAL</button>
-  <button id="params-btn" onclick="openParams()">≡ SETUP</button>
-  <button id="missions-btn" onclick="openMissions()">🗂 LOG</button>
-  <button id="settings-btn" onclick="showSettings()">⚙</button>
+  <div id="tb-stats">
+    <span class="tb-stat"><svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12"><rect x="1" y="1" width="18" height="10" rx="2" stroke="#8b949e" stroke-width="1.5" fill="none"/><rect id="tb-batt-fill" x="3" y="3" width="0" height="6" rx="1" fill="#3fb950"/><rect x="20" y="4" width="1.5" height="4" fill="#8b949e"/></svg><b id="tb-batt">—</b><span class="sub" id="tb-volts"></span></span>
+    <span class="tb-stat"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle id="tb-gps-dot" cx="8" cy="8" r="2.5" fill="#8b949e"/><path id="tb-gps-arc" d="M3 3 A7 7 0 0 0 3 13 M13 3 A7 7 0 0 1 13 13" stroke="#8b949e" stroke-width="1.5" fill="none"/></svg><b id="tb-sats">—</b><span class="sub" id="tb-fix"></span></span>
+    <span class="tb-stat"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" stroke="#8b949e" stroke-width="1.5" fill="none"/><path d="M7 3.5 V7 L9.5 8.5" stroke="#8b949e" stroke-width="1.5" fill="none"/></svg><b id="tb-ftime">0:00</b><span class="sub" id="tb-left"></span></span>
+  </div>
+  <span id="sign-badge" style="display:none" onclick="openPage('signing')" role="button" aria-label="Message signing"></span>
+  <button id="menu-btn" onclick="openMenu()" aria-label="Menu"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 4 H14 M2 8 H14 M2 12 H14" stroke="#c9d1d9" stroke-width="2"/></svg>Menu</button>
 </div>
 
 <!-- Main row -->
 <div id="main">
   <div id="map"></div>
+
+  <!-- ── Floating flight data (map-first layout) ── -->
+  <div id="hc" class="ovl">
+    <div class="hc-card glass"><div class="hc-lbl">ALT</div><div class="hc-row"><span class="hc-val" id="hc-alt">—</span><span class="hc-unit">m</span><span class="hc-sub" id="hc-clb"></span></div></div>
+    <div class="hc-card glass"><div class="hc-lbl" id="hc-spd-lbl">AIRSPEED</div><div class="hc-row"><span class="hc-val" id="hc-spd">—</span><span class="hc-unit" id="hc-spd-unit">km/h</span></div></div>
+    <div class="hc-card glass"><div class="hc-lbl">HOME</div><div class="hc-row"><span class="hc-val" id="hc-home">—</span><span class="hc-unit" id="hc-home-unit">m</span><span class="hc-sub" id="hc-glide"></span></div></div>
+  </div>
+  <div id="hc-chips" class="ovl">
+    <span class="hc-chip glass" id="hc-wind" style="display:none"></span>
+    <span class="hc-chip glass" id="hc-wp" style="display:none"></span>
+  </div>
+  <div id="hz-wrap" class="ovl">
+    <svg id="hz-svg" role="img" aria-label="Artificial horizon" viewBox="0 0 124 124">
+      <defs><clipPath id="hz-clip"><circle cx="62" cy="62" r="56"/></clipPath></defs>
+      <g clip-path="url(#hz-clip)"><g id="hz-att">
+        <rect x="-60" y="-80" width="244" height="142" fill="#2f6ea6"/><rect x="-60" y="62" width="244" height="142" fill="#6e4b2a"/>
+        <line x1="-60" y1="62" x2="184" y2="62" stroke="#e6edf3" stroke-width="2"/>
+        <g stroke="#e6edf3" stroke-width="1.5">
+          <line x1="48" y1="44" x2="76" y2="44"/><line x1="54" y1="53" x2="70" y2="53"/>
+          <line x1="54" y1="71" x2="70" y2="71"/><line x1="48" y1="80" x2="76" y2="80"/>
+          <line x1="48" y1="26" x2="76" y2="26"/><line x1="48" y1="98" x2="76" y2="98"/>
+        </g>
+      </g></g>
+      <g id="hz-roll-ptr"><path d="M62 4 L57 13 H67 Z" fill="#f0a500"/></g>
+      <circle cx="62" cy="62" r="56" fill="none" stroke="#30363d" stroke-width="3"/>
+      <path d="M30 64 H50 L56 70 M94 64 H74 L68 70" stroke="#f0a500" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="62" cy="64" r="3" fill="#f0a500"/>
+    </svg>
+    <span id="hz-hdg" class="glass">HDG —</span>
+  </div>
+  <div id="map-btns" class="ovl">
+    <button id="follow-btn" class="on" onclick="toggleFollow()" aria-label="Follow aircraft"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" stroke="#58a6ff" stroke-width="2" fill="none"/><circle cx="10" cy="10" r="2" fill="#58a6ff"/><path d="M10 1 V4 M10 16 V19 M1 10 H4 M16 10 H19" stroke="#58a6ff" stroke-width="2"/></svg></button>
+  </div>
+
+  <div id="qb" class="ovl"></div>
+  <div id="guided-alt-row" style="display:none">
+    <span id="guided-alt-lbl">GUIDED ALT</span>
+    <button class="alt-adj-btn" onpointerdown="startAltHold(-5)" onpointerup="stopAltHold()" onpointerleave="stopAltHold()">−</button>
+    <span id="guided-alt-val">30m</span>
+    <button class="alt-adj-btn" onpointerdown="startAltHold(5)"  onpointerup="stopAltHold()" onpointerleave="stopAltHold()">+</button>
+  </div>
+
+  <div id="prearm" class="ovl" role="alert" aria-live="assertive" onclick="onPrearmTap()">
+    <div class="pa-k"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 L15 14 H1 Z" fill="#f0a500"/><path d="M8 6 V9.5" stroke="#111" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.7" r="1" fill="#111"/></svg><span>CAN'T ARM YET</span></div>
+    <div class="pa-main" id="pa-main"></div>
+    <div class="pa-more" id="pa-more"></div>
+    <div class="pa-hint" id="pa-hint"></div>
+  </div>
+
+  <button id="arm-float" class="ovl" onpointerdown="armDown(event)" onpointerup="armUp()" onpointerleave="armUp()" onpointercancel="armUp()">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="armf-progress" cx="11" cy="11" r="8.5" fill="none" stroke="#3fb950" stroke-width="3" stroke-linecap="round" stroke-dasharray="53.4" stroke-dashoffset="53.4" transform="rotate(-90 11 11)"/></svg>
+    <span id="armf-label">Hold to arm</span>
+  </button>
+
+  <button id="sheet-handle" onclick="toggleSheet()" aria-label="Show telemetry"><span></span>Telemetry</button>
+
+  <!-- Full-screen video overlay (the native video sits underneath the page) -->
+  <div id="vid-ovl">
+    <div id="vid-tap" onclick="videoTap()"></div>
+    <div id="vid-map" onclick="exitVideoFull()" role="button" aria-label="Mini map — tap for the map"></div>
+    <span id="vid-map-n">N</span>
+    <span id="vid-hint">Tap anywhere for controls</span>
+    <div id="vid-top">
+      <span class="vid-pill"><i></i><span id="vid-pill-t">LIVE</span></span>
+      <button id="vid-exit" onclick="exitVideoFull()">⇄ Map</button>
+    </div>
+  </div>
 
   <!-- Saved-mission preview banner (Mission Log "View") -->
   <div id="saved-route-banner">
@@ -780,7 +1195,7 @@ body.pip #pip-hud{display:flex}
 
   <!-- Right panel -->
   <div id="panel">
-    <div class="sec-title">TELEMETRY</div>
+    <div id="sheet-top"><div id="sheet-grab"><span></span></div><div id="sheet-title"><b>Telemetry</b><span>Swipe down to close · hold a tile to move it</span></div></div>
     <div id="hud">
       <div class="hud-grid" id="hud-grid">
         <div class="hud-cell" data-cell-id="spd"><div class="hud-lbl">GND SPD</div><div class="hud-val" id="h-spd">—</div><div class="hud-unit">km/h</div></div>
@@ -807,14 +1222,8 @@ body.pip #pip-hud{display:flex}
       <div id="bat-track"><div id="bat-fill"></div></div>
     </div>
 
-    <div class="sec-title">FLIGHT MODE</div>
+    <div class="sec-title">ALL FLIGHT MODES</div>
     <div id="modes"><!-- populated from HEARTBEAT MAV_TYPE --></div>
-    <div id="guided-alt-row" style="display:none">
-      <span id="guided-alt-lbl">GUIDED ALT</span>
-      <button class="alt-adj-btn" onpointerdown="startAltHold(-5)" onpointerup="stopAltHold()" onpointerleave="stopAltHold()">−</button>
-      <span id="guided-alt-val">30m</span>
-      <button class="alt-adj-btn" onpointerdown="startAltHold(5)"  onpointerup="stopAltHold()" onpointerleave="stopAltHold()">+</button>
-    </div>
 
     <div class="sec-title">ARM / DISARM</div>
     <div id="arm-wrap">
@@ -844,51 +1253,116 @@ body.pip #pip-hud{display:flex}
   </div>
 </div>
 
-<!-- Settings modal -->
-<div id="settings-modal">
-  <div id="settings-box">
-    <div class="set-head">Connection Settings</div>
-    <div class="set-field">
-      <label>FC / WiFi Module IP</label>
-      <input id="s-ip" type="text" inputmode="decimal" value="192.168.4.1">
-    </div>
-    <div class="set-field">
-      <label>UDP Receive Port (GCS listens)</label>
-      <input id="s-recv" type="number" inputmode="numeric" value="14550">
-    </div>
-    <div class="set-field">
-      <label>UDP Send Port (FC listens)</label>
-      <input id="s-send" type="number" inputmode="numeric" value="14555">
-    </div>
-    <div class="set-field">
-      <label>Glide ratio (L/D) for GLIDE HOME — motor off</label>
-      <input id="s-glide" type="number" inputmode="decimal" step="0.5" min="2" max="40" value="8" onchange="setGlideRatio(this.value)">
-    </div>
-    <div class="set-row">
-      <button class="set-btn set-btn-ok" onclick="applySettings()">Connect</button>
-      <button class="set-btn set-btn-cancel" onclick="hideSettings()">Cancel</button>
-    </div>
-    <div class="set-sec">
-      <div class="set-sec-title">🔒 Link security — MAVLink signing</div>
-      <div id="sign-status">Off — commands are unsigned.</div>
-      <div class="set-field">
-        <label>Passphrase (same one works in Mission Planner / MAVProxy)</label>
-        <input id="s-sign-pass" type="password" autocomplete="off" placeholder="at least 8 characters">
-      </div>
-      <div class="set-row">
-        <button class="set-btn set-btn-ok" onclick="if (setSigningPassphrase(document.getElementById('s-sign-pass').value)) document.getElementById('s-sign-pass').value=''">Use in app</button>
-        <button class="set-btn set-btn-sec" onclick="sendKeyToAircraft()">Send to aircraft</button>
-      </div>
-      <div class="set-row">
-        <button class="set-btn set-btn-warn" onclick="disableSigningOnAircraft()">Disable on aircraft</button>
-        <button class="set-btn set-btn-cancel" onclick="clearSigningKey()">Forget in app</button>
-      </div>
-      <div class="set-note">Set the passphrase here first, then send it to the aircraft while it is disarmed, ideally over USB.
-        After that the aircraft ignores unsigned commands on Wi-Fi/radio links. USB always accepts unsigned commands,
-        so a lost passphrase can be reset there (this app or Mission Planner). Reinstalling the app forgets the key — re-enter the passphrase.</div>
-    </div>
+<!-- ── Menu ── -->
+<div id="menu-scrim" onclick="closeMenu()"></div>
+<nav id="menu" aria-label="Menu">
+  <div id="menu-head">
+    <span class="brand">AeroNav</span>
+    <span class="veh" id="menu-veh-line">No aircraft connected</span>
+    <button class="x-btn" onclick="closeMenu()" aria-label="Close menu"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 2 L12 12 M12 2 L2 12" stroke="#c9d1d9" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
-</div>
+  <div id="menu-tiles"></div>
+  <section id="menu-veh" class="card"><div class="card-t">VEHICLE</div><div id="menu-veh-rows"></div></section>
+  <div id="menu-foot">
+    <button id="menu-reboot" onclick="closeMenu();rebootFromSetup()">Reboot FC</button>
+    <span id="app-version" onclick="checkForUpdatesNow()" title="Tap to check for updates">v?</span>
+  </div>
+</nav>
+
+<!-- ── Mode picker (tap the mode, or hold a quick button) ── -->
+<div id="mp-scrim" onclick="closeModePicker()"></div>
+<section id="mp" aria-label="Flight modes">
+  <div id="mp-head">
+    <div class="h"><b id="mp-title">Flight mode</b><small id="mp-sub">Tap a mode to switch</small></div>
+    <button class="pg-btn red" id="mp-remove" style="display:none" onclick="quickRemove()">Remove button</button>
+    <button class="x-btn" onclick="closeModePicker()" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 2 L12 12 M12 2 L2 12" stroke="#c9d1d9" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div id="mp-body"></div>
+</section>
+
+<!-- ── Connection page ── -->
+<section class="page" id="page-conn">
+  <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+    <span class="pg-title">Connection</span><span class="pg-spacer"></span><span class="pg-status"></span></div>
+  <div class="pg-body pg-grid2">
+    <section class="card">
+      <div class="card-t">LINK</div>
+      <div class="big-status"><span class="dot" id="cn-dot"></span><span style="flex:1;min-width:0"><b id="cn-state">Not connected</b><small id="cn-sub">Waiting for a heartbeat</small></span></div>
+      <div class="row"><span class="lab"><b>Aircraft / Wi-Fi module IP</b><small>Commands go here; replies are auto-detected</small></span><input id="s-ip" type="text" inputmode="decimal" value="192.168.4.1" style="width:150px"></div>
+      <div class="row"><span class="lab"><b>Listen port</b><small>Telemetry in from the radio or ESP</small></span><input id="s-recv" type="number" inputmode="numeric" value="14550" style="width:96px"></div>
+      <div class="row"><span class="lab"><b>Send port</b><small>Where the aircraft listens</small></span><input id="s-send" type="number" inputmode="numeric" value="14555" style="width:96px"></div>
+      <div class="btn-row"><button class="primary" onclick="applySettings()">Save &amp; reconnect</button></div>
+      <div class="note plain">USB serial (flight controller or radio plugged into the phone) is picked up automatically and takes priority over Wi-Fi.</div>
+    </section>
+    <section class="card">
+      <div class="card-t">LINK HEALTH</div>
+      <div id="cn-health"></div>
+    </section>
+  </div>
+</section>
+
+<!-- ── Signing page ── -->
+<section class="page" id="page-signing">
+  <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+    <span class="pg-title">Signing</span><span class="pg-spacer"></span><span class="pg-status"></span></div>
+  <div class="pg-body pg-grid2">
+    <section class="card">
+      <div class="card-t">MESSAGE SIGNING</div>
+      <div class="big-status"><span id="sg-lock"></span><span style="flex:1;min-width:0"><b id="sg-head">Off</b><small id="sign-status">Off — commands are unsigned.</small></span></div>
+      <div class="row"><span class="lab"><b>Passphrase</b><small>Same one works in Mission Planner and MAVProxy</small></span>
+        <input id="s-sign-pass" type="password" autocomplete="off" placeholder="8+ characters" style="width:170px">
+        <button class="pg-btn" onclick="const i=document.getElementById('s-sign-pass');i.type=i.type==='password'?'text':'password'" aria-label="Show passphrase">Show</button></div>
+      <div class="row"><span class="lab"><b>Key ID</b><small>Must match on the aircraft</small></span><b id="sg-key" style="font-family:ui-monospace,Menlo,monospace">—</b></div>
+      <div class="btn-row">
+        <button class="primary" onclick="if (setSigningPassphrase(document.getElementById('s-sign-pass').value)) document.getElementById('s-sign-pass').value=''">Use in app</button>
+        <button onclick="sendKeyToAircraft()">Send key to aircraft</button>
+      </div>
+      <div class="btn-row">
+        <button class="red" onclick="disableSigningOnAircraft()">Turn off on aircraft</button>
+        <button onclick="clearSigningKey()">Forget in app</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-t">HOW IT WORKS</div>
+      <div class="note plain" style="font-size:12.5px;line-height:1.5;color:#c9d1d9">With signing on, the plane only obeys commands carrying your key. Others on the same radio channel can still watch telemetry but can't control it.</div>
+      <div class="note plain">Set the passphrase here first, then send it to the aircraft while it is disarmed, ideally over USB. USB always accepts unsigned commands, so a lost passphrase can be reset there (this app or Mission Planner). Reinstalling the app forgets the key — re-enter the passphrase.</div>
+      <div class="note amber">Write the passphrase down. Without it you'll need a USB cable to reconnect.</div>
+    </section>
+  </div>
+</section>
+
+<!-- ── Logs page ── -->
+<section class="page" id="page-logs">
+  <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+    <span class="pg-title">Logs</span><span class="pg-spacer"></span><span class="pg-status"></span>
+    <button class="pg-btn" onclick="copyLogs()">Copy</button><button class="pg-btn" onclick="clearLogs()">Clear</button></div>
+  <div id="logs-chips"></div>
+  <div id="logs-list"></div>
+</section>
+
+<!-- ── Settings page ── -->
+<section class="page" id="page-settings">
+  <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+    <span class="pg-title">Settings</span><span class="pg-spacer"></span><span class="pg-status"></span></div>
+  <div class="pg-body pg-grid2">
+    <section class="card">
+      <div class="card-t">FLIGHT</div>
+      <div class="row"><span class="lab"><b>Glide ratio</b><small>For the “can it glide home” check, motor off</small></span>
+        <div class="stp"><button onclick="stepGlide(-0.5)">−</button><span id="set-glide">8 : 1</span><button onclick="stepGlide(0.5)">+</button></div>
+        <input id="s-glide" type="hidden"></div>
+      <div class="row"><span class="lab"><b>Quick mode buttons</b><small id="set-qb-sub">RTL + LOITER</small></span>
+        <button class="pg-btn" onclick="closePage();quickAdd()">Add</button></div>
+      <div class="row"><span class="lab"><b>Change a quick button</b><small>Press and hold it on the map screen</small></span></div>
+    </section>
+    <section class="card">
+      <div class="card-t">SCREEN &amp; ALERTS</div>
+      <div class="row"><span class="lab"><b>Hide video controls after</b><small>Full-screen video, after a tap</small></span>
+        <div class="stp"><button onclick="stepVidHide(-1)">−</button><span id="set-vidhide">5 s</span><button onclick="stepVidHide(1)">+</button></div></div>
+      <div class="row"><span class="lab"><b>Vibrate on warnings</b></span><button class="sw" id="set-vibe" onclick="togglePref('vibe')" aria-label="Vibrate on warnings"></button></div>
+      <div class="row"><span class="lab"><b>Warning sounds</b></span><button class="sw" id="set-sound" onclick="togglePref('sound')" aria-label="Warning sounds"></button></div>
+    </section>
+  </div>
+</section>
 
 <script src="leaflet.min.js"></script>
 <script>
@@ -1797,6 +2271,7 @@ function sendHeartbeat() {
 }
 
 function handleMAV(msgId, p, hbCrcValid) {
+  if (typeof _rxCount === 'number') _rxCount++;
   // Frames are routed to the *sending* vehicle (by sysid), not the active one,
   // so every plane on the network updates independently. Our own broadcast GCS
   // heartbeats (sysid 255) must never be mistaken for a vehicle.
@@ -1956,7 +2431,8 @@ function handleMAV(msgId, p, hbCrcValid) {
       if (seq2 === 0 && lat2 !== 0 && lon2 !== 0) {
         v.homeLat = lat2; v.homeLon = lon2; updateHomeMarker(v);
       }
-      v.missionDl.items[seq2] = seq2 === 0 ? null : { lat: lat2, lon: lon2, alt: alt2 }; // seq0 = home, skip
+      const cmd2 = p.length >= 32 ? u16(p, 30) : null;
+      v.missionDl.items[seq2] = seq2 === 0 ? null : { lat: lat2, lon: lon2, alt: alt2, cmd: cmd2, seq: seq2 }; // seq0 = home, skip
       addLog('V' + v.sysid + ' WP ' + seq2 + '/' + (v.missionDl.count-1) + ' lat=' + lat2.toFixed(5), 6);
       if (seq2 + 1 >= v.missionDl.count) {
         _finishMissionDownload(v);
@@ -2054,11 +2530,13 @@ function handleMAV(msgId, p, hbCrcValid) {
       }
       if (text) {
         addLog('[' + (SEV[p[0]] || p[0]) + '] ' + text, p[0]);
+        if (isActive() && typeof _notePrearm === 'function') _notePrearm(text);
         if (_accelCal.open) onAccelCalText(text);
       }
       return;
     }
     case 42: { // MISSION_CURRENT — FC broadcasts current WP seq; v2 includes total count
+      if (p.length >= 2) v.wpCur = u16(p, 0);
       if (p.length >= 4 && !v.missionLoaded) {
         const total = u16(p, 2);
         if (total > 0 && !v.missionDl.active) {
@@ -2276,6 +2754,7 @@ function deleteSavedMission(id) {
 }
 
 function _renderMissionLog() {
+  if (typeof _renderFcMission === 'function') _renderFcMission();
   const body = document.getElementById('missions-list-body');
   if (!body) return;
   const snap = _activeMissionSnapshot();
@@ -2531,10 +3010,12 @@ function renderSigningStatus() {
         (fcSigning ? 'Aircraft is signing with this key ✓' : 'Aircraft not signing (no key set on it yet?).');
   }
   if (badge) {
-    badge.style.display = on ? 'inline-block' : 'none';
-    badge.textContent = fcSigning ? '🔒' : '🔓';
+    badge.style.display = on ? 'flex' : 'none';
+    const c = fcSigning ? '#3fb950' : '#f0a500';
+    badge.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="8" width="12" height="8" rx="2" fill="${c}"/><path d="M6 8 V5.5 A3 3 0 0 1 12 5.5 V8" stroke="${c}" stroke-width="2" fill="none"/></svg>`;
     badge.title = fcSigning ? 'Signed link' : 'App signing, aircraft not';
   }
+  if (typeof _renderSignPage === 'function') _renderSignPage();
 }
 
 const GCS_SYS  = 255;
@@ -3844,6 +4325,7 @@ function getAudioCtx() {
   return _audioCtx;
 }
 function beep(freq=880, durMs=200, vol=0.35) {
+  if (window._prefs && _prefs.sound === false) return;
   try {
     const ctx = getAudioCtx();
     const osc = ctx.createOscillator(), gain = ctx.createGain();
@@ -3854,7 +4336,7 @@ function beep(freq=880, durMs=200, vol=0.35) {
     osc.start(ctx.currentTime); osc.stop(ctx.currentTime + durMs/1000);
   } catch(e) {}
 }
-function vibe(pattern) { try { navigator.vibrate(pattern); } catch(e) {} }
+function vibe(pattern) { if (window._prefs && _prefs.vibe === false) return; try { navigator.vibrate(pattern); } catch(e) {} }
 
 const _alert = { prevArmed: false, prevGpsFix: 0, lastBattWarn: 0, lastBattCrit: 0, prevBattPct: null, prevMode: null };
 
@@ -3941,6 +4423,7 @@ function armDown(e) {
   (function tick() {
     const t = Math.min((performance.now() - armStart) / HOLD_MS, 1);
     document.getElementById('arm-progress').setAttribute('stroke-dashoffset', CIRC*(1-t));
+    document.getElementById('armf-progress')?.setAttribute('stroke-dashoffset', 53.4*(1-t));
     if (t < 1) armRaf = requestAnimationFrame(tick);
     else { armRaf = null; commitArm(); }
   })();
@@ -3948,6 +4431,7 @@ function armDown(e) {
 function armUp() {
   if (armRaf) { cancelAnimationFrame(armRaf); armRaf = null; }
   document.getElementById('arm-progress').setAttribute('stroke-dashoffset', CIRC);
+  document.getElementById('armf-progress')?.setAttribute('stroke-dashoffset', 53.4);
 }
 function commitArm() {
   armUp();
@@ -4146,6 +4630,7 @@ function updateUI() {
     if (tmpCell) tmpCell.className =
       'hud-cell' + (tmp != null && tmp >= 80 ? ' gps-bad' : tmp != null && tmp >= 60 ? ' warn' : '');
   }
+  if (typeof updateShell === 'function') updateShell();
 }
 
 // ── Dynamic ESC cells (created when >1 ESC reports) ───────────────────────────
@@ -4440,6 +4925,7 @@ applyHudOrder();
 // ── Status log ────────────────────────────────────────────────────────────────
 const logLines = [];
 function addLog(text, sev) {
+  if (typeof _noteLog === 'function') _noteLog(text, sev);
   const cls = sev<=3?'err':sev===4?'warn':'';
   // Log text can come straight off the network (STATUSTEXT, param names), so it is
   // escaped — otherwise any device on the link could inject script into the WebView.
@@ -4452,27 +4938,15 @@ function addLog(text, sev) {
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
-function showSettings() {
-  if (typeof Android !== 'undefined') {
-    const cfg = Android.getConfig().split(',');
-    document.getElementById('s-ip').value   = cfg[0];
-    document.getElementById('s-recv').value = cfg[1];
-    document.getElementById('s-send').value = cfg[2];
-  }
-  document.getElementById('s-glide').value = glideRatio();
-  renderSigningStatus();
-  document.getElementById('settings-modal').style.display = 'flex';
-}
-function hideSettings() {
-  document.getElementById('settings-modal').style.display = 'none';
-}
+function showSettings() { openPage('conn'); }
+function hideSettings() { closePage(); }
 function applySettings() {
   if (typeof Android !== 'undefined')
     Android.setConfig(
       document.getElementById('s-ip').value.trim(),
       parseInt(document.getElementById('s-recv').value),
       parseInt(document.getElementById('s-send').value));
-  hideSettings();
+  showToast('Saved — reconnecting');
 }
 
 // ── Setup drawer UI (Parameters + Servos) ─────────────────────────────────────
@@ -4527,6 +5001,7 @@ function setSetupTab(tab) {
   document.getElementById('setup-tab-servos')?.classList.toggle('active', t === 'servos');
   document.getElementById('setup-tab-tune')?.classList.toggle('active', t === 'tune');
   document.getElementById('params-drawer')?.classList.toggle('wide', t === 'tune');   // cards side by side
+  { const ti = document.getElementById('params-title'); if (ti) ti.textContent = { params: 'Parameters', tune: 'Tuning', takeoff: 'Takeoff', servos: 'Servos' }[t]; }
   const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
   show('params-body', t === 'params');
   show('takeoff-body', t === 'takeoff');
@@ -5276,9 +5751,8 @@ function renderParams() {
   // Make it explicit which plane these params belong to once a fleet is present.
   const title = document.getElementById('params-title');
   if (title) {
-    title.textContent = vehicles.size > 1 && activeSysId != null
-      ? 'Parameters · SYS ' + activeSysId
-      : 'ArduPilot Parameters';
+    const base = { params: 'Parameters', tune: 'Tuning', takeoff: 'Takeoff', servos: 'Servos' }[_param.tab] || 'Parameters';
+    title.textContent = vehicles.size > 1 && activeSysId != null ? base + ' · SYS ' + activeSysId : base;
   }
 
   // Progress bar
@@ -5453,6 +5927,556 @@ function checkForUpdatesNow() {
     }
   } catch (e) { /* not running inside the WebView — ignore */ }
 })();
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 2026.12 redesign — map-first shell: floating HUD, horizon, quick modes, mode
+// picker, pre-arm text, ground-only arm button, telemetry sheet, menu, pages,
+// full-screen video overlay. Everything here only reads `tele` and calls the
+// existing command functions (sendMode, armDown/commitArm, openParams, …).
+// ═════════════════════════════════════════════════════════════════════════════
+const PREFS_KEY = 'gcs.prefs';
+var _prefs = Object.assign({ vibe: true, sound: true, vidHide: 5 }, (() => {
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
+})());
+function _savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(_prefs)); } catch {} }
+const $id = id => document.getElementById(id);
+const _esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function _txt(id, t) { const e = $id(id); if (e && e.textContent !== t) e.textContent = t; }
+function _linkUp() { return _lastHbTime > 0 && Date.now() - _lastHbTime <= COMMS_TIMEOUT_MS; }
+function _kind() { return vehicleKind(tele.mavType); }
+const RTL_MODE = { plane: 11, copter: 6, rover: 11 };
+
+// ── Extra plane modes the picker should offer (QuadPlane) ────────────────────
+Object.assign(MODE_NAMES.plane, { 22: 'QAUTOTUNE', 23: 'QACRO', 24: 'THERMAL', 25: 'LOITER_ALT_QLAND' });
+const MODE_SHORT = { LOITER_ALT_QLAND: 'LOIT→QLAND' };
+function _isQuadplane() {
+  const st = _param.store;
+  if (st && st.has('Q_ENABLE')) return st.get('Q_ENABLE').value > 0;
+  return tele.customMode >= 17 && tele.customMode <= 25 && tele.customMode !== 24;
+}
+function _modeList() {
+  const kind = _kind(), names = MODE_NAMES[kind] || {};
+  const all = Object.keys(names).map(Number).sort((a, b) => a - b)
+    .map(id => ({ id, name: (MODE_SHORT[names[id]] || names[id]).replace(/_/g, ' ') }));
+  if (kind !== 'plane') return [{ title: 'MODES', modes: all }];
+  const isQ = id => (id >= 17 && id <= 23) || id === 25;
+  const groups = [{ title: 'PLANE', modes: all.filter(m => !isQ(m.id)) }];
+  if (_isQuadplane()) groups.push({ title: 'VTOL (QUADPLANE)', modes: all.filter(m => isQ(m.id)) });
+  return groups;
+}
+function _modeName(id) { return ((MODE_NAMES[_kind()] || {})[id] || ('MODE ' + id)).replace(/_/g, ' '); }
+const _isWarnMode = n => /RTL|LAND/.test(n);
+
+// ── Quick mode buttons ────────────────────────────────────────────────────────
+const QB_KEY = 'gcs.quickBtns';
+let _qb = (() => { try { return JSON.parse(localStorage.getItem(QB_KEY)) || null; } catch { return null; } })()
+  || { plane: [12], copter: [5], rover: [4] };
+function _qbSave() { try { localStorage.setItem(QB_KEY, JSON.stringify(_qb)); } catch {} }
+function _qbSlots() { const k = _kind(); if (!Array.isArray(_qb[k])) _qb[k] = []; return _qb[k]; }
+let _qbKey = '';
+function renderQuick() {
+  const k = _kind(), slots = _qbSlots();
+  const key = k + ':' + slots.join(',');
+  const el = $id('qb');
+  if (key !== _qbKey) {
+    _qbKey = key;
+    el.innerHTML = `<button class="qb-btn rtl" data-mode="${RTL_MODE[k]}" data-slot="-1">${_esc(_modeName(RTL_MODE[k]))}</button>` +
+      slots.map((m, i) => `<button class="qb-btn" data-mode="${m}" data-slot="${i}">${_esc(_modeName(m))}</button>`).join('');
+    el.querySelectorAll('.qb-btn').forEach(_wireQuick);
+    const sub = $id('set-qb-sub');
+    if (sub) sub.textContent = [_modeName(RTL_MODE[k])].concat(slots.map(_modeName)).join(' + ') + ' · ' + k;
+  }
+  el.querySelectorAll('.qb-btn').forEach(b => b.classList.toggle('active', +b.dataset.mode === tele.customMode && tele.mavType >= 0));
+}
+function _wireQuick(b) {
+  let t = null, held = false;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); held = false;
+    const slot = +b.dataset.slot;
+    t = setTimeout(() => {
+      held = true; t = null;
+      if (slot < 0) { showToast('RTL is fixed — hold another button to change it'); return; }
+      vibe([20]); openModePicker('assign', slot);
+    }, 600);
+  });
+  const cancel = () => { if (t) { clearTimeout(t); t = null; } };
+  b.addEventListener('pointerup', () => {
+    if (t) { clearTimeout(t); t = null; if (!held) sendMode(+b.dataset.mode); }
+  });
+  b.addEventListener('pointerleave', cancel);
+  b.addEventListener('pointercancel', cancel);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function quickAdd() {
+  if (_qbSlots().length >= 3) { showToast('Up to 3 quick buttons besides RTL — hold one to change it'); return; }
+  openModePicker('assign', _qbSlots().length);
+}
+function quickRemove() {
+  const s = _mp.slot, slots = _qbSlots();
+  if (s != null && s < slots.length) { slots.splice(s, 1); _qbSave(); renderQuick(); }
+  closeModePicker();
+}
+
+// ── Mode picker ───────────────────────────────────────────────────────────────
+const _mp = { mode: 'select', slot: null };
+function openModePicker(mode = 'select', slot = null) {
+  if (tele.mavType < 0 && mode === 'select') { showToast('No aircraft connected'); return; }
+  closeMenu();
+  _mp.mode = mode; _mp.slot = slot;
+  const assign = mode === 'assign';
+  $id('mp').classList.toggle('assign', assign);
+  _txt('mp-title', assign ? 'Put on this button' : 'Flight mode');
+  _txt('mp-sub', assign ? 'Quick button ' + (slot + 2) + ' · saved for ' + _kind() + ' · tap a mode to swap it in'
+                        : 'Tap a mode to switch · now ' + (tele.modeName || '—'));
+  $id('mp-remove').style.display = assign && slot < _qbSlots().length ? '' : 'none';
+  const onBtn = assign ? _qbSlots()[slot] : null, rtl = RTL_MODE[_kind()];
+  $id('mp-body').innerHTML = _modeList().map(g =>
+    `<div class="mp-grp">${g.title}</div><div class="mp-grid">` + g.modes.map(m => {
+      let cls = 'mp-m' + (_isWarnMode(m.name) ? ' warn' : ''), tag = '';
+      if (assign && m.id === onBtn) { cls += ' onbtn'; tag = 'ON BUTTON'; }
+      else if (assign && m.id === rtl) { cls += ' fixed'; tag = 'FIXED'; }
+      else if (m.id === tele.customMode) { cls += ' cur'; tag = 'FLYING NOW'; }
+      return `<button class="${cls}" onclick="pickMode(${m.id})">${_esc(m.name)}<small>${tag}</small></button>`;
+    }).join('') + '</div>').join('');
+  document.body.classList.add('mp-open');
+  document.querySelectorAll('.qb-btn').forEach(b => b.classList.toggle('editing', assign && +b.dataset.slot === slot));
+}
+function closeModePicker() {
+  document.body.classList.remove('mp-open');
+  document.querySelectorAll('.qb-btn.editing').forEach(b => b.classList.remove('editing'));
+}
+function pickMode(id) {
+  if (_mp.mode === 'assign') {
+    if (id === RTL_MODE[_kind()]) { showToast('RTL already has its own button'); return; }
+    const slots = _qbSlots();
+    if (_mp.slot >= slots.length) slots.push(id); else slots[_mp.slot] = id;
+    _qbSave(); renderQuick(); closeModePicker();
+    return;
+  }
+  closeModePicker();
+  sendMode(id);
+}
+
+// ── Pre-arm messages → floating text ─────────────────────────────────────────
+var _prearm = [];          // { text, t }
+const PREARM_HINTS = [
+  [/compass.*(not calibrated|calibrat)|mag.*calib/i, 'Tap to calibrate the compass', 'cal'],
+  [/accel.*(not calibrated|calibrat)|3D accel|ins.*calib/i, 'Tap to calibrate the accelerometer', 'cal'],
+  [/gps|fix|hdop|satell/i, 'Wait for a 3D GPS fix with a clear view of the sky', 'logs'],
+  [/throttle/i, 'Lower the throttle stick fully', 'logs'],
+  [/rc.*(not calibrated|calibrat)|radio|rc not found|failsafe/i, 'Check the transmitter is on and bound', 'logs'],
+  [/safety switch/i, 'Press the safety switch on the GPS mast', 'logs'],
+  [/battery|voltage/i, 'Check the battery is charged and plugged in', 'logs'],
+  [/airspeed/i, 'Check the pitot tube cover and the airspeed sensor', 'logs'],
+  [/log|sd card/i, 'Check the SD card in the flight controller', 'logs'],
+];
+function _notePrearm(text) {
+  if (!/^(PreArm|Arm)\s*:/i.test(text)) return;
+  const now = Date.now();
+  const i = _prearm.findIndex(p => p.text === text);
+  if (i >= 0) _prearm.splice(i, 1);
+  _prearm.unshift({ text, t: now });
+  if (_prearm.length > 8) _prearm.length = 8;
+  updateShell();
+}
+function _prearmActive() {
+  const now = Date.now();
+  return tele.armed || !_linkUp() ? [] : _prearm.filter(p => now - p.t < 35000);
+}
+function _prearmHint(t) { for (const h of PREARM_HINTS) if (h[0].test(t)) return h; return null; }
+function onPrearmTap() {
+  const a = _prearmActive();
+  const h = a.length ? _prearmHint(a[0].text) : null;
+  if (h && h[2] === 'cal') openCalibrationsPicker(); else openPage('logs');
+}
+function _renderPrearm() {
+  const a = _prearmActive(), el = $id('prearm');
+  if (!a.length || document.body.classList.contains('video-full')) { el.classList.remove('show'); return; }
+  const strip = t => t.replace(/^(PreArm|Arm)\s*:\s*/i, '');
+  _txt('pa-main', strip(a[0].text));
+  $id('pa-more').innerHTML = a.slice(1, 4).map(p => _esc(strip(p.text))).join('<br>');
+  const h = _prearmHint(a[0].text);
+  _txt('pa-hint', (h ? h[1] : 'Tap for the full message log') + ' · clears by itself when OK');
+  el.classList.add('show');
+}
+
+// ── Arm button: only on the ground ────────────────────────────────────────────
+let _gndSince = 0;
+function _onGround() {
+  const k = _kind(), now = Date.now();
+  if (!tele.armed) { _gndSince = 0; return true; }
+  const low = k === 'rover' ||
+    ((tele.altRel == null || tele.altRel < 3) && (tele.groundspeed == null || tele.groundspeed < 2));
+  if (!low) { _gndSince = 0; return false; }
+  if (!_gndSince) _gndSince = now;
+  return now - _gndSince > 2000;
+}
+function _renderArmFloat() {
+  const el = $id('arm-float');
+  const show = _linkUp() && tele.mavType >= 0 && _onGround();
+  el.classList.toggle('show', show);
+  if (!show) return;
+  el.classList.toggle('disarm', !!tele.armed);
+  el.classList.toggle('blocked', !tele.armed && _prearmActive().length > 0);
+  _txt('armf-label', tele.armed ? 'Hold to disarm' : 'Hold to arm');
+  $id('armf-progress').style.stroke = tele.armed ? '#f85149' : '#3fb950';
+}
+
+// ── Floating HUD, horizon, top-bar stats ─────────────────────────────────────
+function _distTxt(m) { return m >= 1000 ? [(m / 1000).toFixed(1), 'km'] : [String(Math.round(m)), 'm']; }
+function _renderHud() {
+  const k = _kind();
+  _txt('hc-alt', tele.altRel != null ? (Math.abs(tele.altRel) < 100 ? tele.altRel.toFixed(1) : tele.altRel.toFixed(0)) : '—');
+  const clb = $id('hc-clb');
+  if (tele.climbRate != null && Math.abs(tele.climbRate) >= 0.2) {
+    clb.textContent = (tele.climbRate > 0 ? '▲' : '▼') + Math.abs(tele.climbRate).toFixed(1);
+    clb.className = 'hc-sub ' + (tele.climbRate > 0 ? 'good' : 'warn');
+  } else { clb.textContent = ''; clb.className = 'hc-sub'; }
+  const useAs = k === 'plane' && tele.airspeed != null;
+  _txt('hc-spd-lbl', useAs ? 'AIRSPEED' : 'SPEED');
+  _txt('hc-spd', useAs ? (tele.airspeed * 3.6).toFixed(0) : tele.groundspeed != null ? (tele.groundspeed * 3.6).toFixed(0) : '—');
+  _txt('hc-spd-unit', useAs && tele.groundspeed != null ? 'km/h · GS ' + (tele.groundspeed * 3.6).toFixed(0) : 'km/h');
+  if (tele.lat != null && tele.homeLat != null && tele.homeLat !== 0) {
+    const [v, u] = _distTxt(haversineDist(tele.lat, tele.lon, tele.homeLat, tele.homeLon));
+    _txt('hc-home', v); _txt('hc-home-unit', u);
+  } else { _txt('hc-home', '—'); _txt('hc-home-unit', 'm'); }
+  const g = glideHome(tele), ge = $id('hc-glide');
+  if (g && g.margin !== Infinity && tele.armed) {
+    ge.textContent = 'glide ' + (g.margin >= 9.95 ? '10×+' : g.margin.toFixed(1) + '×');
+    ge.className = 'hc-sub ' + (g.margin >= 1.5 ? 'good' : g.margin >= 1.0 ? 'warn' : 'bad');
+  } else { ge.textContent = ''; ge.className = 'hc-sub'; }
+  // Chips: wind (when the FC reports it) and the current waypoint in AUTO
+  const w = $id('hc-wind');
+  if (tele.windSpd != null && tele.windSpd > 0.3) {
+    w.innerHTML = 'Wind <b>' + (tele.windSpd * 3.6).toFixed(0) + '</b> km/h from ' + String(Math.round(tele.windDir) % 360).padStart(3, '0') + '°';
+    w.style.display = '';
+  } else w.style.display = 'none';
+  const wp = $id('hc-wp'), items = tele.missionItems || [];
+  const cur = items.find(x => x.seq === tele.wpCur);
+  if (cur && /AUTO/.test(tele.modeName || '') && tele.lat != null) {
+    const [dv, du] = _distTxt(haversineDist(tele.lat, tele.lon, cur.lat, cur.lon));
+    wp.innerHTML = 'WP <b>' + tele.wpCur + '</b> · ' + dv + ' ' + du;
+    wp.style.display = '';
+  } else if (items.length && !tele.armed) {
+    wp.innerHTML = 'Mission <b>' + items.length + '</b> WP'; wp.style.display = '';
+  } else wp.style.display = 'none';
+  // Horizon: 1.8 px per degree of pitch, clamped
+  const roll = tele.roll || 0, pitch = Math.max(-40, Math.min(40, tele.pitch || 0));
+  $id('hz-att').setAttribute('transform', `rotate(${(-roll).toFixed(1)} 62 62) translate(0 ${(pitch * 1.8).toFixed(1)})`);
+  _txt('hz-hdg', 'HDG ' + (tele.hdg != null ? String(Math.round(tele.hdg) % 360).padStart(3, '0') + '°' : '—'));
+  // Top bar
+  const pct = tele.battPct, bt = $id('tb-batt');
+  bt.textContent = pct != null ? pct + '%' : '—';
+  bt.className = pct == null ? '' : pct > 30 ? '' : pct > 15 ? 'warn' : 'bad';
+  $id('tb-batt-fill').setAttribute('width', pct != null ? (Math.max(0, Math.min(100, pct)) / 100 * 14).toFixed(1) : '0');
+  $id('tb-batt-fill').setAttribute('fill', pct == null || pct > 30 ? '#3fb950' : pct > 15 ? '#f0a500' : '#f85149');
+  _txt('tb-volts', tele.volts != null ? tele.volts.toFixed(1) + ' V' : '');
+  const fix = tele.gpsFix >= 3, sats = $id('tb-sats');
+  sats.textContent = tele.mavType >= 0 ? String(tele.gpsSats || 0) : '—';
+  sats.className = tele.mavType < 0 ? '' : fix ? 'good' : 'bad';
+  _txt('tb-fix', tele.mavType < 0 ? '' : tele.gpsFix >= 3 ? (tele.gpsFix >= 4 ? 'DGPS' : '3D') : 'no fix');
+  const gc = tele.mavType < 0 ? '#8b949e' : fix ? '#3fb950' : '#f85149';
+  $id('tb-gps-dot').setAttribute('fill', gc); $id('tb-gps-arc').setAttribute('stroke', gc);
+  _txt('tb-ftime', tele.armedAt ? _mmss(Date.now() - tele.armedAt) : tele.lastFlightMs ? _mmss(tele.lastFlightMs) : '0:00');
+  const left = $id('h-btime') ? $id('h-btime').textContent : '—';
+  _txt('tb-left', left && left !== '—' ? left + ' left' : (tele.armed ? 'flying' : 'on ground'));
+}
+
+// ── Page status pill (shared by every page header) ───────────────────────────
+function _renderPgStatus() {
+  const up = _linkUp();
+  const html = `<i class="${up ? 'ok' : ''}"></i>` + (up
+    ? _esc(tele.modeName || '—') + ' · <span class="' + (tele.armed ? 'armed' : '') + '">' + (tele.armed ? 'ARMED' : 'DISARMED') + '</span>' +
+      (tele.battPct != null ? ' · ' + tele.battPct + '%' : '')
+    : 'No link');
+  document.querySelectorAll('.pg-status').forEach(e => { if (e.innerHTML !== html) e.innerHTML = html; });
+}
+
+// ── Main repaint hook (called from updateUI) ─────────────────────────────────
+let _shellSlow = 0;
+function updateShell() {
+  try {
+    _renderHud(); renderQuick(); _renderPrearm(); _renderArmFloat();
+    const now = Date.now();
+    if (now - _shellSlow > 500) {
+      _shellSlow = now;
+      _renderPgStatus();
+      if (document.body.classList.contains('menu-open')) renderMenu();
+      if ($id('page-conn').classList.contains('open')) _renderConn();
+      if ($id('missions-drawer') && $id('missions-drawer').classList.contains('open')) _renderFcMission();
+      if (document.body.classList.contains('video-full')) _vidMapUpdate();
+    }
+  } catch (e) { console.warn('shell', e); }
+}
+setInterval(() => { _renderPrearm(); _renderArmFloat(); _renderPgStatus(); if ($id('page-conn').classList.contains('open')) _renderConn(); }, 1000);
+
+// ── Telemetry sheet ───────────────────────────────────────────────────────────
+function toggleSheet(open) {
+  const on = open != null ? !!open : !document.body.classList.contains('sheet-open');
+  document.body.classList.toggle('sheet-open', on);
+}
+(function _wireSheet() {
+  const top = $id('sheet-top');
+  let y0 = null;
+  top.addEventListener('pointerdown', e => { y0 = e.clientY; top.setPointerCapture && top.setPointerCapture(e.pointerId); });
+  top.addEventListener('pointerup', e => {
+    if (y0 == null) return;
+    const dy = e.clientY - y0; y0 = null;
+    if (dy > 40 || Math.abs(dy) < 6) toggleSheet(false);
+  });
+  const h = $id('sheet-handle');
+  let hy = null;
+  h.addEventListener('pointerdown', e => { hy = e.clientY; });
+  h.addEventListener('pointermove', e => { if (hy != null && hy - e.clientY > 30) { hy = null; toggleSheet(true); } });
+})();
+
+// ── Menu ──────────────────────────────────────────────────────────────────────
+const MENU_ICONS = {
+  mission: 'M3 16 L7 6 L13 12 L17 4',
+  tune: 'M4 3 V17 M10 3 V17 M16 3 V17 M2 7 H6 M8 13 H12 M14 9 H18',
+  params: 'M3 5 H17 M3 10 H17 M3 15 H11',
+  cal: 'M10 2 A8 8 0 1 0 10.01 2 M10 6 L12.5 10 L10 14 L7.5 10 Z',
+  video: 'M2 6 H13 V14 H2 Z M13 9 L18 6 V14 L13 11',
+  signing: 'M5 9 H15 V17 H5 Z M7 9 V6.5 A3 3 0 0 1 13 6.5 V9',
+  conn: 'M2 8 A11 11 0 0 1 18 8 M5 11 A7 7 0 0 1 15 11 M8 14 A3 3 0 0 1 12 14',
+  logs: 'M5 2 H12 L16 6 V18 H5 Z M8 10 H13 M8 14 H13',
+  settings: 'M10 7 A3 3 0 1 0 10.01 7 M10 2 V4 M10 16 V18 M2 10 H4 M16 10 H18 M4.3 4.3 L5.7 5.7 M14.3 14.3 L15.7 15.7 M4.3 15.7 L5.7 14.3 M14.3 5.7 L15.7 4.3',
+};
+function _menuItems() {
+  const v = vehicles.get(activeSysId), wps = (v && v.missionItems) || [];
+  const st = _param.store, nParams = st ? st.size : 0;
+  const fcSign = vehicles.size && [...vehicles.values()].some(x => x.signedLink);
+  const warns = _logs.filter(l => l.sev <= 4 && l.fc).length;
+  const link = _linkUp();
+  return [
+    ['mission', 'Mission', wps.length ? wps.length + ' waypoints' : 'None loaded', ''],
+    ['tune', 'Tuning', 'Easy PIDs', ''],
+    ['params', 'Parameters', nParams ? nParams.toLocaleString() + ' params' : 'Not loaded yet', ''],
+    ['cal', 'Calibrate', 'Compass · accel', _prearm.some(p => /calib/i.test(p.text)) ? 'warn' : ''],
+    ['video', 'Video', document.body.classList.contains('video-live') ? 'On' : 'Off', document.body.classList.contains('video-live') ? 'good' : ''],
+    ['signing', 'Signing', signingActive() ? (fcSign ? 'On · signed' : 'On in app only') : 'Off', signingActive() ? (fcSign ? 'good' : 'warn') : ''],
+    ['conn', 'Connection', (_lastLinkSrc === 'usb' ? 'USB' : 'Wi-Fi') + (link ? ' · connected' : ' · no link'), link ? '' : 'bad'],
+    ['logs', 'Logs', warns ? 'Messages · ' + warns + ' warnings' : 'Messages', warns ? 'warn' : ''],
+    ['settings', 'Settings', 'Glide, buttons, alerts', ''],
+  ];
+}
+function renderMenu() {
+  const items = _menuItems();
+  const html = items.map(([key, t, s, cls]) =>
+    `<button class="m-tile" onclick="openPage('${key}')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="${MENU_ICONS[key]}" stroke="${cls === 'warn' ? '#f0a500' : cls === 'good' ? '#3fb950' : '#58a6ff'}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>` +
+    `<span style="display:block;width:100%;min-width:0"><span class="t">${t}</span><span class="s ${cls}">${_esc(s)}</span></span></button>`).join('');
+  const tiles = $id('menu-tiles');
+  if (tiles.innerHTML !== html) tiles.innerHTML = html;
+  const k = tele.mavType >= 0 ? _kind() : null;
+  _txt('menu-veh-line', !k ? 'No aircraft connected' :
+    ({ plane: _isQuadplane() ? 'QuadPlane' : 'Plane', copter: 'Copter', rover: 'Rover' }[k]) + ' · system ' + (tele.sysid || '—') +
+    ' · ' + (_lastLinkSrc === 'usb' ? 'USB' : 'Wi-Fi UDP'));
+  const rows = [
+    ['Frame', !k ? '—' : ({ plane: _isQuadplane() ? 'QuadPlane' : 'Fixed wing', copter: 'Multirotor', rover: 'Rover / boat' }[k]), ''],
+    ['Link', _linkUp() ? (_lastLinkSrc === 'usb' ? 'USB' : 'Wi-Fi UDP') + ' · ' + _rxRate + ' msg/s' : 'No link', _linkUp() ? '' : 'bad'],
+    ['Message signing', signingActive() ? 'On' : 'Off', signingActive() ? 'good' : ''],
+    ['GPS', tele.mavType < 0 ? '—' : (tele.gpsSats || 0) + ' sats · ' + (tele.gpsFix >= 3 ? '3D fix' : 'no fix'), tele.gpsFix >= 3 ? 'good' : 'bad'],
+    ['Flight time', tele.armedAt ? _mmss(Date.now() - tele.armedAt) : '—', ''],
+  ];
+  $id('menu-veh-rows').innerHTML = rows.map(([a, b, c]) =>
+    `<div class="row" style="min-height:34px"><span class="lab"><small style="font-size:13px">${a}</small></span><b class="${c}" style="font-size:13px;color:${c === 'good' ? '#3fb950' : c === 'bad' ? '#ff7b72' : '#e6edf3'}">${_esc(b)}</b></div>`).join('');
+}
+function openMenu() { renderMenu(); document.body.classList.add('menu-open'); $id('menu-btn').classList.add('open'); toggleSheet(false); }
+function closeMenu() { document.body.classList.remove('menu-open'); $id('menu-btn').classList.remove('open'); }
+
+// ── Pages ─────────────────────────────────────────────────────────────────────
+let _openPage = null;
+function openPage(name) {
+  closeMenu(); closeModePicker(); toggleSheet(false);
+  if (name === 'mission') { openMissions(); return; }
+  if (name === 'tune')    { openParams(); setSetupTab('tune'); return; }
+  if (name === 'params')  { openParams(); setSetupTab('params'); return; }
+  if (name === 'cal')     { openCalibrationsPicker(); return; }
+  if (name === 'video')   { enterVideoFull(); return; }
+  closePage();
+  const el = $id('page-' + name);
+  if (!el) return;
+  _openPage = name;
+  if (name === 'conn') _fillConn();
+  if (name === 'signing') renderSigningStatus();
+  if (name === 'logs') renderLogs();
+  if (name === 'settings') _renderSettings();
+  _renderPgStatus();
+  el.classList.add('open');
+}
+function closePage() {
+  document.querySelectorAll('.page.open').forEach(p => p.classList.remove('open'));
+  _openPage = null;
+}
+
+// Connection page
+var _rxCount = 0, _rxRate = 0;
+setInterval(() => { _rxRate = _rxCount; _rxCount = 0; }, 1000);
+function _fillConn() {
+  if (typeof Android !== 'undefined' && Android.getConfig) {
+    try {
+      const cfg = Android.getConfig().split(',');
+      $id('s-ip').value = cfg[0]; $id('s-recv').value = cfg[1]; $id('s-send').value = cfg[2];
+    } catch {}
+  }
+  _renderConn();
+}
+function _renderConn() {
+  const up = _linkUp();
+  $id('cn-dot').className = 'dot' + (up ? ' ok' : '');
+  _txt('cn-state', up ? 'Connected' : _lastHbTime ? 'Link lost' : 'Not connected');
+  const k = tele.mavType >= 0 ? _kind() : null;
+  _txt('cn-sub', up ? ({ plane: 'ArduPlane', copter: 'ArduCopter', rover: 'ArduRover' }[k] || 'Vehicle') + ' · system ' + tele.sysid +
+    (tele.armedAt ? ' · flying ' + _mmss(Date.now() - tele.armedAt) : '') : _lastHbTime ? 'Last heard ' + Math.round((Date.now() - _lastHbTime) / 1000) + ' s ago' : 'Waiting for a heartbeat');
+  const fcSign = vehicles.size && [...vehicles.values()].some(x => x.signedLink);
+  const rows = [
+    ['Connected via', _lastLinkSrc === 'usb' ? 'USB serial' : 'Wi-Fi UDP', ''],
+    ['Last heartbeat', _lastHbTime ? ((Date.now() - _lastHbTime) / 1000).toFixed(1) + ' s ago' : '—', up ? '' : 'bad'],
+    ['Messages / second', String(_rxRate), ''],
+    ['Aircraft seen', String(vehicles.size), ''],
+    ['Message signing', signingActive() ? (fcSign ? 'On · verified' : 'On in app only') : 'Off', signingActive() && fcSign ? 'good' : ''],
+  ];
+  const html = rows.map(([a, b, c]) => `<div class="row"><span class="lab"><b>${a}</b></span><b style="font-variant-numeric:tabular-nums;color:${c === 'good' ? '#3fb950' : c === 'bad' ? '#ff7b72' : '#e6edf3'}">${_esc(b)}</b></div>`).join('');
+  if ($id('cn-health').innerHTML !== html) $id('cn-health').innerHTML = html;
+}
+
+// Signing page extras (called from renderSigningStatus)
+function _renderSignPage() {
+  const on = signingActive();
+  const fcSign = vehicles.size && [...vehicles.values()].some(x => x.signedLink);
+  const col = on ? (fcSign ? '#3fb950' : '#f0a500') : '#8b949e';
+  $id('sg-lock').innerHTML = `<svg aria-hidden="true" width="44" height="44" viewBox="0 0 18 18"><rect x="3" y="8" width="12" height="8" rx="2" fill="${col}"/><path d="M6 8 V5.5 A3 3 0 0 1 12 ${on ? '5.5' : '4.5'} V${on ? 8 : 6}" stroke="${col}" stroke-width="2" fill="none"/></svg>`;
+  const h = $id('sg-head');
+  h.textContent = !on ? 'Off — this link is not signed' : fcSign ? 'On — this link is signed' : 'On in the app — aircraft not signing yet';
+  h.style.color = col;
+  _txt('sg-key', on ? signingFingerprint() : '—');
+}
+
+// Logs page
+var _logs = [];            // { t, text, sev, fc }
+var _logFilter = 'all';
+function _noteLog(text, sev) {
+  _logs.push({ t: new Date(), text: String(text), sev: sev == null ? 6 : sev, fc: /^\[(EMRG|ALRT|CRIT|ERR|WARN|NOTE|INFO|DBG|\d)\]/.test(text) });
+  if (_logs.length > 600) _logs.splice(0, _logs.length - 600);
+  if (_openPage === 'logs') { clearTimeout(_noteLog._t); _noteLog._t = setTimeout(renderLogs, 150); }
+}
+function renderLogs() {
+  const n = { all: _logs.length, fc: _logs.filter(l => l.fc).length, warn: _logs.filter(l => l.sev === 4).length, err: _logs.filter(l => l.sev <= 3).length };
+  const chip = (k, label) => `<button class="chip${_logFilter === k ? ' on' : ''}" onclick="_logFilter='${k}';renderLogs()">${label} · ${n[k]}</button>`;
+  $id('logs-chips').innerHTML = chip('all', 'All') + chip('fc', 'From aircraft') + chip('warn', 'Warnings') + chip('err', 'Errors') +
+    '<span style="flex:1"></span><span style="font-size:11px;color:#8b949e">Newest first</span>';
+  const f = { all: () => true, fc: l => l.fc, warn: l => l.sev === 4, err: l => l.sev <= 3 }[_logFilter];
+  const lvl = l => l.sev <= 3 ? ['err', 'ERROR'] : l.sev === 4 ? ['warn', 'WARNING'] : l.sev === 5 ? ['info', 'NOTICE'] : l.fc ? ['info', 'INFO'] : ['dbg', 'APP'];
+  const rows = _logs.filter(f).slice(-300).reverse().map(l => {
+    const [c, name] = lvl(l), tm = l.t.toTimeString().slice(0, 8);
+    return `<div class="lg ${c}"><span class="tm">${tm}</span><span class="dt"></span><span class="lv">${name}</span><span class="tx">${_esc(l.text)}</span></div>`;
+  });
+  $id('logs-list').innerHTML = rows.join('') || '<div class="note plain" style="padding:20px;text-align:center">No messages yet.</div>';
+}
+function clearLogs() { _logs.length = 0; logLines.length = 0; renderLogs(); }
+function copyLogs() {
+  const txt = _logs.map(l => l.t.toTimeString().slice(0, 8) + '  ' + l.text).join('\n');
+  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  showToast(ok ? 'Copied ' + _logs.length + ' messages' : 'Copy not available here');
+}
+
+// Settings page
+function _renderSettings() {
+  _txt('set-glide', glideRatio() + ' : 1');
+  _txt('set-vidhide', _prefs.vidHide + ' s');
+  $id('set-vibe').classList.toggle('on', !!_prefs.vibe);
+  $id('set-sound').classList.toggle('on', !!_prefs.sound);
+  _qbKey = ''; renderQuick();
+}
+function stepGlide(d) { setGlideRatio(Math.max(2, Math.min(40, glideRatio() + d))); _renderSettings(); }
+function stepVidHide(d) { _prefs.vidHide = Math.max(2, Math.min(30, _prefs.vidHide + d)); _savePrefs(); _renderSettings(); }
+function togglePref(k) { _prefs[k] = !_prefs[k]; _savePrefs(); _renderSettings(); }
+
+// ── FC mission list on the Mission page ──────────────────────────────────────
+const MAV_CMD_NAMES = { 16: 'WAYPOINT', 17: 'LOITER', 18: 'LOITER TURNS', 19: 'LOITER TIME', 20: 'RETURN TO LAUNCH',
+  21: 'LAND', 22: 'TAKEOFF', 31: 'LOITER TO ALT', 82: 'SPLINE WAYPOINT', 84: 'VTOL TAKEOFF', 85: 'VTOL LAND', 189: 'LANDING START' };
+function _renderFcMission() {
+  const el = $id('fcm-list');
+  if (!el) return;
+  const v = vehicles.get(activeSysId), wps = (v && v.missionItems) || [];
+  if (!wps.length) { el.innerHTML = '<div class="note plain">No mission on the aircraft yet (or not downloaded). Missions are made in Mission Planner / QGC; this app shows and saves them.</div>'; return; }
+  let prev = v.homeLat != null ? [v.homeLat, v.homeLon] : null;
+  const html = wps.map((w, i) => {
+    const d = prev ? haversineDist(prev[0], prev[1], w.lat, w.lon) : null; prev = [w.lat, w.lon];
+    const cur = w.seq === v.wpCur;
+    const [dv, du] = d != null ? _distTxt(d) : ['', ''];
+    return `<div class="fcm-row${cur ? ' cur' : ''}"><span class="fcm-n">${w.seq != null ? w.seq : i + 1}</span>` +
+      `<span class="fcm-t"><b>${MAV_CMD_NAMES[w.cmd] || (w.cmd ? 'CMD ' + w.cmd : 'WAYPOINT')}</b><small>${cur ? 'Current · ' : ''}${d != null ? dv + ' ' + du + (i ? ' from ' + (i) : ' from home') : ''}</small></span>` +
+      `<span class="fcm-a">${w.alt != null ? Math.round(w.alt) + ' m' : ''}</span></div>`;
+  }).join('');
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
+// ── Video: native card (bottom-right) and full-screen overlay ────────────────
+let _vidUiTimer = null, _vidMap = null, _vidPlane = null, _vidHome = null, _vidRoute = null, _vidRouteKey = '';
+window.onVideoMode = function (live, full, pip) {
+  const b = document.body, h = document.documentElement;
+  b.classList.toggle('video-live', !!live);
+  const isFull = !!(live && full && !pip);
+  b.classList.toggle('video-full', isFull);
+  h.classList.toggle('video-full', isFull);
+  if (isFull) { closeMenu(); closeModePicker(); toggleSheet(false); _vidEnsureMap(); _vidMapUpdate(); b.classList.remove('video-ui'); }
+  else { b.classList.remove('video-ui'); clearTimeout(_vidUiTimer); }
+  if (!isFull) setTimeout(() => { try { map.invalidateSize(); } catch {} }, 80);
+};
+function enterVideoFull() {
+  if (!document.body.classList.contains('video-live')) { showToast('No video — plug in a USB video receiver'); return; }
+  try { if (window.Android && Android.setVideoFull) Android.setVideoFull(true); } catch {}
+}
+function exitVideoFull() {
+  try { if (window.Android && Android.setVideoFull) Android.setVideoFull(false); } catch {}
+}
+function _vidUiArm() {
+  clearTimeout(_vidUiTimer);
+  _vidUiTimer = setTimeout(() => document.body.classList.remove('video-ui'), _prefs.vidHide * 1000);
+}
+function videoTap() {
+  const b = document.body;
+  if (b.classList.contains('video-ui')) { b.classList.remove('video-ui'); clearTimeout(_vidUiTimer); }
+  else { b.classList.add('video-ui'); _vidUiArm(); }
+}
+document.addEventListener('pointerdown', e => {
+  const b = document.body;
+  if (b.classList.contains('video-full') && b.classList.contains('video-ui') && e.target !== $id('vid-tap')) _vidUiArm();
+}, true);
+function _vidEnsureMap() {
+  if (_vidMap) { setTimeout(() => _vidMap.invalidateSize(), 60); return; }
+  _vidMap = L.map('vid-map', { center: [0, 0], zoom: 2, zoomControl: false, attributionControl: false, dragging: false,
+    touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false });
+  new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(_vidMap);
+  setTimeout(() => _vidMap.invalidateSize(), 60);
+}
+function _vidMapUpdate() {
+  if (!_vidMap) return;
+  const wps = (vehicles.get(activeSysId)?.missionItems) || [];
+  const key = activeSysId + ':' + wps.length;
+  if (key !== _vidRouteKey) {
+    _vidRouteKey = key;
+    if (_vidRoute) { _vidRoute.remove(); _vidRoute = null; }
+    if (wps.length) _vidRoute = L.polyline(wps.map(w => [w.lat, w.lon]), { color: '#58a6ff', weight: 2, dashArray: '5,4', interactive: false }).addTo(_vidMap);
+  }
+  if (tele.homeLat != null && tele.homeLat !== 0) {
+    if (!_vidHome) _vidHome = L.circleMarker([tele.homeLat, tele.homeLon], { radius: 4, color: '#0d1117', weight: 1.5, fillColor: '#3fb950', fillOpacity: 1, interactive: false }).addTo(_vidMap);
+    else _vidHome.setLatLng([tele.homeLat, tele.homeLon]);
+  }
+  if (tele.lat != null && (tele.lat !== 0 || tele.lon !== 0)) {
+    if (!_vidPlane) _vidPlane = L.marker([tele.lat, tele.lon], { icon: _pipPlaneIcon(tele.hdg || 0), interactive: false }).addTo(_vidMap);
+    else { _vidPlane.setLatLng([tele.lat, tele.lon]); _vidPlane.setIcon(_pipPlaneIcon(tele.hdg || 0)); }
+    _vidMap.setView([tele.lat, tele.lon], 15, { animate: false });
+  } else if (tele.homeLat != null && tele.homeLat !== 0) _vidMap.setView([tele.homeLat, tele.homeLon], 14, { animate: false });
+}
+
+// Zoom buttons sit next to the Follow button, top-right under the horizon
+try { map.zoomControl.setPosition('topright'); } catch {}
+_qbKey = ''; renderQuick(); updateShell();
+
 </script>
 <div id="comms-overlay">
   <div id="comms-title"></div>
@@ -5488,19 +6512,19 @@ function checkForUpdatesNow() {
 <div id="cal-pick-modal">
   <div id="cp-box">
     <div id="cp-head">
-      <span id="cp-title">Sensor Calibrations</span>
-      <button id="cp-close" onclick="closeCalibrationsPicker()">✕</button>
+      <button class="pg-back" onclick="closeCalibrationsPicker()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+      <span id="cp-title" class="pg-title">Calibrate</span><span class="pg-spacer"></span><span class="pg-status"></span>
     </div>
     <div id="cp-instr">Pick which sensor to calibrate. Aircraft must be disarmed.</div>
     <div class="cp-opt" onclick="pickCalibration('compass')">
-      <div class="cp-opt-icon">🧭</div>
+      <div class="cp-opt-icon"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 20 20"><path d="M10 2 A8 8 0 1 0 10.01 2 M10 6 L12.5 10 L10 14 L7.5 10 Z" stroke="#f0a500" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></div>
       <div class="cp-opt-body">
         <div class="cp-opt-name">Compass</div>
         <div class="cp-opt-desc">Rotate aircraft slowly in all directions until every axis is covered.</div>
       </div>
     </div>
     <div class="cp-opt" onclick="pickCalibration('accel')">
-      <div class="cp-opt-icon">📐</div>
+      <div class="cp-opt-icon"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 20 20"><path d="M3 16 H17 M3 16 L10 4 L17 16 M6.5 10 H13.5" stroke="#58a6ff" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></div>
       <div class="cp-opt-body">
         <div class="cp-opt-name">Accelerometer</div>
         <div class="cp-opt-desc">Full 6-position cal, level (trim), or simple one-position cal.</div>
@@ -5615,7 +6639,9 @@ function checkForUpdatesNow() {
 <div id="params-drawer">
   <div id="params-header">
     <div id="params-title-row">
-      <span id="params-title">Setup</span>
+      <button class="pg-back" onclick="closeParams()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+      <span id="params-title">Parameters</span>
+      <span class="pg-status"></span>
       <button id="params-reboot-btn" class="params-icon-btn" onclick="rebootFromSetup()" title="Reboot flight controller">⏻ Reboot FC</button>
       <button id="params-refresh-btn" class="params-icon-btn" onclick="refreshParams()" title="Re-download all">⟳</button>
       <button id="params-close-btn" onclick="closeParams()">✕</button>
@@ -5641,9 +6667,13 @@ function checkForUpdatesNow() {
 <div id="missions-drawer">
   <div id="missions-header">
     <div id="missions-title-row">
-      <span id="missions-title">Mission Log</span>
+      <button class="pg-back" onclick="closeMissions()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+      <span id="missions-title">Mission</span>
       <button id="missions-close-btn" onclick="closeMissions()">✕</button>
     </div>
+    <div class="card-t" style="margin-top:4px">ON THE AIRCRAFT</div>
+    <div id="fcm-list"></div>
+    <div class="card-t">SAVED MISSIONS</div>
     <div id="mission-log-current">—</div>
     <div id="missions-save-row">
       <input id="mission-log-name" type="text" placeholder="Name this mission…"

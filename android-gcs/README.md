@@ -29,6 +29,28 @@ Library versions: AppCompat 1.6.1 and Core 1.13.1 come from the APK's metadata. 
 
 The in-app updater reads releases from `github.com/Rwith/AeroNav`.
 
+## New look (2026-12-07, v2026.12.7)
+
+Map-first layout for phone and tablet. All flight logic is unchanged; only the screen around it.
+
+- **Flying screen:** slim top bar (mode, armed state, battery, GPS, flight time, signing lock, Menu).
+  Small floating cards for altitude, airspeed and distance home (with the glide check), wind and
+  waypoint chips, an artificial horizon with heading, and Follow / zoom buttons.
+- **Quick mode buttons** bottom-left: RTL is fixed; tap a button to switch mode, hold it to put a
+  different mode on it (saved per vehicle type). Settings → Add for up to 3 more.
+- **Mode picker:** tap the mode in the top bar for every mode, with QuadPlane VTOL modes in their own group.
+- **Arm / disarm** only appears on the ground (disarmed, or armed and stopped for 2 s). The telemetry
+  sheet still has the full arm button and safety override.
+- **Pre-arm failures** float over the map as shadowed text with a hint; tap goes to Calibrate or Logs.
+- **Telemetry sheet:** the old right-hand panel (all tiles, battery, all modes, arm) slides up from the handle.
+- **Menu:** Mission, Tuning, Parameters, Calibrate, Video, Signing, Connection, Logs, Settings, Reboot FC.
+  Each opens a full page with a back-to-map button and a live status pill.
+- **Video:** the video window is now bottom-right. Full-screen video shows only RTL and a small round
+  map; tap for the other controls (they hide again after 5 s, adjustable). Tap the round map for the map.
+  Native change: `applyVideoLayout()` keeps the transparent page above the video in full screen and
+  calls `window.onVideoMode(live, full, pip)`; new bridge method `Android.setVideoFull(boolean)`.
+- Tests: `tools/caltest/run.js` (100 checks) and `tools/caltest/ui_redesign.js` (32 checks).
+
 ## Calibration fixes (2026-12-06)
 
 Changes to `gcs.html`, checked against ArduPilot's MAVLink calibration protocol and source code.

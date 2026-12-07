@@ -311,14 +311,29 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Lays out video/map, then keeps the mini-map hidden if it was swiped away in fullscreen. */
+    /**
+     * Lays out the video, then: in full-screen video the (transparent) page stays on top of
+     * the picture so it can show RTL, the round mini-map and tap-to-show controls; the old
+     * native mini-map is no longer used. Always tells the page the current video state.
+     */
     void applyVideoLayout() {
         applyVideoLayoutBase();
-        if (this.videoFull && this.miniMapHidden) {
+        WebView wv = this.webView;
+        if (wv == null) {
+            return;
+        }
+        wv.setBackgroundColor(0);
+        float d = getResources().getDisplayMetrics().density;
+        if (this.videoLive && this.videoFull && !this.inPip) {
+            wv.setVisibility(View.VISIBLE);
+            wv.setTranslationZ(40.0f * d);
             this.miniMap.setVisibility(View.GONE);
             this.cornerFrame.setVisibility(View.GONE);
             stopMiniMapFollow();
+        } else {
+            wv.setTranslationZ(0.0f);
         }
+        jsCall("window.onVideoMode&&window.onVideoMode(" + this.videoLive + "," + this.videoFull + "," + this.inPip + ")");
     }
 
     void applyVideoLayoutBase() {
@@ -355,8 +370,9 @@ public class MainActivity extends Activity {
         int margin = (int) (d * 16.0f);
         int boxW = Math.max((int) (180.0f * d), Math.min((int) (W * 0.28f), (int) (340.0f * d)));
         int boxH = Math.round((boxW * 9.0f) / 16.0f);
-        FrameLayout.LayoutParams card = new FrameLayout.LayoutParams(boxW, boxH, 8388691);
-        card.setMargins(margin, 0, 0, margin);
+        // Bottom-right: the bottom-left corner now holds the RTL / quick-mode buttons
+        FrameLayout.LayoutParams card = new FrameLayout.LayoutParams(boxW, boxH, 8388693);
+        card.setMargins(0, 0, margin, margin);
         if (this.videoFull) {
             this.webView.setVisibility(4);
             vv.setLayoutParams(fitVideo(W, H));
@@ -371,8 +387,8 @@ public class MainActivity extends Activity {
             setCard(vv, true);
             vv.setVisibility(0);
         }
-        FrameLayout.LayoutParams edge = new FrameLayout.LayoutParams(boxW, boxH, 8388691);
-        edge.setMargins(margin, 0, 0, margin);
+        FrameLayout.LayoutParams edge = new FrameLayout.LayoutParams(boxW, boxH, 8388693);
+        edge.setMargins(0, 0, margin, margin);
         GradientDrawable border = new GradientDrawable();
         border.setCornerRadius(14.0f * d);
         border.setStroke(Math.max(1, (int) d), Color.argb(90, 255, 255, 255));
@@ -785,6 +801,15 @@ public class MainActivity extends Activity {
                 } else {
                     MainActivity.this.usbLink.send(data);
                 }
+            });
+        }
+
+        /** Page asks to enter (true) or leave (false) full-screen video. Ignored if no video is live. */
+        @JavascriptInterface
+        public void setVideoFull(final boolean full) {
+            runOnUiThread(() -> {
+                MainActivity.this.videoFull = full && MainActivity.this.videoLive;
+                applyVideoLayout();
             });
         }
 
