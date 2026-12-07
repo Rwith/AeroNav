@@ -456,19 +456,6 @@ body{display:flex;flex-direction:column}
   background:#58a6ff;color:#000;font-weight:700;font-size:clamp(11px,3.3vw,14px);cursor:pointer}
 #ac-reboot:active,#cc-reboot:active{opacity:.8}
 #cc-comps{font-size:clamp(9.5px,2.8vw,11.5px);color:#8b949e;margin:-4px 0 8px;min-height:1em}
-/* Phones in landscape (this app is landscape-only): put the visual beside the
-   controls so the buttons stay on screen while the aircraft is being handled. */
-@media (max-height:520px) and (min-width:560px){
-  #cc-box,#ac-box{width:min(700px,94vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
-    column-gap:14px;align-content:start}
-  #cc-box>*,#ac-box>*{grid-column:2}
-  #cc-svg{grid-column:1;grid-row:1 / span 8;height:auto;min-height:0;margin:0;align-self:stretch}
-  #ac-pos-card{grid-column:1;grid-row:1 / span 8;margin:0;display:flex;flex-direction:column;
-    justify-content:center;padding:10px}
-  #cc-instr,#ac-instr{margin-bottom:6px}
-  #cc-strict{margin-bottom:6px}
-}
-
 #params-drawer{position:fixed;top:0;right:0;bottom:0;
   width:min(420px,92vw);background:#0d1117;border-left:1px solid #30363d;
   z-index:9500;transform:translateX(105%);transition:transform .25s ease-out;
@@ -1093,6 +1080,87 @@ body.video-full #main{position:absolute;inset:0;top:0}
 #cp-head,#params-title-row{padding-right:var(--edge) !important}
 
 #params-close-btn,#missions-close-btn{display:none !important}
+
+/* ── Compass + accel calibration: full-screen pages (redesign) ── */
+.calpage{position:fixed !important;inset:0 !important;z-index:9000 !important;background:var(--c-bar) !important;
+  padding:0 !important;align-items:stretch !important;justify-content:stretch !important}
+#cc-box,#ac-box{width:100% !important;max-width:none !important;height:100%;max-height:none !important;border:none !important;
+  border-radius:0 !important;background:var(--c-bar) !important;padding:0 !important;overflow:hidden !important;
+  display:grid !important;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-rows:52px minmax(0,1fr);
+  gap:8px;padding-bottom:10px !important}
+#cc-head,#ac-head{grid-column:1 / -1;margin:0 !important;padding:0 var(--edge) 0 6px !important}
+#cc-head .pg-title,#ac-head .pg-title{font-size:17px !important;color:var(--c-text) !important;flex:0 0 auto !important}
+.cal-tabs{margin-left:6px}
+.cal-tabs button{min-width:74px}
+#cc-box>.cal-left,#ac-box>.cal-left{grid-column:1;grid-row:2;min-width:0;min-height:0;padding-left:10px;display:flex;gap:8px;overflow:hidden}
+#cc-box>.cal-side,#ac-box>.cal-side{grid-column:2;grid-row:2;margin-right:10px;min-height:0;display:flex;flex-direction:column;padding:12px 12px 10px !important;gap:8px}
+.cal-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.cal-h{display:block;font-size:16px;font-weight:800;color:var(--c-text) !important;flex:0 0 auto !important}
+.cal-h.good{color:var(--c-green) !important}.cal-h.bad{color:var(--c-red2) !important}
+#cc-instr,#ac-instr{font-size:12.5px !important;line-height:1.45 !important;color:#c9d1d9 !important;margin:0 !important}
+.cal-btns{display:flex;gap:8px;flex:none}
+.cal-btns button{flex:1;height:46px;padding:0 6px !important;border-radius:12px !important;font-size:14px !important;font-weight:800 !important}
+#cc-cancel,#ac-cancel{background:var(--c-bg) !important;border:1px solid var(--c-line) !important;color:var(--c-red2) !important}
+#cc-accept{background:#1f6feb !important;color:#fff !important}
+#cc-restart,#ac-restart{background:var(--c-panel) !important;border:1px solid var(--c-line) !important;color:var(--c-text) !important}
+#cc-reboot,#ac-reboot{background:rgba(240,165,0,.1) !important;border:1px solid var(--c-amber) !important;color:var(--c-amber) !important}
+#ac-next{background:#1f6feb !important;color:#fff !important}
+#ac-next:disabled{background:#30363d !important;color:#8b949e !important}
+#cc-status,#ac-status{font-size:12.5px !important;line-height:1.45;margin:0 !important;color:#c9d1d9}
+#cc-status.good,#ac-status.good{color:var(--c-green) !important}
+#cc-status.bad,#ac-status.bad{color:var(--c-red2) !important}
+#cc-progress-wrap,#ac-progress-wrap{margin:0 !important}
+#cc-comps{display:none}
+/* Compass: coverage sphere + one ring per compass */
+.cal-viz{flex:0 0 auto;width:min(200px,40%);display:flex;flex-direction:column;align-items:center;padding:8px 8px 8px !important}
+.cal-viz .card-t{align-self:stretch}
+#cc-svg{width:100% !important;height:auto !important;max-height:calc(100% - 44px);aspect-ratio:1;margin:0 !important;background:none !important;border:none !important}
+.cal-legend{font-size:10.5px;color:var(--c-muted);display:flex;align-items:center;gap:6px;margin-top:2px}
+.cal-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cal-rings{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;align-content:stretch}
+.cal-ring{background:var(--c-panel);border:1px solid var(--c-line2);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.cal-ring .t{align-self:stretch;font-size:11px;font-weight:800;letter-spacing:.8px;color:#c9d1d9;display:flex;justify-content:space-between}
+.cal-ring svg{width:100%;max-width:150px;height:auto;flex:1 1 auto;min-height:0;max-height:100%}
+.cal-ring .d{font-size:11.5px;color:var(--c-muted);text-align:center}
+.cal-faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cal-face{height:30px;border-radius:8px;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-muted);
+  font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden}
+.cal-face.done{border-color:#2f5f3a;background:rgba(63,185,80,.1);color:var(--c-green)}
+.cal-face.cur{border-color:var(--c-blue);background:#13233a;color:var(--c-text)}
+#cc-strict{display:flex !important;align-items:center;gap:8px;margin:0 !important;padding:0 !important;border:none !important;background:none !important}
+#cc-strict-lbl{font-size:11px !important;color:var(--c-muted) !important;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+#cc-strict-row,#ac-mode-row{display:flex !important;margin:0 !important;gap:0 !important}
+#cc-strict-row{flex:1}
+#ac-mode-row{flex:none}
+.seg .cc-strict-pill{flex:1;height:32px;padding:0 6px !important;border:none !important;border-left:1px solid var(--c-line) !important;border-radius:0 !important;
+  background:var(--c-panel) !important;color:#c9d1d9 !important;font-size:12px !important;font-weight:700 !important;letter-spacing:0 !important}
+.seg .cc-strict-pill:first-child{border-left:none !important}
+.seg .cc-strict-pill.on{background:#1f6feb !important;color:#fff !important}
+.ac-mode-pill[data-mode="level"]{display:none !important}
+/* Accel: big pose card + position checklist */
+#ac-box .cal-left{flex-direction:column}
+#ac-pos-card{flex:1;min-height:0;margin:0 !important;display:flex;align-items:center;gap:16px;padding:14px 18px !important;
+  background:radial-gradient(circle at 30% 50%,#0d1117 20%,#161b22 80%) !important;border:1px solid var(--c-line2) !important;border-radius:14px !important}
+#ac-pos-icon{flex:0 0 auto;margin:0 !important}
+#ac-pos-icon svg{width:min(150px,28vh) !important;height:min(150px,28vh) !important}
+.ac-pos-txt{flex:1;min-width:0;text-align:left}
+#ac-pos-num{font-size:11px !important;letter-spacing:1px;color:var(--c-muted) !important;font-weight:800 !important;margin:0 0 2px !important}
+#ac-pos-name{font-size:24px !important;font-weight:900 !important;color:var(--c-text) !important;margin:0 0 6px !important;line-height:1.1}
+#ac-pos-hint{font-size:13px !important;color:#c9d1d9 !important;line-height:1.45}
+.cal-faces.six{grid-template-columns:repeat(6,minmax(0,1fr));flex:none}
+@media (min-width:900px) and (min-height:560px){
+  #cc-box,#ac-box{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:60px minmax(0,1fr)}
+  .cal-viz{width:min(340px,48%)}
+  .cal-face{height:36px;font-size:12.5px}
+  #ac-pos-name{font-size:32px !important}
+  .cal-btns button{height:52px}
+}
+@media (max-width:700px){
+  .cal-tabs button{min-width:0;padding:0 8px}
+  #cc-box,#ac-box{grid-template-columns:minmax(0,1fr) minmax(260px,300px)}
+}
+
+#ac-mode-row.hide{display:none !important}
 </style>
 </head>
 <body>
@@ -4003,7 +4071,8 @@ function closeCalibrationsPicker() {
 function pickCalibration(which) {
   closeCalibrationsPicker();
   if (which === 'compass') setTimeout(openCompassCal, 120);
-  else if (which === 'accel') setTimeout(openAccelCal, 120);
+  else if (which === 'accel') { if (_accelCal.mode === 'level') _accelCal.mode = 'full'; setTimeout(openAccelCal, 120); }
+  else if (which === 'level') { _accelCal.mode = 'level'; setTimeout(openAccelCal, 120); }
 }
 
 // ── Accelerometer calibration ───────────────────────────────────────────────
@@ -6565,6 +6634,137 @@ window.notifAction = function (a) {
   if (a === 'rtl' && tele.mavType >= 0) { addLog('RTL from the notification', 4); sendMode(RTL_MODE[_kind()]); }
 };
 
+
+// ── Calibration pages (redesign): header tabs, per-compass rings, orientation
+// checklist, accel position checklist. Wraps the existing cal functions; the
+// MAVLink flow inside them is unchanged.
+function calTab(which) {
+  if (which === 'compass') {
+    if (_compassCal.open) return;
+    if (_accelCal.open) {
+      if (_accelCal.running) { showToast('Finish or cancel the accelerometer cal first'); return; }
+      closeAccelCal();
+    }
+    setTimeout(openCompassCal, 60);
+    return;
+  }
+  const mode = which === 'level' ? 'level' : (_accelCal.mode === 'simple' ? 'simple' : 'full');
+  if (_compassCal.open) {
+    if (_compassCal.started && !_compassCal.finished) { fcSend(cmdLong(42426, 0)); closeCompassCal('cancelled'); }
+    else closeCompassCal();
+  }
+  if (_accelCal.open && _accelCal.running) { showToast('Finish or cancel the current cal first'); return; }
+  _accelCal.mode = mode;
+  if (!_accelCal.open) setTimeout(openAccelCal, 60); else setAccelMode(mode);
+}
+function _calTabs() {
+  const cur = _compassCal.open ? 'compass' : _accelCal.mode === 'level' ? 'level' : 'accel';
+  document.querySelectorAll('.cal-tabs button').forEach(b => b.classList.toggle('on', b.dataset.cal === cur));
+  const row = $id('ac-mode-row');
+  if (row) row.classList.toggle('hide', _accelCal.mode === 'level');
+}
+
+// Compass rings — one per compass the FC reports (placeholder before the first progress)
+function _ccRing(pct, color, label) {
+  const C = 2 * Math.PI * 50, dash = (C * Math.max(0, Math.min(100, pct)) / 100).toFixed(1);
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${pct} percent"><circle cx="60" cy="60" r="50" fill="none" stroke="#21262d" stroke-width="10"/>` +
+    `<circle cx="60" cy="60" r="50" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${dash} 400" transform="rotate(-90 60 60)"/>` +
+    `<text x="60" y="64" font-size="26" font-weight="800" fill="#e6edf3" text-anchor="middle" font-family="system-ui,sans-serif">${pct}%</text>` +
+    `<text x="60" y="82" font-size="10" fill="#8b949e" text-anchor="middle" font-family="system-ui,sans-serif">${label}</text></svg>`;
+}
+function _ccRings() {
+  const el = $id('cc-rings'); if (!el) return;
+  const ids = Object.keys(_compassCal.comps).map(Number).sort();
+  const card = (title, pct, color, label, detail) =>
+    `<div class="cal-ring"><div class="t"><span>${title}</span></div>${_ccRing(pct, color, label)}<div class="d">${detail}</div></div>`;
+  if (!ids.length) {
+    el.innerHTML = card('COMPASS', 0, '#58a6ff', _compassCal.started ? 'waiting' : 'starting', 'Start turning the aircraft');
+  } else {
+    el.innerHTML = ids.map(id => {
+      const c = _compassCal.comps[id];
+      if (c.done && c.status === 4) return card('COMPASS ' + (id + 1), 100, '#3fb950', 'done ✓', 'Fit ' + (c.fitness || 0).toFixed(1) + (c.autosaved ? ' · saved' : ' · not saved'));
+      if (c.done) return card('COMPASS ' + (id + 1), c.pct, '#f85149', 'failed', (MAG_CAL_STATUS[c.status] || 'Failed').replace(/^Failed — /, ''));
+      return card('COMPASS ' + (id + 1), c.pct, '#58a6ff', 'collecting', c.status === 3 ? 'Step 2 — keep turning' : 'Step 1 — keep turning');
+    }).join('');
+  }
+  // Side-card heading follows the outcome
+  const h = $id('cc-head-text'), st = $id('cc-status');
+  const bad = st && st.classList.contains('bad'), good = st && st.classList.contains('good');
+  h.className = 'cal-h' + (good ? ' good' : bad ? ' bad' : '');
+  h.textContent = _compassCal.finished ? (bad ? (tele.armed && !_compassCal.started ? 'Disarm first' : 'Calibration failed') : good ? 'Compass calibrated' : 'Almost done')
+    : _compassCal.started ? 'Keep turning the plane' : 'Get ready';
+  const ins = $id('cc-instr'); if (ins) ins.style.display = _compassCal.finished ? 'none' : '';
+  _ccFacesRender();
+}
+
+// Orientation checklist from live attitude while the compass cal runs
+const CC_FACES = [
+  ['nosedown', 'Nose down', (r, p) => p < -55],
+  ['noseup', 'Nose up', (r, p) => p > 55],
+  ['left', 'Left side', (r, p) => r < -60 && r > -120 && Math.abs(p) < 45],
+  ['right', 'Right side', (r, p) => r > 60 && r < 120 && Math.abs(p) < 45],
+  ['upside', 'Upside down', (r, p) => Math.abs(r) > 140 && Math.abs(p) < 45],
+  ['level', 'Level', (r, p) => Math.abs(r) < 25 && Math.abs(p) < 25],
+];
+function _ccFaceNow() {
+  if (tele.roll == null || tele.pitch == null) return null;
+  const f = CC_FACES.find(x => x[2](tele.roll, tele.pitch));
+  return f ? f[0] : null;
+}
+function _ccFacesRender() {
+  const el = $id('cc-faces'); if (!el) return;
+  const seen = _compassCal.faces || new Set(), now = _compassCal.open && !_compassCal.finished ? _ccFaceNow() : null;
+  el.innerHTML = CC_FACES.map(([k, name]) => {
+    const done = seen.has(k);
+    return `<span class="cal-face${done ? ' done' : ''}${now === k && !done ? ' cur' : ''}">${done ? '✓ ' : ''}${name}</span>`;
+  }).join('');
+}
+setInterval(() => {
+  if (!_compassCal.open) return;
+  if (_compassCal.started && !_compassCal.finished) {
+    const f = _ccFaceNow();
+    if (!_compassCal.faces) _compassCal.faces = new Set();
+    if (f && !_compassCal.faces.has(f)) { _compassCal.faces.add(f); vibe([15]); }
+  }
+  _ccFacesRender();
+}, 250);
+
+// Accel: six-position checklist
+const AC_SHORT = { 1: 'Level', 2: 'Left side', 3: 'Right side', 4: 'Nose down', 5: 'Nose up', 6: 'On its back' };
+function _acChecklist() {
+  const el = $id('ac-checklist'); if (!el) return;
+  if (_accelCal.mode !== 'full') { el.style.display = 'none'; _calTabs(); return; }
+  el.style.display = '';
+  const cur = _accelCal.pos || 0, ok = _accelCal.done && $id('ac-status').classList.contains('good');
+  el.innerHTML = [1, 2, 3, 4, 5, 6].map(i => {
+    const done = ok || (cur && i < cur), now = !ok && i === cur;
+    return `<span class="cal-face${done ? ' done' : ''}${now ? ' cur' : ''}">${done ? '✓ ' : ''}${AC_SHORT[i]}</span>`;
+  }).join('');
+  _calTabs();
+}
+
+// Wrap the existing cal functions so the new pieces stay in step
+(function () {
+  const wrap = (name, after) => {
+    const orig = window[name];
+    if (typeof orig !== 'function') { console.warn('cal wrap: missing', name); return; }
+    window[name] = function () { const r = orig.apply(this, arguments); after.apply(this, arguments); return r; };
+  };
+  wrap('_ccResetUi', () => { _compassCal.faces = new Set(); _ccRings(); });
+  wrap('onMagCalProgress', _ccRings);
+  wrap('onMagCalReport', _ccRings);
+  wrap('_ccFinish', _ccRings);
+  wrap('onMagCalAcceptAck', _ccRings);
+  wrap('openCompassCal', () => { _calTabs(); _ccRings(); });
+  wrap('restartCompassCal', _ccRings);
+  wrap('setAccelMode', _acChecklist);
+  wrap('_renderAccelIdle', _acChecklist);
+  wrap('openAccelCal', _acChecklist);
+  wrap('onAccelCalPosRequest', _acChecklist);
+  wrap('_acFinish', _acChecklist);
+  wrap('restartAccelCal', _acChecklist);
+})();
+
 </script>
 <div id="comms-overlay">
   <div id="comms-title"></div>
@@ -6611,6 +6811,13 @@ window.notifAction = function (a) {
         <div class="cp-opt-desc">Rotate aircraft slowly in all directions until every axis is covered.</div>
       </div>
     </div>
+    <div class="cp-opt" onclick="pickCalibration('level')">
+      <div class="cp-opt-icon"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 20 20"><path d="M2 12 H18 M5 12 V9 H15 V12 M10 9 V6" stroke="#3fb950" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></div>
+      <div class="cp-opt-body">
+        <div class="cp-opt-name">Level (trim)</div>
+        <div class="cp-opt-desc">Set the aircraft flat and tap Start — trims out a small lean after the accelerometer cal.</div>
+      </div>
+    </div>
     <div class="cp-opt" onclick="pickCalibration('accel')">
       <div class="cp-opt-icon"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 20 20"><path d="M3 16 H17 M3 16 L10 4 L17 16 M6.5 10 H13.5" stroke="#58a6ff" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></div>
       <div class="cp-opt-body">
@@ -6621,91 +6828,107 @@ window.notifAction = function (a) {
   </div>
 </div>
 
-<!-- Accelerometer calibration modal -->
-<div id="accel-cal-modal">
+<!-- Accelerometer calibration page -->
+<div id="accel-cal-modal" class="calpage">
   <div id="ac-box">
-    <div id="ac-head">
-      <span id="ac-title">Accelerometer Calibration</span>
-      <button id="ac-close" onclick="cancelAccelCal()">✕</button>
+    <div id="ac-head" class="pg-head">
+      <button class="pg-back" onclick="cancelAccelCal()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+      <span class="pg-title">Calibrate</span>
+      <div class="seg cal-tabs" role="tablist"><button data-cal="compass" onclick="calTab('compass')">Compass</button><button data-cal="accel" onclick="calTab('accel')">Accel</button><button data-cal="level" onclick="calTab('level')">Level</button></div>
+      <span class="pg-spacer"></span><span class="pg-status"></span>
+      <button id="ac-close" style="display:none" onclick="cancelAccelCal()">✕</button>
     </div>
-    <div id="ac-mode-row">
-      <button class="cc-strict-pill ac-mode-pill on" data-mode="full"   onclick="setAccelMode('full')">6-POSITION</button>
-      <button class="cc-strict-pill ac-mode-pill"    data-mode="level"  onclick="setAccelMode('level')">LEVEL</button>
-      <button class="cc-strict-pill ac-mode-pill"    data-mode="simple" onclick="setAccelMode('simple')">SIMPLE</button>
+    <div class="cal-left">
+      <section class="card" id="ac-pos-card">
+        <div id="ac-pos-icon"></div>
+        <div class="ac-pos-txt">
+          <div id="ac-pos-num">GET READY</div>
+          <div id="ac-pos-name">PLACE LEVEL</div>
+          <div id="ac-pos-hint"></div>
+        </div>
+      </section>
+      <div id="ac-checklist" class="cal-faces six"></div>
     </div>
-    <div id="ac-instr"></div>
-    <div id="ac-pos-card">
-      <div id="ac-pos-icon"></div>
-      <div id="ac-pos-num">GET READY</div>
-      <div id="ac-pos-name">PLACE LEVEL</div>
-      <div id="ac-pos-hint"></div>
-    </div>
-    <div id="ac-progress-wrap">
-      <div id="ac-progress-track"><div id="ac-progress-fill"></div></div>
-      <div id="ac-progress-text">—</div>
-    </div>
-    <div id="ac-status">Waiting for FC…</div>
-    <div id="ac-row">
-      <button id="ac-cancel" onclick="cancelAccelCal()">Cancel</button>
-      <button id="ac-next" onclick="accelCalStart()">Start Cal</button>
-      <button id="ac-restart" onclick="restartAccelCal()" style="display:none">Retry</button>
-      <button id="ac-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
-    </div>
+    <section class="card cal-side">
+      <div class="cal-scroll">
+        <b class="cal-h" id="ac-title">Accelerometer</b>
+        <div id="ac-instr"></div>
+        <div id="ac-mode-row" class="seg"><button class="cc-strict-pill ac-mode-pill on" data-mode="full" onclick="setAccelMode('full')">6 positions</button><button class="cc-strict-pill ac-mode-pill" data-mode="level" onclick="setAccelMode('level')">Level</button><button class="cc-strict-pill ac-mode-pill" data-mode="simple" onclick="setAccelMode('simple')">Simple (1 position)</button></div>
+        <div id="ac-progress-wrap"><div id="ac-progress-track"><div id="ac-progress-fill"></div></div><div id="ac-progress-text">—</div></div>
+        <div id="ac-status">Waiting for FC…</div>
+      </div>
+      <div id="ac-row" class="cal-btns">
+        <button id="ac-cancel" onclick="cancelAccelCal()">Cancel</button>
+        <button id="ac-next" onclick="accelCalStart()">Start Cal</button>
+        <button id="ac-restart" onclick="restartAccelCal()" style="display:none">Retry</button>
+        <button id="ac-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
+      </div>
+    </section>
   </div>
 </div>
 
-<!-- Compass calibration modal -->
-<div id="compass-cal-modal">
+<!-- Compass calibration page -->
+<div id="compass-cal-modal" class="calpage">
   <div id="cc-box">
-    <div id="cc-head">
-      <span id="cc-title">Compass Calibration</span>
-      <button id="cc-close" onclick="cancelCompassCal()">✕</button>
+    <div id="cc-head" class="pg-head">
+      <button class="pg-back" onclick="cancelCompassCal()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+      <span class="pg-title" id="cc-title">Calibrate</span>
+      <div class="seg cal-tabs" role="tablist"><button data-cal="compass" class="on" onclick="calTab('compass')">Compass</button><button data-cal="accel" onclick="calTab('accel')">Accel</button><button data-cal="level" onclick="calTab('level')">Level</button></div>
+      <span class="pg-spacer"></span><span class="pg-status"></span>
+      <button id="cc-close" style="display:none" onclick="cancelCompassCal()">✕</button>
     </div>
-    <div id="cc-instr">Rotate the aircraft slowly in all directions until each axis is covered.</div>
-    <div id="cc-strict">
-      <span id="cc-strict-lbl">Strictness</span>
-      <div id="cc-strict-row">
-        <button class="cc-strict-pill"    data-level="strict"  onclick="setCompassStrictness('strict')">STRICT</button>
-        <button class="cc-strict-pill on" data-level="normal"  onclick="setCompassStrictness('normal')">NORMAL</button>
-        <button class="cc-strict-pill"    data-level="relaxed" onclick="setCompassStrictness('relaxed')">RELAXED</button>
+    <div class="cal-left">
+      <section class="card cal-viz">
+        <div class="card-t">COVERAGE</div>
+        <svg id="cc-svg" viewBox="-100 -100 200 200">
+          <!-- 80 sector dots (rendered first → behind cube/axes). Fibonacci-sphere
+               layout reprojected each frame so dots rotate with the aircraft. -->
+          <g id="cc-sectors"></g>
+          <!-- Dotted trail of where the nose has pointed during cal -->
+          <polyline id="cc-trail" fill="none" stroke="#f0a500" stroke-width="2.5"
+                    stroke-linecap="round" stroke-dasharray="0 5.5" opacity="0.85"/>
+          <!-- 12 cube edges; coords are updated live -->
+          <g id="cc-cube" stroke="#58a6ff" stroke-width="1.5" fill="none" opacity="0.55">
+            <line id="cc-edge-0"/><line id="cc-edge-1"/><line id="cc-edge-2"/><line id="cc-edge-3"/>
+            <line id="cc-edge-4"/><line id="cc-edge-5"/><line id="cc-edge-6"/><line id="cc-edge-7"/>
+            <line id="cc-edge-8"/><line id="cc-edge-9"/><line id="cc-edge-10"/><line id="cc-edge-11"/>
+          </g>
+          <line id="cc-axis-x" stroke="#f85149" stroke-width="3" stroke-linecap="round"/>
+          <line id="cc-axis-y" stroke="#3fb950" stroke-width="3" stroke-linecap="round"/>
+          <line id="cc-axis-z" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
+          <circle id="cc-nose-dot" r="3.5" fill="#f0a500" stroke="#fff" stroke-width="1"/>
+          <text id="cc-label-x" fill="#f85149" font-size="11" font-weight="800">X</text>
+          <text id="cc-label-y" fill="#3fb950" font-size="11" font-weight="800">Y</text>
+          <text id="cc-label-z" fill="#58a6ff" font-size="11" font-weight="800">Z</text>
+        </svg>
+        <div class="cal-legend"><i style="background:#3fb950"></i>covered <i style="background:#5a1a1a"></i>still to do</div>
+      </section>
+      <div id="cc-rings" class="cal-rings"></div>
+    </div>
+    <section class="card cal-side">
+      <div class="cal-scroll">
+        <b class="cal-h" id="cc-head-text">Keep turning the plane</b>
+        <div id="cc-instr">Point the nose down, up and to each side, then roll it upside down. Slow, full turns work best. Stay away from cars and metal.</div>
+        <div id="cc-faces" class="cal-faces"></div>
+        <div id="cc-strict">
+          <span id="cc-strict-lbl">Fit</span>
+          <div id="cc-strict-row" class="seg">
+            <button class="cc-strict-pill"    data-level="strict"  onclick="setCompassStrictness('strict')">Strict</button>
+            <button class="cc-strict-pill on" data-level="normal"  onclick="setCompassStrictness('normal')">Normal</button>
+            <button class="cc-strict-pill"    data-level="relaxed" onclick="setCompassStrictness('relaxed')">Relaxed</button>
+          </div>
+        </div>
+        <div id="cc-progress-wrap"><div id="cc-progress-track"><div id="cc-progress-fill"></div></div><div id="cc-progress-text">0%</div></div>
+        <div id="cc-status">Waiting for FC…</div>
+        <div id="cc-comps"></div>
       </div>
-    </div>
-    <svg id="cc-svg" viewBox="-100 -100 200 200">
-      <!-- 80 sector dots (rendered first → behind cube/axes). Fibonacci-sphere
-           layout reprojected each frame so dots rotate with the aircraft. -->
-      <g id="cc-sectors"></g>
-      <!-- Dotted trail of where the nose has pointed during cal -->
-      <polyline id="cc-trail" fill="none" stroke="#f0a500" stroke-width="2.5"
-                stroke-linecap="round" stroke-dasharray="0 5.5" opacity="0.85"/>
-      <!-- 12 cube edges; coords are updated live -->
-      <g id="cc-cube" stroke="#58a6ff" stroke-width="1.5" fill="none" opacity="0.55">
-        <line id="cc-edge-0"/><line id="cc-edge-1"/><line id="cc-edge-2"/><line id="cc-edge-3"/>
-        <line id="cc-edge-4"/><line id="cc-edge-5"/><line id="cc-edge-6"/><line id="cc-edge-7"/>
-        <line id="cc-edge-8"/><line id="cc-edge-9"/><line id="cc-edge-10"/><line id="cc-edge-11"/>
-      </g>
-      <!-- Body axes -->
-      <line id="cc-axis-x" stroke="#f85149" stroke-width="3" stroke-linecap="round"/>
-      <line id="cc-axis-y" stroke="#3fb950" stroke-width="3" stroke-linecap="round"/>
-      <line id="cc-axis-z" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
-      <!-- Bright dot at the nose tip so it's obvious where you are now -->
-      <circle id="cc-nose-dot" r="3.5" fill="#f0a500" stroke="#fff" stroke-width="1"/>
-      <!-- Axis labels -->
-      <text id="cc-label-x" fill="#f85149" font-size="11" font-weight="800">X</text>
-      <text id="cc-label-y" fill="#3fb950" font-size="11" font-weight="800">Y</text>
-      <text id="cc-label-z" fill="#58a6ff" font-size="11" font-weight="800">Z</text>
-    </svg>
-    <div id="cc-progress-wrap">
-      <div id="cc-progress-track"><div id="cc-progress-fill"></div></div>
-      <div id="cc-progress-text">0%</div>
-    </div>
-    <div id="cc-status">Waiting for FC…</div>
-    <div id="cc-comps"></div>
-    <div id="cc-row">
-      <button id="cc-cancel" onclick="cancelCompassCal()">Cancel</button>
-      <button id="cc-accept" onclick="acceptCompassCal()" style="display:none">Accept</button>
-      <button id="cc-restart" onclick="restartCompassCal()" style="display:none">Retry</button>
-      <button id="cc-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
-    </div>
+      <div id="cc-row" class="cal-btns">
+        <button id="cc-cancel" onclick="cancelCompassCal()">Cancel</button>
+        <button id="cc-accept" onclick="acceptCompassCal()" style="display:none">Accept</button>
+        <button id="cc-restart" onclick="restartCompassCal()" style="display:none">Retry</button>
+        <button id="cc-reboot" onclick="rebootFC()" style="display:none">Reboot FC</button>
+      </div>
+    </section>
   </div>
 </div>
 

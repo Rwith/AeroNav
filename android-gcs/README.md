@@ -59,6 +59,10 @@ Map-first layout for phone and tablet. All flight logic is unchanged; only the s
   `POST_PROMOTED_NOTIFICATIONS` permission (added to the manifest) and Live Updates allowed for the app.
   The page composes all text (`_composeNotif` in gcs.html) and sends it with `Android.setNotif` once a second.
 - Tests: `tools/caltest/run.js` (100 checks) and `tools/caltest/ui_redesign.js` (44 checks).
+- **Calibration pages** in the new style: Compass | Accel | Level tabs; compass shows the coverage
+  sphere, a progress ring per compass and an orientation checklist that ticks off from live attitude
+  (nose down/up, each side, upside down, level); accel shows a large pose card and a 6-position checklist.
+  The calibration logic is unchanged (wrapped, not rewritten).
 
 ## Calibration fixes (2026-12-06)
 
