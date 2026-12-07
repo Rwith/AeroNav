@@ -1,0 +1,260 @@
+// Simulated ArduPilot FC, injected into the page before gcs.html runs.
+// Replaces window.Android; GCS frames arrive via Android.sendBroadcast and
+// replies go back through window.onUdpData — the same path the real app uses.
+(() => {
+  const EXTRA = { 74: 20, 147: 154, 168: 1, 0: 50, 1: 124, 22: 220, 24: 24, 33: 104, 39: 254, 42: 28, 44: 221, 47: 153, 73: 38, 76: 152, 77: 143, 191: 92, 192: 36, 253: 83 };
+  // CRC_EXTRA for what the GCS sends us (from pymavlink) — like ArduPilot, frames that
+  // fail CRC are dropped silently.
+  const RX_EXTRA = { 256: 71, 0: 50, 11: 89, 20: 214, 21: 159, 23: 168, 40: 230, 43: 132, 47: 153, 51: 196, 66: 148, 76: 152, 86: 5 };
+  function crc16(bytes) {
+    let crc = 0xFFFF;
+    for (const b of bytes) {
+      let tmp = (b ^ crc) & 0xFF;
+      tmp = (tmp ^ (tmp << 4)) & 0xFF;
+      crc = ((crc >> 8) ^ (tmp << 8) ^ (tmp << 3) ^ (tmp >> 4)) & 0xFFFF;
+    }
+    return crc;
+  }
+  let seq = 0;
+  function v2(msgId, payload) {
+    // MAVLink2 trims trailing zero bytes from the payload (keep at least 1)
+    let n = payload.length;
+    while (n > 1 && payload[n - 1] === 0) n--;
+    payload = payload.slice(0, n);
+    const inc = sim.signKey ? 1 : 0;
+    const hdr = [n, inc, 0, (seq++) & 0xFF, 1, 1, msgId & 0xFF, (msgId >> 8) & 0xFF, (msgId >> 16) & 0xFF];
+    const crc = crc16([...hdr, ...payload, EXTRA[msgId]]);
+    const f = [0xFD, ...hdr, ...payload, crc & 0xFF, crc >> 8];
+    if (!inc) return new Uint8Array(f);
+    let t = sim.sigTs = Math.max((sim.sigTs || 0) + 1, Math.floor((Date.now() / 1000 - 1420070400) * 1e5));
+    f.push(0); for (let i = 0; i < 6; i++) { f.push(t % 256); t = Math.floor(t / 256); }
+    const mm = new Uint8Array(32 + f.length); mm.set(sim.signKey); mm.set(f, 32);
+    return new Uint8Array([...f, ...sha256(mm).slice(0, 6)]);
+  }
+  const f32 = v => [...new Uint8Array(new Float32Array([v]).buffer)];
+  const u16 = v => [v & 0xFF, (v >> 8) & 0xFF];
+  const u32 = v => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >>> 24) & 0xFF];
+
+  const sim = window.__sim = {
+    rx: [],               // every GCS frame: {msg, ok, via}
+    mission: [],          // FC's mission (index 0 = home)
+    missionCurrentTotal: false,
+    log: [],              // every command the GCS sent: {msg, cmd, p:[...]}
+    intervals: {},        // msgId -> interval_us requested via SET_MESSAGE_INTERVAL
+    scenario: {},         // test knobs
+    armed: false,
+    // ArduPlane + QuadPlane parameter set (mix of old/new names on purpose)
+    params: [
+      ['RLL_RATE_P',0.08],['RLL_RATE_I',0.15],['RLL_RATE_D',0],['RLL_RATE_FF',0.345],['RLL_RATE_IMAX',0.666],['RLL2SRV_TCONST',0.5],['RLL2SRV_RMAX',75],
+      ['PTCH_RATE_P',0.04],['PTCH_RATE_I',0.15],['PTCH_RATE_D',0],['PTCH_RATE_FF',0.345],['PTCH_RATE_IMAX',0.666],['PTCH2SRV_TCONST',0.5],
+      ['PTCH2SRV_RMAX_UP',75],['PTCH2SRV_RMAX_DN',75],['PTCH2SRV_RLL',1],['YAW2SRV_DAMP',0],['YAW2SRV_RLL',1],['YAW2SRV_INT',0],
+      ['TECS_CLMB_MAX',5],['TECS_SINK_MIN',2],['TECS_SINK_MAX',5],['TECS_TIME_CONST',5],['TECS_THR_DAMP',0.5],['TECS_PTCH_DAMP',0.3],['TECS_SPDWEIGHT',1],
+      ['NAVL1_PERIOD',17],['NAVL1_DAMPING',0.75],['TRIM_ARSPD_CM',1500],['ARSPD_FBW_MIN',9],['ARSPD_FBW_MAX',22],['TRIM_THROTTLE',45],['THR_MAX',100],['THR_MIN',0],
+      ['AUTOTUNE_LEVEL',6],['Q_ENABLE',1],
+      ['Q_A_RAT_RLL_P',0.25],['Q_A_RAT_RLL_I',0.25],['Q_A_RAT_RLL_D',0.004],['Q_A_RAT_RLL_FF',0],['Q_A_RAT_RLL_IMAX',0.5],['Q_A_RAT_RLL_FLTD',20],['Q_A_RAT_RLL_FLTT',20],
+      ['Q_A_RAT_PIT_P',0.25],['Q_A_RAT_PIT_I',0.25],['Q_A_RAT_PIT_D',0.004],['Q_A_RAT_PIT_FF',0],['Q_A_RAT_PIT_IMAX',0.5],['Q_A_RAT_PIT_FLTD',20],['Q_A_RAT_PIT_FLTT',20],
+      ['Q_A_RAT_YAW_P',0.18],['Q_A_RAT_YAW_I',0.018],['Q_A_RAT_YAW_D',0],['Q_A_RAT_YAW_FF',0],['Q_A_RAT_YAW_IMAX',0.5],['Q_A_RAT_YAW_FLTE',2.5],
+      ['Q_A_ANG_RLL_P',4.5],['Q_A_ANG_PIT_P',4.5],['Q_A_ANG_YAW_P',4.5],['Q_A_INPUT_TC',0.15],['Q_A_ACC_R_MAX',1100],['Q_A_ACC_P_MAX',1100],['Q_A_ACC_Y_MAX',180],['Q_ANGLE_MAX',30],
+      ['Q_P_NE_POS_P',0.5],['Q_P_NE_VEL_P',0.7],['Q_P_NE_VEL_I',0.35],['Q_P_NE_VEL_D',0.17],['Q_P_D_POS_P',1],['Q_P_D_VEL_P',5],['Q_P_D_ACC_P',0.03],['Q_P_D_ACC_I',0.1],['Q_P_D_ACC_D',0],
+      ['Q_M_THST_HOVER',0.35],['Q_M_THST_EXPO',0.65],['Q_M_SPIN_MIN',0.15],['Q_M_SPIN_ARM',0.1],['INS_GYRO_FILTER',20],['Q_AUTOTUNE_AGGR',0.1],['BATT_CAPACITY',5000],
+    ],
+    mag: null, acal: null,
+  };
+  function send(msgId, payload) {
+    const f = v2(msgId, payload);
+    // async, like a real network hop
+    setTimeout(() => { if (window.onUdpData) window.onUdpData(btoa(String.fromCharCode(...f)), 'sim'); }, 5);
+  }
+  sim.send = send;
+  sim.v2 = v2; sim.f32 = f32; sim.u16 = u16; sim.u32 = u32;
+  sim.sendRaw = bytes => setTimeout(() => window.onUdpData(btoa(String.fromCharCode(...bytes)), 'sim'), 5);
+  const i32 = v => u32(v >>> 0);
+  function missionItem(seq, asInt) {
+    const w = sim.mission[seq];
+    const x = asInt ? i32(Math.round(w.lat * 1e7)) : f32(w.lat);
+    const y = asInt ? i32(Math.round(w.lon * 1e7)) : f32(w.lon);
+    // param1..4, x, y, z, seq, command(16 NAV_WAYPOINT), target sys/comp, frame 3, current, autocontinue, mission_type
+    send(asInt ? 73 : 39, [...f32(0), ...f32(0), ...f32(0), ...f32(0), ...x, ...y, ...f32(w.alt), ...u16(seq), ...u16(16), 255, 190, 3, 0, 1, 0]);
+  }
+  sim.missionItem = missionItem;
+  // ArduPilot fills the extension fields (progress, result_param2, target_system/component)
+  const ack = (cmd, res) => send(77, [...u16(cmd), res, 0, 0, 0, 0, 0, 255, 190]);
+  const text = (sev, s) => { const b = new Array(51).fill(0); b[0] = sev; for (let i = 0; i < s.length && i < 50; i++) b[1 + i] = s.charCodeAt(i); send(253, b); };
+
+  // MISSION_CURRENT with total (newer ArduPilot) when the scenario asks for it
+  setInterval(() => { if (sim.missionCurrentTotal) send(42, [...u16(0), ...u16(sim.mission.length), 0, 0]); }, 1000);
+
+  // Heartbeat: fixed wing, ArduPilot, custom mode enabled (+0x80 if armed)
+  setInterval(() => send(0, [...u32(sim.mode || 0), 1, 3, 0x01 | (sim.armed ? 0x80 : 0), 3, 3]), 500);
+
+  // ── compass cal model ──
+  // Stream gating mirrors ArduPilot: a message flows only if the GCS asked for it
+  // with interval > 0, or left it at the default (EXTRA3 stream rate). The
+  // scenario can set extra3 = 0 to model a link where that stream is off.
+  const streamOn = id => {
+    const iv = sim.intervals[id];
+    if (iv === undefined || iv === 0) return (sim.scenario.extra3 ?? 0) > 0;
+    return iv > 0;
+  };
+  function magTick() {
+    const m = sim.mag; if (!m) return;
+    for (const c of m.comps) {
+      if (c.final) continue;
+      c.t += 1;
+      if (c.status === 1 && c.t > 1) c.status = 2;
+      if (c.status === 2) { c.pct = Math.min(33, c.pct + 6); if (c.pct >= 33) c.status = 3; }
+      else if (c.status === 3) { c.pct = Math.min(99, c.pct + c.speed); if (c.pct >= 99) { c.final = true; c.status = c.result; c.pct = c.result === 4 ? 100 : c.pct; if (c.result === 4) c.saved = 1; } }
+    }
+    const mask = m.comps.reduce((a, c) => a | (1 << c.id), 0);
+    for (const c of m.comps) {
+      if (!c.final && streamOn(191)) {
+        const cm = new Array(10).fill(0); for (let i = 0; i < Math.floor(c.pct * 0.8); i++) cm[i >> 3] |= 1 << (i & 7);
+        send(191, [...f32(0), ...f32(0), ...f32(0), c.id, mask, c.status, 1, Math.floor(c.pct), ...cm]);
+      }
+    }
+    sendReports();
+  }
+  function sendReports() {
+    const m = sim.mag; if (!m || !streamOn(192)) return;
+    const mask = m.comps.reduce((a, c) => a | (1 << c.id), 0);
+    for (const c of m.comps) {
+      if (!c.final) continue;
+      send(192, [...f32(c.fitness), ...new Array(36).fill(0), c.id, mask, c.status, c.saved || 0]);
+    }
+  }
+  setInterval(magTick, 250);
+
+  // ── accel cal model ──
+  function acalTick() {
+    const a = sim.acal; if (!a) return;
+    if (a.state === 'waiting') send(76, [...f32(a.step), ...new Array(24).fill(0), ...u16(42429), 0, 0, 0]);
+    else if (a.state === 'done') send(76, [...f32(a.ok ? 16777215 : 16777216), ...new Array(24).fill(0), ...u16(42429), 0, 0, 0]);
+  }
+  setInterval(acalTick, 1000);
+
+  function onCommandLong(p) {
+    const dv = new DataView(p.buffer, p.byteOffset);
+    const P = [0, 1, 2, 3, 4, 5, 6].map(i => dv.getFloat32(i * 4, true));
+    const cmd = dv.getUint16(28, true);
+    sim.log.push({ msg: 76, cmd, p: P });
+    switch (cmd) {
+      case 511: sim.intervals[P[0]] = P[1]; ack(cmd, 0); break;
+      case 176: ack(cmd, 0); break;
+      case 246: ack(cmd, sim.armed ? 4 : 0); break;
+      case 42424: {
+        if (sim.armed) { ack(cmd, 4); text(4, 'Disarm to allow compass calibration'); break; }
+        ack(cmd, 0);
+        const sc = sim.scenario;
+        const keepStale = sc.staleFailedReport && sim.mag;   // old calibrators linger briefly
+        const fresh = () => {
+          sim.mag = { comps: (sc.compasses || [{ id: 0, result: 4 }, { id: 1, result: 4 }]).map(c => ({
+            id: c.id, result: c.result, fitness: c.fitness ?? (c.result === 4 ? 6.2 : 41.0), speed: c.speed ?? 12,
+            status: 1, pct: 0, t: 0, final: false, saved: 0 })) };
+        };
+        if (keepStale) setTimeout(fresh, 1500); else fresh();
+        break;
+      }
+      case 42425: {
+        // ArduPilot: accept only succeeds on calibrators already at SUCCESS; it stops them all.
+        const m = sim.mag;
+        const ok = m && m.comps.every(c => c.final && c.status === 4);
+        if (m) m.comps.forEach(c => { if (!c.final) { c.final = true; c.status = 0; c.stopped = true; } });
+        if (m && !ok) sim.mag = null;     // stopped: no more progress or reports
+        if (ok) m.comps.forEach(c => c.saved = 1);
+        ack(cmd, ok ? 0 : 4);
+        break;
+      }
+      case 42426: sim.mag = null; ack(cmd, 0); break;
+      case 241: {
+        const p5 = Math.round(P[4]);
+        if (sim.armed) { ack(cmd, 4); break; }
+        if (p5 === 1) {
+          if (sim.scenario.noFullCal) { ack(cmd, 3); break; }
+          setTimeout(() => {
+            ack(cmd, 0);
+            if (sim.scenario.dupFailAck) setTimeout(() => ack(cmd, 4), 300);   // duplicate broadcast copy rejected
+            if (!sim.acal || sim.acal.state === 'done') sim.acal = { state: 'waiting', step: 1, ok: true };
+            text(2, 'Place vehicle level and press any key.');
+          }, 1200);
+        } else if (p5 === 2 || p5 === 4) {
+          setTimeout(() => ack(cmd, 0), 1500);
+        } else ack(cmd, 3);
+        break;
+      }
+      case 42429: {
+        const a = sim.acal;
+        if (!a || a.state !== 'waiting' || Math.round(P[0]) !== a.step) { ack(cmd, 4); break; }
+        if (sim.scenario.dropConfirmAtStep === a.step && !a.dropped) { a.dropped = true; break; }  // lost on link
+        ack(cmd, 0);
+        a.state = 'sampling';
+        setTimeout(() => {
+          if (a.step === 6) { a.state = 'done'; a.ok = !sim.scenario.acalFail; text(2, a.ok ? 'Calibration successful' : 'Calibration FAILED'); }
+          else { a.step++; a.state = 'waiting'; }
+        }, 600);
+        break;
+      }
+      default: ack(cmd, 0);
+    }
+  }
+
+  function onFrame(b, via) {
+    let msgId, p, crcPos;
+    if (b[0] === 0xFE) { msgId = b[5]; p = b.slice(6, 6 + b[1]); crcPos = 6 + b[1]; }
+    else if (b[0] === 0xFD) { msgId = b[7] | (b[8] << 8) | (b[9] << 16); p = b.slice(10, 10 + b[1]); crcPos = 10 + b[1]; }
+    else return;
+    const ex = RX_EXTRA[msgId];
+    const crc = ex === undefined ? -1 : crc16([...b.slice(1, crcPos), ex]);
+    const ok = crc === (b[crcPos] | (b[crcPos + 1] << 8));
+    let sigOk = null;
+    if (b[0] === 0xFD && (b[2] & 1)) {
+      const len = b.length, mm = new Uint8Array(32 + len - 6); mm.set(sim.signKey || new Uint8Array(32)); mm.set(b.slice(0, len - 6), 32);
+      const sg = sha256(mm).slice(0, 6); sigOk = sg.every((x, i) => x === b[len - 6 + i]);
+    }
+    // ArduPilot with a key: non-USB links accept only correctly signed frames (+ RADIO_STATUS/RADIO)
+    const rejected = !!(ok && sim.signKey && !sim.scenario.usbChannel && sigOk !== true && msgId !== 109 && msgId !== 166);
+    sim.rx.push({ msg: msgId, ok, via, raw: Array.from(b), signed: sigOk, rejected });
+    if (!ok || rejected) return;                       // ArduPilot drops bad-CRC / unsigned frames
+    if (msgId === 256) {                               // SETUP_SIGNING
+      if (sim.armed) return;
+      const key = p.slice(10, 42), ts = p.slice(0, 8);
+      sim.signKey = (key.every(x => x === 0) && ts.every(x => x === 0)) ? null : new Uint8Array(key);
+      sim.log.push({ msg: 256, enabled: !!sim.signKey });
+      return;
+    }
+    if (msgId === 76) onCommandLong(p);
+    else if (msgId === 23) { sim.log.push({ msg: 23, name: new TextDecoder().decode(p.slice(6, 22)).replace(/\0+$/, ''), value: new DataView(p.buffer, p.byteOffset).getFloat32(0, true) }); onParamMsg(23, p); }
+    else if (msgId === 11) sim.log.push({ msg: 11 });
+    else if (msgId === 20 || msgId === 21 || msgId === 23) onParamMsg(msgId, p);
+    else if (msgId === 43) send(44, [...u16(sim.mission.length), 255, 190, 0]);
+    else if (msgId === 51) { const q = new Uint8Array(5); q.set(p); const seq = q[0] | (q[1] << 8); if (seq < sim.mission.length) missionItem(seq, true); }
+    else if (msgId === 40) { const seq = p[0] | (p[1] << 8); if (seq < sim.mission.length) missionItem(seq, false); }
+  }
+
+  function paramValue(i) {
+    const [n, v] = sim.params[i]; const id = new Array(16).fill(0); for (let k = 0; k < n.length; k++) id[k] = n.charCodeAt(k);
+    send(22, [...f32(v), ...u16(sim.params.length), ...u16(i), ...id, 9]);
+  }
+  const pid = (p, o) => { let s = ''; for (let k = 0; k < 16 && p[o + k]; k++) s += String.fromCharCode(p[o + k]); return s; };
+  function onParamMsg(msgId, p) {
+    const q = new Uint8Array(30); q.set(p.slice(0, 30));
+    if (msgId === 21) { sim.params.forEach((_, i) => paramValue(i)); return; }
+    if (msgId === 20) {
+      const idx = new DataView(q.buffer).getInt16(0, true);
+      const i = idx >= 0 ? idx : sim.params.findIndex(x => x[0] === pid(q, 4));
+      if (i >= 0 && i < sim.params.length) paramValue(i);
+      return;
+    }
+    const v = new DataView(q.buffer).getFloat32(0, true), n = pid(q, 6);   // PARAM_SET
+    const i = sim.params.findIndex(x => x[0] === n);
+    if (i >= 0) { sim.params[i][1] = v; paramValue(i); }
+  }
+
+  const dec = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  window.Android = {
+    sendBroadcast(b64) { onFrame(dec(b64), 'broadcast'); },
+    sendBytes(b64) { onFrame(dec(b64), 'bytes'); },
+    setLinkState() {}, getConfig() { return '192.168.4.1,14550,14555'; }, setConfig() {},
+    openMaps() {}, startUpdate() {}, checkForUpdates() {}, getAppVersion() { return 'test'; },
+  };
+  if (window.__newJava) window.Android.sendToVehicles = function (b64) { onFrame(dec(b64), 'vehicles'); };
+})();

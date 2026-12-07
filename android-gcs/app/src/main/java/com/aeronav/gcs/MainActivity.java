@@ -1,237 +1,923 @@
 package com.aeronav.gcs;
 
 import android.app.Activity;
-import android.content.Intent;
+import android.app.PictureInPictureParams;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.hardware.usb.UsbDevice;
+import android.net.DhcpInfo;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
+import android.util.Rational;
+import android.view.MotionEvent;
 import android.view.View;
-import android.view.WindowManager;
+import android.view.ViewOutlineProvider;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import com.serenegiant.usb.USBMonitor;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-
+    private static final int HEARTBEAT_CRC_EXTRA = 50;
     static final String TAG = "AeroNavGCS";
-
-    WebView  webView;
-    DatagramSocket udpSocket;
+    View cornerFrame;
+    WebView miniMap;
     WifiManager.MulticastLock multicastLock;
-
-    volatile String  fcIp      = "192.168.4.1";
-    volatile int     recvPort  = 14550;
-    volatile int     sendPort  = 14555;   // FC listens on 14555, GCS sends here
+    volatile InetAddress subnetBcast;
+    DatagramSocket udpSocket;
+    UpdateChecker updater;
+    UsbLink usbLink;
+    BroadcastReceiver usbReceiver;
+    VideoFeed videoFeed;
+    FrameLayout videoRoot;
+    WebView webView;
+    WifiManager.WifiLock wifiLock;
+    boolean videoLive = false;
+    boolean videoFull = false;
+    // Fullscreen video: mini-map swiped away (tap the video to bring it back)
+    boolean miniMapHidden = false;
+    float mapDownX, mapDownY;
+    boolean inPip = false;
+    float videoAspect = 1.7777778f;
+    volatile String fcIp = "192.168.4.1";
+    volatile int recvPort = 14550;
+    volatile int sendPort = 14555;
     volatile boolean udpActive = false;
     volatile boolean pageReady = false;
-
+    volatile boolean usbActive = false;
+    volatile boolean jsConnected = false;
+    boolean notifPermAsked = false;
+    final ConcurrentHashMap<Integer, Long> vehiclesSeen = new ConcurrentHashMap<>();
+    final Set<InetSocketAddress> peers = ConcurrentHashMap.newKeySet();
     final ExecutorService exec = Executors.newCachedThreadPool();
-
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
+    private final Runnable miniMapFollow = new Runnable() {
+        @Override
+        public void run() {
+            MainActivity.this.webView.evaluateJavascript("(typeof tele!=='undefined'&&tele&&tele.lat!=null)?[tele.lat,tele.lon,tele.hdg||0]:null", pos -> {
+                if (pos != null && pos.startsWith("[") && MainActivity.this.miniMap != null) {
+                    MainActivity.this.miniMap.evaluateJavascript("window.setPlane&&setPlane(" + pos + ")", null);
+                }
+            });
+            MainActivity.this.videoRoot.postDelayed(this, 250L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // Full-screen immersive
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-            View.SYSTEM_UI_FLAG_FULLSCREEN        |
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION   |
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE     |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-
-        webView = new WebView(this);
-        setContentView(webView);
-
-        WebSettings ws = webView.getSettings();
+        getWindow().addFlags(128);
+        getWindow().setFlags(1024, 1024);
+        getWindow().getDecorView().setSystemUiVisibility(5894);
+        this.webView = new WebView(this);
+        this.videoRoot = new FrameLayout(this);
+        this.videoRoot.setBackgroundColor(0xFF000000);
+        this.videoRoot.addView(this.webView, new FrameLayout.LayoutParams(-1, -1));
+        this.videoFeed = new VideoFeed(this, (live, aspect) -> {
+            this.videoLive = live;
+            this.videoAspect = aspect;
+            if (!live) {
+                this.videoFull = false;
+            }
+            applyVideoLayout();
+        });
+        View vv = this.videoFeed.getView();
+        vv.setVisibility(8);
+        vv.setOnClickListener(v -> {
+            if (!this.videoFull) {
+                this.videoFull = true;
+                this.miniMapHidden = false;   // map shows again on each fullscreen entry
+                applyVideoLayout();
+            } else if (this.miniMapHidden) {
+                this.miniMapHidden = false;   // tap video brings a swiped-away map back
+                applyVideoLayout();
+            }
+        });
+        this.videoRoot.addView(vv);
+        this.miniMap = new WebView(this);
+        WebSettings ms = this.miniMap.getSettings();
+        ms.setJavaScriptEnabled(true);
+        ms.setDomStorageEnabled(true);
+        ms.setAllowFileAccessFromFileURLs(true);
+        ms.setMixedContentMode(0);
+        this.miniMap.setBackgroundColor(Color.rgb(10, 14, 21));
+        this.miniMap.setVerticalScrollBarEnabled(false);
+        this.miniMap.setHorizontalScrollBarEnabled(false);
+        this.miniMap.setVisibility(8);
+        // Mini-map: swipe left or down (toward its corner) hides it; a tap exits fullscreen.
+        this.miniMap.setOnTouchListener((v, e) -> {
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                this.mapDownX = e.getRawX();
+                this.mapDownY = e.getRawY();
+                return true;
+            }
+            if (action != MotionEvent.ACTION_UP) {
+                return true;
+            }
+            float dx = e.getRawX() - this.mapDownX;
+            float dy = e.getRawY() - this.mapDownY;
+            float thr = getResources().getDisplayMetrics().density * 40.0f;
+            if (-dx > thr || dy > thr) {
+                this.miniMapHidden = true;
+                applyVideoLayout();
+                Toast.makeText(this, "Map hidden \u2014 tap the video to show it", Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            if (Math.abs(dx) >= thr || Math.abs(dy) >= thr) {
+                return true;   // some other drag: ignore
+            }
+            this.videoFull = false;
+            applyVideoLayout();
+            return true;
+        });
+        this.miniMap.loadUrl("file:///android_asset/minimap.html");
+        this.videoRoot.addView(this.miniMap);
+        this.cornerFrame = new View(this);
+        this.cornerFrame.setVisibility(8);
+        this.cornerFrame.setOutlineProvider(null);
+        this.videoRoot.addView(this.cornerFrame);
+        this.videoRoot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) {
+                applyVideoLayout();
+            }
+        });
+        setContentView(this.videoRoot);
+        WebSettings ws = this.webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccessFromFileURLs(true);
         ws.setAllowUniversalAccessFromFileURLs(true);
-        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        ws.setMixedContentMode(0);
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setBuiltInZoomControls(false);
         ws.setSupportZoom(false);
-
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.addJavascriptInterface(new Bridge(), "Android");
-
-        // Notify JS once page is fully loaded, then start heartbeat loop
-        webView.setWebViewClient(new WebViewClient() {
+        this.webView.setWebChromeClient(new WebChromeClient());
+        this.webView.addJavascriptInterface(new Bridge(), "Android");
+        this.webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                pageReady = true;
-                Log.d(TAG, "Page ready, notifying JS");
-                jsCall("window.onGCSReady&&window.onGCSReady('"
-                    + fcIp + "'," + recvPort + "," + sendPort + "," + udpActive + ")");
+                boolean z = true;
+                MainActivity.this.pageReady = true;
+                Log.d(MainActivity.TAG, "Page ready, notifying JS");
+                MainActivity mainActivity = MainActivity.this;
+                StringBuilder append = new StringBuilder().append("window.onGCSReady&&window.onGCSReady('").append(MainActivity.this.fcIp).append("',").append(MainActivity.this.recvPort).append(",").append(MainActivity.this.sendPort).append(",");
+                if (!MainActivity.this.udpActive && !MainActivity.this.usbActive) {
+                    z = false;
+                }
+                mainActivity.jsCall(append.append(z).append(")").toString());
+                MainActivity.this.webView.postDelayed(() -> MainActivity.this.startUpdateCheck(true), 4000L);
             }
         });
+        this.webView.loadUrl("file:///android_asset/gcs.html");
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService("wifi");
+        this.multicastLock = wm.createMulticastLock("aeronav_gcs");
+        this.multicastLock.setReferenceCounted(true);
+        this.multicastLock.acquire();
+        try {
+            this.wifiLock = wm.createWifiLock(3, "aeronav_gcs_wifi");
+            this.wifiLock.setReferenceCounted(true);
+            this.wifiLock.acquire();
+        } catch (Exception e) {
+            Log.w(TAG, "WifiLock acquire failed: " + e.getMessage());
+        }
+        this.updater = new UpdateChecker(this);
+        this.usbLink = new UsbLink(this, new UsbLink.Listener() {
+            @Override
+            public void onUsbData(byte[] data, int offset, int length) {
+                MainActivity.this.feedLinkParser(data, offset, length);
+                String b64 = Base64.encodeToString(data, offset, length, 2);
+                MainActivity.this.jsCall("window.onUdpData&&window.onUdpData('" + b64 + "','usb')");
+            }
 
-        webView.loadUrl("file:///android_asset/gcs.html");
-
-        // Multicast lock — required to receive broadcast UDP on Android
-        WifiManager wm = (WifiManager) getApplicationContext()
-                .getSystemService(Context.WIFI_SERVICE);
-        multicastLock = wm.createMulticastLock("aeronav_gcs");
-        multicastLock.setReferenceCounted(true);
-        multicastLock.acquire();
-
+            @Override
+            public void onUsbStatus(boolean connected, String description) {
+                MainActivity.this.usbActive = connected;
+                if (!connected) {
+                    Log.d(MainActivity.TAG, "USB link down - falling back to UDP");
+                    MainActivity.this.jsCall("window.onUdpStatus&&window.onUdpStatus(false,'',0,0)");
+                    MainActivity.this.startUdp();
+                } else {
+                    MainActivity.this.stopUdp();
+                    Log.d(MainActivity.TAG, "USB link up: " + description);
+                    MainActivity.this.jsCall("window.onUdpStatus&&window.onUdpStatus(true,'usb',0,0)");
+                }
+            }
+        });
+        registerUsbReceiver();
+        this.videoFeed.start();
+        UsbDevice fromIntent = getIntent() != null ? (UsbDevice) getIntent().getParcelableExtra("device") : null;
+        if (fromIntent != null) {
+            this.usbLink.onDeviceAttached(fromIntent);
+        } else {
+            this.usbLink.tryConnect();
+        }
         startUdp();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        UsbDevice d;
+        super.onNewIntent(intent);
+        if (intent == null || (d = (UsbDevice) intent.getParcelableExtra("device")) == null || this.usbLink == null) {
+            return;
+        }
+        this.usbLink.onDeviceAttached(d);
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (this.jsConnected) {
+            try {
+                PictureInPictureParams params = new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build();
+                enterPictureInPictureMode(params);
+            } catch (Exception e) {
+                Log.w(TAG, "PiP enter failed: " + e.getMessage());
+            }
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPipMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPipMode, newConfig);
+        this.inPip = isInPipMode;
+        applyVideoLayout();
+        jsCall("window.onPipMode&&window.onPipMode(" + isInPipMode + ")");
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        boolean pip = isInPictureInPictureMode();
+        if (!pip && this.videoFeed != null) {
+            this.videoFeed.pause();
+        }
+        if (this.jsConnected && !pip && !isFinishing()) {
+            try {
+                Intent svc = new Intent(this, (Class<?>) LinkService.class);
+                startForegroundService(svc);
+            } catch (Exception e) {
+                Log.w(TAG, "LinkService start failed: " + e.getMessage());
+            }
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        try {
+            stopService(new Intent(this, (Class<?>) LinkService.class));
+        } catch (Exception e) {
+        }
+        if (this.videoFeed != null) {
+            this.videoFeed.resume();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == 78 && this.videoFeed != null) {
+            VideoFeed videoFeed = this.videoFeed;
+            boolean z = false;
+            if (results.length > 0 && results[0] == 0) {
+                z = true;
+            }
+            videoFeed.onCameraPermissionResult(z);
+        }
+    }
+
+    /**
+     * Lays out the video, then: in full-screen video the (transparent) page stays on top of
+     * the picture so it can show RTL, the round mini-map and tap-to-show controls; the old
+     * native mini-map is no longer used. Always tells the page the current video state.
+     */
+    void applyVideoLayout() {
+        applyVideoLayoutBase();
+        WebView wv = this.webView;
+        if (wv == null) {
+            return;
+        }
+        wv.setBackgroundColor(0);
+        float d = getResources().getDisplayMetrics().density;
+        if (this.videoLive && this.videoFull && !this.inPip) {
+            wv.setVisibility(View.VISIBLE);
+            wv.setTranslationZ(40.0f * d);
+            this.miniMap.setVisibility(View.GONE);
+            this.cornerFrame.setVisibility(View.GONE);
+            stopMiniMapFollow();
+        } else {
+            wv.setTranslationZ(0.0f);
+        }
+        jsCall("window.onVideoMode&&window.onVideoMode(" + this.videoLive + "," + this.videoFull + "," + this.inPip + ")");
+    }
+
+    void applyVideoLayoutBase() {
+        if (this.videoRoot == null) {
+            return;
+        }
+        int W = this.videoRoot.getWidth();
+        int H = this.videoRoot.getHeight();
+        View vv = this.videoFeed.getView();
+        this.webView.setVisibility(0);
+        this.miniMap.setVisibility(8);
+        this.cornerFrame.setVisibility(8);
+        setCard(vv, false);
+        setCard(this.miniMap, false);
+        stopMiniMapFollow();
+        if (!this.videoLive) {
+            vv.setVisibility(8);
+            return;
+        }
+        if (W == 0 || H == 0) {
+            return;
+        }
+        if (this.inPip) {
+            if (this.videoFull) {
+                this.webView.setVisibility(4);
+                vv.setLayoutParams(fitVideo(W, H));
+                vv.setVisibility(0);
+                return;
+            }
+            vv.setVisibility(8);
+            return;
+        }
+        float d = getResources().getDisplayMetrics().density;
+        int margin = (int) (d * 16.0f);
+        int boxW = Math.max((int) (180.0f * d), Math.min((int) (W * 0.28f), (int) (340.0f * d)));
+        int boxH = Math.round((boxW * 9.0f) / 16.0f);
+        // Bottom-right: the bottom-left corner now holds the RTL / quick-mode buttons
+        FrameLayout.LayoutParams card = new FrameLayout.LayoutParams(boxW, boxH, 8388693);
+        card.setMargins(0, 0, margin, margin);
+        if (this.videoFull) {
+            this.webView.setVisibility(4);
+            vv.setLayoutParams(fitVideo(W, H));
+            vv.setVisibility(0);
+            this.miniMap.setLayoutParams(card);
+            setCard(this.miniMap, true);
+            this.miniMap.setVisibility(0);
+            this.miniMap.evaluateJavascript("window.onShown&&onShown()", null);
+            startMiniMapFollow();
+        } else {
+            vv.setLayoutParams(card);
+            setCard(vv, true);
+            vv.setVisibility(0);
+        }
+        FrameLayout.LayoutParams edge = new FrameLayout.LayoutParams(boxW, boxH, 8388693);
+        edge.setMargins(0, 0, margin, margin);
+        GradientDrawable border = new GradientDrawable();
+        border.setCornerRadius(14.0f * d);
+        border.setStroke(Math.max(1, (int) d), Color.argb(90, 255, 255, 255));
+        border.setColor(0);
+        this.cornerFrame.setBackground(border);
+        this.cornerFrame.setLayoutParams(edge);
+        this.cornerFrame.setElevation(13.0f * d);
+        this.cornerFrame.setVisibility(0);
+    }
+
+    private void setCard(View v, boolean card) {
+        float d = getResources().getDisplayMetrics().density;
+        if (card) {
+            final float r = 14.0f * d;
+            v.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline o) {
+                    o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r);
+                }
+            });
+            v.setClipToOutline(true);
+            v.setElevation(12.0f * d);
+            return;
+        }
+        v.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        v.setClipToOutline(false);
+        v.setElevation(0.0f);
+    }
+
+    private void startMiniMapFollow() {
+        this.videoRoot.removeCallbacks(this.miniMapFollow);
+        this.videoRoot.post(this.miniMapFollow);
+    }
+
+    private void stopMiniMapFollow() {
+        this.videoRoot.removeCallbacks(this.miniMapFollow);
+    }
+
+    private FrameLayout.LayoutParams fitVideo(int W, int H) {
+        int w = W;
+        int h = Math.round(W / this.videoAspect);
+        if (h > H) {
+            h = H;
+            w = Math.round(H * this.videoAspect);
+        }
+        return new FrameLayout.LayoutParams(w, h, 17);
+    }
+
+    void maybeRequestNotifPermission() {
+        if (Build.VERSION.SDK_INT < 33 || this.notifPermAsked) {
+            return;
+        }
+        this.notifPermAsked = true;
+        try {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "notif permission request failed: " + e.getMessage());
+        }
+    }
+
+    private static int crc16Step(int crc, int b) {
+        int tmp = (b ^ crc) & 255;
+        int tmp2 = ((tmp << 4) ^ tmp) & 255;
+        return ((((crc >> 8) ^ (tmp2 << 8)) ^ (tmp2 << 3)) ^ (tmp2 >> 4)) & 65535;
+    }
+
+    /** Validate a MAVLink HEARTBEAT (msg id 0, CRC_EXTRA 50) frame starting at d[i]. */
+    private static boolean heartbeatCrcValid(byte[] d, int i, boolean v2, int po, int payLen) {
+        int crc = crc16Step(0xFFFF, payLen);
+        if (v2) {
+            // incompat, compat, seq, sysid, compid, msgid (3 bytes)
+            for (int k = 2; k <= 9; k++) {
+                crc = crc16Step(crc, d[i + k] & 0xFF);
+            }
+        } else {
+            // seq, sysid, compid, msgid (always 0 for HEARTBEAT)
+            for (int k = 2; k <= 4; k++) {
+                crc = crc16Step(crc, d[i + k] & 0xFF);
+            }
+            crc = crc16Step(crc, 0);
+        }
+        for (int k = 0; k < payLen; k++) {
+            crc = crc16Step(crc, d[po + k] & 0xFF);
+        }
+        crc = crc16Step(crc, 50);
+        int lo = d[po + payLen] & 0xFF;
+        int hi = d[po + payLen + 1] & 0xFF;
+        return (crc & 0xFF) == lo && ((crc >> 8) & 0xFF) == hi;
+    }
+
+    boolean feedLinkParser(byte[] d, int off, int len) {
+        int end;
+        int i;
+        int payLen;
+        int sysid;
+        int msgId;
+        int po;
+        long now = System.currentTimeMillis();
+        LinkService.Tele.linkType = this.usbActive ? "USB" : "WiFi UDP";
+        boolean sawValidVehicleHb = false;
+        int end2 = off + len;
+        int i2 = off;
+        while (i2 < end2 - 7) {
+            int b = d[i2] & 255;
+            boolean v2 = false;
+            if (b == 254) {
+                payLen = d[i2 + 1] & 255;
+                sysid = d[i2 + 3] & 0xFF;
+                msgId = d[i2 + 5] & 0xFF;
+                po = i2 + 6;
+            } else if (b != 253) {
+                end = end2;
+                i = i2;
+                i2 = i + 1;
+                end2 = end;
+            } else {
+                if (i2 + 10 >= end2) {
+                    break;
+                }
+                v2 = true;
+                payLen = d[i2 + 1] & 255;
+                sysid = d[i2 + 5] & 0xFF;
+                msgId = ((d[i2 + 9] & 0xFF) << 16) | ((d[i2 + 8] & 0xFF) << 8) | (d[i2 + 7] & 0xFF);
+                po = i2 + 10;
+            }
+            if (po + payLen > end2) {
+                end = end2;
+                i = i2;
+            } else {
+                if (msgId != 0 || sysid == 255 || payLen < 7) {
+                    end = end2;
+                    if (msgId == 1 && payLen >= 16) {
+                        LinkService.Tele.voltsMv = (d[po + 14] & 0xFF) | ((d[po + 15] & 0xFF) << 8);
+                        if (payLen >= 31) {
+                            LinkService.Tele.battPct = d[po + 30];
+                        }
+                    }
+                } else {
+                    int type = d[po + 4] & 255;
+                    int ap = 255 & d[po + 5];
+                    if (type == 6 || ap == 8 || po + payLen + 1 >= end2) {
+                        end = end2;
+                    } else if (!heartbeatCrcValid(d, i2, v2, po, payLen)) {
+                        end = end2;
+                    } else {
+                        LinkService.Tele.armed = (d[po + 6] & 0x80) != 0;
+                        end = end2;
+                        this.vehiclesSeen.put(Integer.valueOf(sysid), Long.valueOf(now));
+                        sawValidVehicleHb = true;
+                        // Link counts as alive only on a CRC-valid vehicle heartbeat, not on
+                        // any packet (other devices' chatter used to mask a real link loss).
+                        LinkService.Tele.lastRxMs = now;
+                    }
+                }
+                i = (po + payLen) - 1;
+            }
+            i2 = i + 1;
+            end2 = end;
+        }
+        int n = 0;
+        for (Long t : this.vehiclesSeen.values()) {
+            if (now - t.longValue() < 5000) {
+                n++;
+            }
+        }
+        LinkService.Tele.vehicles = n;
+        return sawValidVehicleHb;
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        try {
+            stopService(new Intent(this, (Class<?>) LinkService.class));
+        } catch (Exception e) {
+        }
         stopUdp();
-        exec.shutdownNow();
-        if (multicastLock != null && multicastLock.isHeld()) multicastLock.release();
+        if (this.usbReceiver != null) {
+            try {
+                unregisterReceiver(this.usbReceiver);
+            } catch (Exception e2) {
+            }
+            this.usbReceiver = null;
+        }
+        if (this.usbLink != null) {
+            this.usbLink.release();
+        }
+        if (this.videoFeed != null) {
+            this.videoFeed.release();
+        }
+        if (this.videoRoot != null) {
+            this.videoRoot.removeCallbacks(this.miniMapFollow);
+        }
+        if (this.miniMap != null) {
+            this.miniMap.destroy();
+        }
+        this.exec.shutdownNow();
+        if (this.updater != null) {
+            this.updater.shutdown();
+        }
+        if (this.multicastLock != null && this.multicastLock.isHeld()) {
+            this.multicastLock.release();
+        }
+        if (this.wifiLock == null || !this.wifiLock.isHeld()) {
+            return;
+        }
+        this.wifiLock.release();
     }
 
-    // ── UDP receive loop ──────────────────────────────────────────────────────
+    private void registerUsbReceiver() {
+        this.usbReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent intent) {
+                String action = intent.getAction();
+                UsbDevice d = (UsbDevice) intent.getParcelableExtra("device");
+                if (USBMonitor.ACTION_USB_DEVICE_ATTACHED.equals(action) && d != null) {
+                    MainActivity.this.usbLink.onDeviceAttached(d);
+                } else if ("android.hardware.usb.action.USB_DEVICE_DETACHED".equals(action) && d != null) {
+                    MainActivity.this.usbLink.onDeviceDetached(d);
+                }
+            }
+        };
+        IntentFilter f = new IntentFilter();
+        f.addAction(USBMonitor.ACTION_USB_DEVICE_ATTACHED);
+        f.addAction("android.hardware.usb.action.USB_DEVICE_DETACHED");
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(this.usbReceiver, f, 4);
+        } else {
+            registerReceiver(this.usbReceiver, f);
+        }
+    }
+
+    void startUpdateCheck(final boolean silent) {
+        if (this.updater == null) {
+            return;
+        }
+        final String current = BuildConfig.VERSION_NAME;
+        this.updater.checkAsync(BuildConfig.VERSION_NAME, new UpdateChecker.Callback() {
+            @Override
+            public void onResult(boolean updateAvailable, String latestVersion, String notes) {
+                if (updateAvailable) {
+                    String safeNotes = notes == null ? "" : notes;
+                    String esc = "'" + MainActivity.jsString(latestVersion) + "','" + MainActivity.jsString(safeNotes) + "'";
+                    MainActivity.this.jsCall("window.onUpdateAvailable&&window.onUpdateAvailable(" + esc + ")");
+                } else if (!silent) {
+                    MainActivity.this.jsCall("window.onUpdateStatus&&window.onUpdateStatus('up-to-date','" + MainActivity.jsString(current) + "')");
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                Log.w(MainActivity.TAG, "update check failed: " + message);
+                if (!silent) {
+                    MainActivity.this.jsCall("window.onUpdateStatus&&window.onUpdateStatus('error','" + MainActivity.jsString(message == null ? "" : message) + "')");
+                }
+            }
+        });
+    }
+
+    void startUpdateDownload() {
+        if (this.updater == null || this.updater.latestApkUrl == null) {
+            jsCall("window.onUpdateStatus&&window.onUpdateStatus('error','No APK URL')");
+        } else {
+            this.updater.downloadAndInstall(this.updater.latestApkUrl, new UpdateChecker.ProgressCallback() {
+                @Override
+                public void onProgress(int written, int total) {
+                    int pct = total > 0 ? (int) ((written * 100L) / total) : 0;
+                    MainActivity.this.jsCall("window.onUpdateStatus&&window.onUpdateStatus('downloading'," + pct + ")");
+                }
+
+                @Override
+                public void onComplete() {
+                    MainActivity.this.jsCall("window.onUpdateStatus&&window.onUpdateStatus('installing','')");
+                }
+
+                @Override
+                public void onError(String message) {
+                    MainActivity.this.jsCall("window.onUpdateStatus&&window.onUpdateStatus('error','" + MainActivity.jsString(message == null ? "" : message) + "')");
+                }
+            });
+        }
+    }
+
+    static String jsString(String s) {
+        return s == null ? "" : s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "");
+    }
 
     void startUdp() {
         stopUdp();
-        udpActive = true;
-
-        exec.submit(() -> {
+        if (this.usbActive) {
+            return;
+        }
+        this.udpActive = true;
+        this.exec.submit(() -> {
+            int i = 0;
             try {
-                DatagramSocket s = new DatagramSocket(null);
+                DatagramSocket s = new DatagramSocket((SocketAddress) null);
                 s.setReuseAddress(true);
                 s.setBroadcast(true);
-                s.bind(new InetSocketAddress(recvPort));
-                udpSocket = s;
-                Log.d(TAG, "UDP socket bound on port " + recvPort);
-
-                if (pageReady) {
-                    jsCall("window.onUdpStatus&&window.onUdpStatus(true,'"
-                        + fcIp + "'," + recvPort + "," + sendPort + ")");
+                s.bind(new InetSocketAddress(this.recvPort));
+                this.udpSocket = s;
+                Log.d(TAG, "UDP socket bound on port " + this.recvPort);
+                if (this.pageReady) {
+                    jsCall("window.onUdpStatus&&window.onUdpStatus(true,'" + this.fcIp + "'," + this.recvPort + "," + this.sendPort + ")");
                 }
-
-                byte[] buf = new byte[1024];
+                byte[] buf = new byte[2048];
                 boolean peerDetected = false;
-                while (udpActive) {
+                while (this.udpActive) {
                     DatagramPacket pkt = new DatagramPacket(buf, buf.length);
                     s.receive(pkt);
-                    // Auto-detect FC IP and port from first received packet
-                    if (!peerDetected) {
+                    boolean sawVehicle = feedLinkParser(pkt.getData(), i, pkt.getLength());
+                    // Only real vehicles become send targets. Previously every device that
+                    // sent us any UDP packet was added, and the set grew without bound.
+                    if (sawVehicle) {
+                        this.peers.add(new InetSocketAddress(pkt.getAddress(), pkt.getPort()));
+                    }
+                    if (!peerDetected && sawVehicle) {
                         peerDetected = true;
                         String srcIp = pkt.getAddress().getHostAddress();
                         int srcPort = pkt.getPort();
                         Log.d(TAG, "Auto-detected FC at " + srcIp + ":" + srcPort);
-                        fcIp = srcIp;
-                        sendPort = srcPort;
-                        jsCall("window.onUdpStatus&&window.onUdpStatus(true,'"
-                            + fcIp + "'," + recvPort + "," + sendPort + ")");
+                        this.fcIp = srcIp;
+                        this.sendPort = srcPort;
+                        jsCall("window.onUdpStatus&&window.onUdpStatus(true,'" + this.fcIp + "'," + this.recvPort + "," + this.sendPort + ")");
                     }
-                    Log.d(TAG, "UDP rx " + pkt.getLength() + "b from " + pkt.getAddress());
-                    String b64 = Base64.encodeToString(
-                            pkt.getData(), 0, pkt.getLength(), Base64.NO_WRAP);
-                    jsCall("window.onUdpData&&window.onUdpData('" + b64 + "')");
+                    String b64 = Base64.encodeToString(pkt.getData(), 0, pkt.getLength(), 2);
+                    String src = pkt.getAddress().getHostAddress() + ":" + pkt.getPort();
+                    jsCall("window.onUdpData&&window.onUdpData('" + b64 + "','" + src + "')");
+                    i = 0;
                 }
             } catch (Exception e) {
-                if (!udpActive) return; // intentional stop via stopUdp()
-                Log.e(TAG, "UDP error: " + e.getMessage());
-                udpActive = false;
-                jsCall("window.onUdpStatus&&window.onUdpStatus(false,'',0,0)");
-                // Auto-retry after 3 s so a brief network drop self-heals
-                try { Thread.sleep(3000); } catch (InterruptedException ie) { return; }
-                if (pageReady) runOnUiThread(this::startUdp);
+                if (this.udpActive) {
+                    Log.e(TAG, "UDP error: " + e.getMessage());
+                    this.udpActive = false;
+                    jsCall("window.onUdpStatus&&window.onUdpStatus(false,'',0,0)");
+                    try {
+                        Thread.sleep(3000L);
+                        if (this.pageReady && !this.usbActive) {
+                            runOnUiThread(this::startUdp);
+                        }
+                    } catch (InterruptedException e2) {
+                    }
+                }
             }
         });
     }
 
     void stopUdp() {
-        udpActive = false;
-        DatagramSocket s = udpSocket;
-        udpSocket = null;
-        if (s != null && !s.isClosed()) s.close();
+        this.udpActive = false;
+        DatagramSocket s = this.udpSocket;
+        this.udpSocket = null;
+        if (s == null || s.isClosed()) {
+            return;
+        }
+        s.close();
     }
 
     void jsCall(final String js) {
-        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+        runOnUiThread(() -> this.webView.evaluateJavascript(js, null));
     }
-
-    // ── Send helpers ──────────────────────────────────────────────────────────
 
     void udpSend(byte[] data, String host, int port) {
         try {
-            DatagramSocket s = udpSocket;
-            if (s == null || s.isClosed()) return;
-            DatagramPacket pkt = new DatagramPacket(
-                    data, data.length, InetAddress.getByName(host), port);
-            s.send(pkt);
-            Log.d(TAG, "UDP tx " + data.length + "b → " + host + ":" + port);
+            DatagramSocket s = this.udpSocket;
+            if (s != null && !s.isClosed()) {
+                DatagramPacket pkt = new DatagramPacket(data, data.length, InetAddress.getByName(host), port);
+                s.send(pkt);
+                Log.d(TAG, "UDP tx " + data.length + "b → " + host + ":" + port);
+            }
         } catch (Exception e) {
             Log.e(TAG, "UDP send error: " + e.getMessage());
         }
     }
 
-    // ── JavaScript bridge ─────────────────────────────────────────────────────
+    InetAddress subnetBroadcast() {
+        InetAddress cached = this.subnetBcast;
+        if (cached != null) {
+            return cached;
+        }
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService("wifi");
+            DhcpInfo d = wm != null ? wm.getDhcpInfo() : null;
+            if (d != null && d.ipAddress != 0) {
+                int bc = (d.ipAddress & d.netmask) | (~d.netmask);
+                byte[] q = {(byte) (bc & 255), (byte) ((bc >>> 8) & 255), (byte) ((bc >>> 16) & 255), (byte) ((bc >>> 24) & 255)};
+                InetAddress addr = InetAddress.getByAddress(q);
+                this.subnetBcast = addr;
+                Log.d(TAG, "Subnet broadcast = " + addr.getHostAddress());
+                return addr;
+            }
+            return null;
+        } catch (Exception e) {
+            Log.w(TAG, "subnetBroadcast calc failed: " + e.getMessage());
+            return null;
+        }
+    }
 
     class Bridge {
+        Bridge() {
+        }
 
-        /** Send MAVLink frame to configured FC IP */
         @JavascriptInterface
-        public void sendBytes(String b64) {
-            exec.submit(() -> {
-                byte[] data = Base64.decode(b64, Base64.NO_WRAP);
-                udpSend(data, fcIp, sendPort);
+        public void sendBytes(final String b64) {
+            MainActivity.this.exec.submit(() -> {
+                byte[] data = Base64.decode(b64, 2);
+                if (!MainActivity.this.usbActive) {
+                    MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
+                } else {
+                    MainActivity.this.usbLink.send(data);
+                }
             });
         }
 
-        /** Send MAVLink frame to 255.255.255.255 (for heartbeats / discovery) */
+        /** Page asks to enter (true) or leave (false) full-screen video. Ignored if no video is live. */
         @JavascriptInterface
-        public void sendBroadcast(String b64) {
-            exec.submit(() -> {
-                byte[] data = Base64.decode(b64, Base64.NO_WRAP);
-                udpSend(data, "255.255.255.255", sendPort);
-                udpSend(data, fcIp, sendPort);   // also unicast to configured IP
+        public void setVideoFull(final boolean full) {
+            runOnUiThread(() -> {
+                MainActivity.this.videoFull = full && MainActivity.this.videoLive;
+                applyVideoLayout();
             });
         }
 
-        /** Reconfigure and restart UDP */
+        /**
+         * Commands: one copy to each vehicle we have heard from (its source address), or
+         * to the configured FC address before any vehicle is known. sendBroadcast is kept
+         * for the discovery heartbeat only — using it for commands delivered each one
+         * 2–3 times (subnet broadcast + 255.255.255.255 + unicast).
+         */
+        @JavascriptInterface
+        public void sendToVehicles(final String b64) {
+            MainActivity.this.exec.submit(() -> {
+                byte[] data = Base64.decode(b64, Base64.NO_WRAP);
+                if (MainActivity.this.usbActive) {
+                    MainActivity.this.usbLink.send(data);
+                    return;
+                }
+                if (MainActivity.this.peers.isEmpty()) {
+                    MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
+                    return;
+                }
+                for (InetSocketAddress p : MainActivity.this.peers) {
+                    String host = p.getAddress().getHostAddress();
+                    MainActivity.this.udpSend(data, host, p.getPort());
+                    // Some bridges send from an ephemeral port but listen on the configured
+                    // one; cover that case without broadcasting.
+                    if (p.getPort() != MainActivity.this.sendPort) {
+                        MainActivity.this.udpSend(data, host, MainActivity.this.sendPort);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void sendBroadcast(final String b64) {
+            MainActivity.this.exec.submit(() -> {
+                byte[] data = Base64.decode(b64, 2);
+                if (MainActivity.this.usbActive) {
+                    MainActivity.this.usbLink.send(data);
+                    return;
+                }
+                InetAddress sub = MainActivity.this.subnetBroadcast();
+                if (sub != null) {
+                    MainActivity.this.udpSend(data, sub.getHostAddress(), MainActivity.this.sendPort);
+                }
+                MainActivity.this.udpSend(data, "255.255.255.255", MainActivity.this.sendPort);
+                if (MainActivity.this.peers.isEmpty()) {
+                    MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
+                    return;
+                }
+                for (InetSocketAddress p : MainActivity.this.peers) {
+                    MainActivity.this.udpSend(data, p.getAddress().getHostAddress(), p.getPort());
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setConfig(String ip, int recv, int send) {
-            fcIp     = ip;
-            recvPort = recv;
-            sendPort = send;
-            startUdp();
+            MainActivity.this.fcIp = ip;
+            MainActivity.this.recvPort = recv;
+            MainActivity.this.sendPort = send;
+            MainActivity.this.peers.clear();
+            MainActivity.this.subnetBcast = null;
+            if (!MainActivity.this.usbActive) {
+                MainActivity.this.startUdp();
+            }
         }
 
-        /** Return current config as "ip,recv,send" */
         @JavascriptInterface
         public String getConfig() {
-            return fcIp + "," + recvPort + "," + sendPort;
+            return MainActivity.this.fcIp + "," + MainActivity.this.recvPort + "," + MainActivity.this.sendPort;
         }
 
-        /** Open coordinates in the device's default maps app */
         @JavascriptInterface
-        public void openMaps(double lat, double lon) {
-            runOnUiThread(() -> {
+        public void openMaps(final double lat, final double lon) {
+            MainActivity.this.runOnUiThread(() -> {
                 Uri geoUri = Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon);
-                Intent intent = new Intent(Intent.ACTION_VIEW, geoUri);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try { startActivity(intent); }
-                catch (Exception e) { Log.e(TAG, "openMaps failed: " + e.getMessage()); }
+                Intent intent = new Intent("android.intent.action.VIEW", geoUri);
+                intent.setFlags(268435456);
+                try {
+                    MainActivity.this.startActivity(intent);
+                } catch (Exception e) {
+                    Log.e(MainActivity.TAG, "openMaps failed: " + e.getMessage());
+                }
             });
+        }
+
+        @JavascriptInterface
+        public void checkForUpdates() {
+            MainActivity.this.runOnUiThread(() -> MainActivity.this.startUpdateCheck(false));
+        }
+
+        @JavascriptInterface
+        public void startUpdate() {
+            MainActivity.this.runOnUiThread(MainActivity.this::startUpdateDownload);
+        }
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public void setLinkState(boolean connected) {
+            MainActivity.this.jsConnected = connected;
+            if (connected) {
+                MainActivity.this.runOnUiThread(MainActivity.this::maybeRequestNotifPermission);
+            }
         }
     }
 }
