@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.aeronav.gcs'
-    compileSdk 36   // Android 16 APIs (Live Update: setShortCriticalText, ProgressStyle); targetSdk unchanged
+    compileSdk 37   // Android 16/17 APIs (Live Update: setShortCriticalText, ProgressStyle, MetricStyle); targetSdk 36 (37 would block Wi-Fi telemetry without the new local-network permission)
 
     defaultConfig {
         applicationId 'com.aeronav.gcs'
         minSdk 26
-        targetSdk 34
-        versionCode 26120700
-        versionName '2026.12.7'
+        targetSdk 36
+        versionCode 26121206
+        versionName '2026.12.12.6'
     }
 
     buildFeatures {

@@ -2,10 +2,10 @@
 // Replaces window.Android; GCS frames arrive via Android.sendBroadcast and
 // replies go back through window.onUdpData — the same path the real app uses.
 (() => {
-  const EXTRA = { 74: 20, 147: 154, 168: 1, 0: 50, 1: 124, 22: 220, 24: 24, 33: 104, 39: 254, 42: 28, 44: 221, 47: 153, 73: 38, 76: 152, 77: 143, 191: 92, 192: 36, 253: 83 };
+  const EXTRA = { 118: 56, 120: 134, 148: 178, 74: 20, 147: 154, 168: 1, 0: 50, 1: 124, 22: 220, 24: 24, 33: 104, 39: 254, 40: 230, 42: 28, 44: 221, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 191: 92, 192: 36, 253: 83 };
   // CRC_EXTRA for what the GCS sends us (from pymavlink) — like ArduPilot, frames that
   // fail CRC are dropped silently.
-  const RX_EXTRA = { 256: 71, 0: 50, 11: 89, 20: 214, 21: 159, 23: 168, 40: 230, 43: 132, 47: 153, 51: 196, 66: 148, 76: 152, 86: 5 };
+  const RX_EXTRA = { 117: 128, 119: 116, 121: 237, 122: 203, 256: 71, 0: 50, 11: 89, 20: 214, 21: 159, 23: 168, 39: 254, 40: 230, 43: 132, 44: 221, 47: 153, 51: 196, 73: 38, 66: 148, 76: 152, 86: 5 };
   function crc16(bytes) {
     let crc = 0xFFFF;
     for (const b of bytes) {
@@ -22,7 +22,7 @@
     while (n > 1 && payload[n - 1] === 0) n--;
     payload = payload.slice(0, n);
     const inc = sim.signKey ? 1 : 0;
-    const hdr = [n, inc, 0, (seq++) & 0xFF, 1, 1, msgId & 0xFF, (msgId >> 8) & 0xFF, (msgId >> 16) & 0xFF];
+    const hdr = [n, inc, 0, (seq++) & 0xFF, sim.sysid || 1, 1, msgId & 0xFF, (msgId >> 8) & 0xFF, (msgId >> 16) & 0xFF];
     const crc = crc16([...hdr, ...payload, EXTRA[msgId]]);
     const f = [0xFD, ...hdr, ...payload, crc & 0xFF, crc >> 8];
     if (!inc) return new Uint8Array(f);
@@ -74,9 +74,47 @@
     const x = asInt ? i32(Math.round(w.lat * 1e7)) : f32(w.lat);
     const y = asInt ? i32(Math.round(w.lon * 1e7)) : f32(w.lon);
     // param1..4, x, y, z, seq, command(16 NAV_WAYPOINT), target sys/comp, frame 3, current, autocontinue, mission_type
-    send(asInt ? 73 : 39, [...f32(0), ...f32(0), ...f32(0), ...f32(0), ...x, ...y, ...f32(w.alt), ...u16(seq), ...u16(16), 255, 190, 3, 0, 1, 0]);
+    const pp = w.p || [0, 0, 0, 0];
+    send(asInt ? 73 : 39, [...f32(pp[0]), ...f32(pp[1]), ...f32(pp[2]), ...f32(pp[3]), ...x, ...y, ...f32(w.alt), ...u16(seq), ...u16(w.cmd ?? 16), 255, 190, w.frame ?? 3, 0, 1, 0]);
   }
   sim.missionItem = missionItem;
+  // ── mission upload (FC side): request items one by one, re-request on loss ──
+  sim.uploads = [];
+  function upRequest() {
+    const u = sim.up; if (!u) return;
+    clearTimeout(u.timer);
+    if (u.tries++ > 8) { sim.up = null; return; }                 // FC gives up silently
+    if (sim.oldRequests) send(40, [...u16(u.next), 255, 190]);
+    else send(51, [...u16(u.next), 255, 190, 0]);
+    u.timer = setTimeout(upRequest, 300);
+  }
+  function onUpload(msgId, p) {
+    const q = new Uint8Array(38); q.set(p.slice(0, 38));
+    const dv = new DataView(q.buffer);
+    if (msgId === 44) {
+      const count = q[0] | (q[1] << 8);
+      if (sim.up && sim.up.count === count && sim.up.next === 0) { upRequest(); return; }
+      if (sim.maxItems != null && count > sim.maxItems) { send(47, [255, 190, 4, 0]); return; }   // NO_SPACE
+      if (sim.up) clearTimeout(sim.up.timer);
+      sim.up = { count, items: [], next: 0, tries: 0, timer: null };
+      if (count === 0) { sim.mission = []; sim.up = null; send(47, [255, 190, 0, 0]); return; }
+      upRequest(); return;
+    }
+    const u = sim.up; if (!u) return;
+    const seq = dv.getUint16(28, true);
+    if (seq !== u.next) return;
+    if (sim.dropItems > 0) { sim.dropItems--; return; }            // lost on the radio: FC re-requests
+    const asInt = msgId === 73;
+    const lat = asInt ? dv.getInt32(16, true) / 1e7 : dv.getFloat32(16, true), lon = asInt ? dv.getInt32(20, true) / 1e7 : dv.getFloat32(20, true);
+    u.items[seq] = { lat, lon, alt: dv.getFloat32(24, true), cmd: dv.getUint16(30, true), frame: q[34],
+      p: [0, 4, 8, 12].map(o => dv.getFloat32(o, true)), msg: msgId };
+    if (sim.rejectSeq === seq) { clearTimeout(u.timer); sim.up = null; send(47, [255, 190, 1, 0]); return; }
+    u.next++; u.tries = 0;
+    if (u.next < u.count) { upRequest(); return; }
+    clearTimeout(u.timer); sim.up = null;
+    sim.mission = u.items; sim.uploads.push(u.items);
+    if (!sim.noFinalAck) send(47, [255, 190, 0, 0]);
+  }
   // ArduPilot fills the extension fields (progress, result_param2, target_system/component)
   const ack = (cmd, res) => send(77, [...u16(cmd), res, 0, 0, 0, 0, 0, 255, 190]);
   const text = (sev, s) => { const b = new Array(51).fill(0); b[0] = sev; for (let i = 0; i < s.length && i < 50; i++) b[1 + i] = s.charCodeAt(i); send(253, b); };
@@ -84,8 +122,19 @@
   // MISSION_CURRENT with total (newer ArduPilot) when the scenario asks for it
   setInterval(() => { if (sim.missionCurrentTotal) send(42, [...u16(0), ...u16(sim.mission.length), 0, 0]); }, 1000);
 
+  // SYS_STATUS with the RC receiver bit. sim.rcViaMavlink models an ELRS/mLRS receiver in
+  // MAVLink mode on a serial port: once a key is set, its unsigned RC is dropped → radio failsafe.
+  setInterval(() => {
+    if (sim.silent || !sim.sysStatus) return;
+    const RC = 0x10000, rcOk = !(sim.rcViaMavlink && sim.signKey);
+    if (sim._rcOk !== undefined && sim._rcOk && !rcOk && sim.fsText !== false) text(2, 'Radio Failsafe');
+    if (sim._rcOk === false && rcOk && sim.fsText !== false) text(6, 'Radio Failsafe Cleared');
+    sim._rcOk = rcOk;
+    const b = [...u32(RC | 0x20), ...u32(RC | 0x20), ...u32((rcOk ? RC : 0) | 0x20), ...u16(200), ...u16(11800), ...u16(0xFFFF), ...new Array(12).fill(0), 90];
+    send(1, b);
+  }, 500);
   // Heartbeat: fixed wing, ArduPilot, custom mode enabled (+0x80 if armed)
-  setInterval(() => send(0, [...u32(sim.mode || 0), 1, 3, 0x01 | (sim.armed ? 0x80 : 0), 3, 3]), 500);
+  setInterval(() => sim.silent || send(0, [...u32(sim.mode || 0), 1, 3, 0x01 | (sim.armed ? 0x80 : 0), 3, 3]), 500);
 
   // ── compass cal model ──
   // Stream gating mirrors ArduPilot: a message flows only if the GCS asked for it
@@ -139,8 +188,28 @@
     sim.log.push({ msg: 76, cmd, p: P });
     switch (cmd) {
       case 511: sim.intervals[P[0]] = P[1]; ack(cmd, 0); break;
+      case 42651: sim.battReset = { mask: P[0], pct: P[1] }; ack(cmd, sim.battResetResult || 0); break;
+      case 512: case 520:
+        ack(cmd, 0);
+        if (!sim.noVersion && (cmd === 520 || Math.round(P[0]) === 148)) {
+          sim.versionRequests = (sim.versionRequests || 0) + 1;
+          const uid = sim.uid || [0x3f, 0x2a, 0x91, 0x07, 0x5c, 0x11, 0xe0, 0x42];
+          const sw = [255, 7, 5, 4];                     // 4.5.7 official, little-endian u32
+          send(148, [...new Array(8).fill(0), ...uid, ...sw, ...new Array(78 - 20).fill(0)]);
+        }
+        break;
       case 176: ack(cmd, 0); break;
-      case 246: ack(cmd, sim.armed ? 4 : 0); break;
+      case 246:
+        ack(cmd, sim.armed ? 4 : 0);
+        if (!sim.armed) {                                  // reboot: quiet for a moment, then come back with SYSID_THISMAV
+          sim.reboots = (sim.reboots || 0) + 1;
+          const sp = sim.params.find(x => x[0] === 'SYSID_THISMAV');
+          if (sp) {                                        // only scenarios that model SYSID_THISMAV go quiet
+            sim.silent = true;
+            setTimeout(() => { sim.sysid = Math.round(sp[1]); sim.silent = false; }, 1500);
+          }
+        }
+        break;
       case 42424: {
         if (sim.armed) { ack(cmd, 4); text(4, 'Disarm to allow compass calibration'); break; }
         ack(cmd, 0);
@@ -225,9 +294,50 @@
     else if (msgId === 23) { sim.log.push({ msg: 23, name: new TextDecoder().decode(p.slice(6, 22)).replace(/\0+$/, ''), value: new DataView(p.buffer, p.byteOffset).getFloat32(0, true) }); onParamMsg(23, p); }
     else if (msgId === 11) sim.log.push({ msg: 11 });
     else if (msgId === 20 || msgId === 21 || msgId === 23) onParamMsg(msgId, p);
+    else if (msgId >= 117 && msgId <= 122) onLogMsg(msgId, p);
+    else if (msgId === 44 || msgId === 73 || msgId === 39) onUpload(msgId, p);
     else if (msgId === 43) send(44, [...u16(sim.mission.length), 255, 190, 0]);
     else if (msgId === 51) { const q = new Uint8Array(5); q.set(p); const seq = q[0] | (q[1] << 8); if (seq < sim.mission.length) missionItem(seq, true); }
     else if (msgId === 40) { const seq = p[0] | (p[1] << 8); if (seq < sim.mission.length) missionItem(seq, false); }
+  }
+
+  // ── Dataflash logs (AP_Logger_MAVLinkLogTransfer): 1-based ids, 90-byte LOG_DATA, disarmed only ──
+  // sim.logs = [{ time, data: Uint8Array }]; scenario.logDrop = fraction of LOG_DATA lost,
+  // scenario.logMute = stop answering, scenario.logRate = packets per 10 ms tick.
+  sim.logs = [];
+  sim.logReq = [];
+  let logTx = null;
+  function logEntry(id) {
+    const n = sim.logs.length, L = sim.logs[id - 1];
+    send(118, [...u32(L ? L.time : 0), ...u32(L ? L.data.length : 0), ...u16(L ? id : 0), ...u16(n), ...u16(n)]);
+  }
+  function onLogMsg(msgId, p) {
+    const q = new Uint8Array(12); q.set(p.slice(0, 12));
+    const dv = new DataView(q.buffer);
+    sim.logReq.push({ msg: msgId, a: dv.getUint32(0, true), b: dv.getUint32(4, true), id: dv.getUint16(8, true) });
+    if (sim.scenario.logMute) return;
+    if (sim.armed) { if (msgId !== 122) sim.statusText && sim.statusText(4, 'Disarm for log download'); return; }
+    if (msgId === 117) {
+      if (!sim.logs.length) return logEntry(0);
+      let a = Math.max(1, dv.getUint16(0, true)), b = Math.min(sim.logs.length, dv.getUint16(2, true));
+      for (let i = a; i <= b; i++) logEntry(i);
+    } else if (msgId === 119) {
+      const ofs = dv.getUint32(0, true), count = dv.getUint32(4, true), id = dv.getUint16(8, true);
+      const L = sim.logs[id - 1]; if (!L) return;
+      let pos = ofs, left = ofs >= L.data.length ? 0 : Math.min(L.data.length - ofs, count);
+      clearInterval(logTx);
+      logTx = setInterval(() => {
+        for (let k = 0; k < (sim.scenario.logRate || 8); k++) {
+          if (sim.armed || sim.scenario.logMute) { clearInterval(logTx); return; }
+          const n = Math.min(90, left);
+          const d = new Array(90).fill(0); for (let i = 0; i < n; i++) d[i] = L.data[pos + i];
+          if (!(sim.scenario.logDrop && Math.random() < sim.scenario.logDrop)) send(120, [...u32(pos), ...u16(id), n, ...d]);
+          pos += n; left -= n;
+          if (n < 90 || left <= 0) { clearInterval(logTx); return; }
+        }
+      }, 10);
+    } else if (msgId === 121) { sim.logs = []; }
+    else if (msgId === 122) { clearInterval(logTx); }
   }
 
   function paramValue(i) {

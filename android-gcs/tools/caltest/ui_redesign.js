@@ -68,8 +68,8 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('cleared once armed', await page.evaluate(() => !$id('prearm').classList.contains('show')));
   console.log('▶ menu and pages');
   await page.click('#menu-btn');
-  check('menu opens with 9 tiles', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 9));
-  await page.click('#menu-tiles .m-tile:nth-child(7)');
+  check('menu opens with 12 tiles and a Settings gear', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 12 && !!document.getElementById('menu-settings')));
+  await page.click('#menu-tiles .m-tile:nth-child(8)');
   check('Connection page opens, menu closes', await page.evaluate(() => $id('page-conn').classList.contains('open') && !document.body.classList.contains('menu-open')));
   check('connection shows live link', await page.evaluate(() => $id('cn-state').textContent === 'Connected'));
   await page.evaluate(() => closePage());
@@ -102,7 +102,9 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
     tele.missionItems = [{ seq: 1, lat: -26.646, lon: 153.063, alt: 60 }, { seq: 2, lat: -26.643, lon: 153.07, alt: 120 }, { seq: 3, lat: -26.647, lon: 153.075, alt: 120 }, { seq: 4, lat: -26.651, lon: 153.07, alt: 100 }];
     tele.wpCur = 2; _pushNotif(true); });
   let n = await page.evaluate(() => window.__notif.at(-1));
-  check('pushed 10 fields to the native side', n && n.length === 10, n && n.length);
+  check('pushed 12 fields to the native side', n && n.length === 12, n && n.length);
+  const mets = n[10].split('\u001e').map(e => e.split('\u001d'));
+  check('Android 17 metrics: height, speed, battery (safe)', JSON.stringify(mets) === JSON.stringify([['Height', 'i', '120', 'm', '0'], ['Speed', 'i', '61', 'km/h', '0'], ['Battery', 'i', '64', '%', '2']]) && n[11] === '0', JSON.stringify(mets));
   check('title: mode, armed, height, speed', n[0] === 'AUTO · Armed · 120 m · 61 km/h', n[0]);
   check('text: battery, home, flight time', /^64% battery · \d+ m from home · 12:0\d flying$/.test(n[1]), n[1]);
   check('expanded lines incl. waypoint', /ALT 120 m · SPEED 61 km\/h/.test(n[2]) && /Heading to WP 2 of 4/.test(n[2]), JSON.stringify(n[2]));

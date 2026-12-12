@@ -19,9 +19,18 @@
         android:glEsVersion="0x00020000"
         android:required="true" />
 
+    <!-- Android 11+ package visibility: lets voice callouts find the text-to-speech engine -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="AeroNav GCS"
         android:theme="@style/Theme.AppCompat.NoActionBar">
 

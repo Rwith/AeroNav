@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <color android:color="#FF39FF14"/>
+    </background>
+    <foreground>
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+                <path android:pathData="M54,25L83,80L54,67L25,80Z" android:fillColor="#FF0D1117" android:strokeColor="#FF0D1117" android:strokeWidth="3" android:strokeLineJoin="round"/>
+                <path android:pathData="M41,62L54,56L67,62" android:strokeColor="#FF39FF14" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+                <path android:pathData="M30.08,86.16a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M38.59,84.78a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M47.73,84.09a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M57.07,84.09a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M66.21,84.78a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M74.72,86.16a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0" android:fillColor="#8C0D1117"/>
+            </group>
+        </vector>
+    </foreground>
+    <monochrome>
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+                <path android:pathData="M54,25L83,80L54,67L25,80Z" android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineJoin="round"/>
+            </group>
+        </vector>
+    </monochrome>
+</adaptive-icon>

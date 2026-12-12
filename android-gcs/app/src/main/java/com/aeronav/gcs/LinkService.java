@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 import java.util.Locale;
 
 public class LinkService extends Service {
@@ -164,6 +165,10 @@ public class LinkService extends Service {
         b.addExtras(ex);
         if (Build.VERSION.SDK_INT >= 36) {
             Live.apply(b, f[3], toInt(f[5]), toInt(f[6]), planeIcon());
+            // Android 17: height / speed / battery as metrics (AUTO missions keep the waypoint progress bar)
+            if (Build.VERSION.SDK_INT >= 37 && toInt(f[5]) <= 0 && f.length >= 12) {
+                Metrics.apply(b, f[10], toInt(f[11]));
+            }
         }
         updateWarn(f);
         return b.build();
@@ -298,6 +303,43 @@ public class LinkService extends Service {
             ps.setProgress(prog);
             ps.setProgressTrackerIcon(icon);
             b.setStyle(ps);
+        }
+    }
+
+    /** Android 17: up to three metrics (Notification.MetricStyle). Only called on API 37+.
+     *  spec: entries joined by U+001E; each is label, kind (i|f), value, unit, semantic (0–4) joined by U+001D. */
+    static final class Metrics {
+        static boolean apply(Notification.Builder b, String spec, int critical) {
+            try {
+                Notification.MetricStyle ms = new Notification.MetricStyle();
+                int n = 0;
+                for (String e : spec.split("\u001e", -1)) {
+                    if (n >= 3) break;
+                    String[] p = e.split("\u001d", -1);
+                    if (p.length < 5) continue;
+                    CharSequence unit = p[3].length() > 0 ? p[3] : null;
+                    Notification.Metric.MetricValue v = "f".equals(p[1])
+                            ? new Notification.Metric.FixedFloat(Float.parseFloat(p[2]), unit, 1, 1)
+                            : new Notification.Metric.FixedInt(Integer.parseInt(p[2]), unit);
+                    int sem;
+                    switch (Integer.parseInt(p[4])) {
+                        case 1: sem = Notification.SEMANTIC_STYLE_INFO; break;
+                        case 2: sem = Notification.SEMANTIC_STYLE_SAFE; break;
+                        case 3: sem = Notification.SEMANTIC_STYLE_CAUTION; break;
+                        case 4: sem = Notification.SEMANTIC_STYLE_DANGER; break;
+                        default: sem = Notification.SEMANTIC_STYLE_UNSPECIFIED;
+                    }
+                    ms.addMetric(new Notification.Metric(v, p[0], sem));
+                    n++;
+                }
+                if (n == 0) return false;
+                if (critical >= 0 && critical < n) ms.setCriticalMetric(critical);
+                b.setStyle(ms);
+                return true;
+            } catch (Throwable t) {
+                Log.w("AeroNavLink", "MetricStyle failed", t);
+                return false;
+            }
         }
     }
 

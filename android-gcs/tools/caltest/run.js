@@ -323,8 +323,8 @@ Object.assign(scenarios, {
   async signing_end_to_end(browser) {
     const inbound = JSON.parse(fs.readFileSync(path.join(__dirname, 'inbound_signed.json'), 'utf8'));
     const { page, errors } = await boot(browser, {});
-    page.on('dialog', d => d.accept());                 // "send key over Wi-Fi?" confirm
     await page.evaluate(() => { setSigningPassphrase('field-test-passphrase'); sendKeyToAircraft(); });
+    await page.click('#ask-ok');                        // in-app "send the signing key?" confirm
     await sleep(2000);
     let r = await page.evaluate(() => ({
       fcKey: window.__sim.signKey ? Array.from(window.__sim.signKey) : null,
@@ -365,6 +365,7 @@ Object.assign(scenarios, {
     await page.evaluate(() => { window.__sim.armed = false; });
     await sleep(1200);
     await page.evaluate(() => disableSigningOnAircraft());
+    await page.click('#ask-ok');
     await sleep(800);
     r = await page.evaluate(() => window.__sim.signKey);
     check('disable on aircraft (all-zero key) works', r === null);
@@ -438,7 +439,9 @@ Object.assign(scenarios, {
     // out-of-range warning asks first (dialog dismissed → nothing written)
     await page.evaluate(() => { const r = [...document.querySelectorAll('.tn-row')].find(x => x.querySelector('.tn-pname').textContent.startsWith('RLL_RATE_P')); const i = r.querySelector('.tn-val'); i.value = '2'; tuneTyped('RLL_RATE_P', i); });
     check('out-of-range value flagged red', await page.evaluate(() => !!document.querySelector('.tn-row.out')));
-    await page.evaluate(() => tuneWriteAll()); await sleep(500);
+    await page.evaluate(() => tuneWriteAll()); await sleep(200);
+    dialogs.push(await page.evaluate(() => document.getElementById('ask-modal').classList.contains('open') ? document.getElementById('ask-b').textContent : ''));
+    await page.click('#ask-no'); await sleep(300);
     r = await page.evaluate(() => window.__sim.params.find(x => x[0] === 'RLL_RATE_P')[1]);
     check('out-of-range write needs confirmation (cancelled → not written)', dialogs.some(m => /Outside the usual range/.test(m)) && Math.abs(r - 0.085) < 1e-6, String(r));
     await page.evaluate(() => tuneRevertAll());
@@ -475,6 +478,9 @@ Object.assign(scenarios, {
           (await page.locator('.tn-row.changed', { has: page.locator('.tn-pname', { hasText: /^RLL_RATE_I\b/ }) }).count()) === 1);
     check('Reboot FC button in Setup header', await page.locator('#params-reboot-btn').isVisible());
     await page.click('#params-reboot-btn');
+    await sleep(200);
+    lastDialog = await page.evaluate(() => document.getElementById('ask-t').textContent + '\n' + document.getElementById('ask-b').textContent);
+    await page.click('#ask-ok');
     await sleep(400);
     let r = await page.evaluate(() => window.__sim.log.filter(x => false).length + window.__sim.rx.filter(x => x.msg === 76 && new DataView(new Uint8Array(x.raw).buffer).getUint16(x.raw[0] === 0xFE ? 6 + 28 : 10 + 28, true) === 246).length);
     check('reboot confirmed and MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN sent', r >= 1 && /Reboot the flight controller/.test(lastDialog), r + ' sent');

@@ -27,11 +27,14 @@ public class UpdateChecker {
     private static final Pattern DIGIT_RUN = Pattern.compile("(\\d+)");
     private static final String FILEPROVIDER_AUTHORITY = "com.aeronav.gcs.fileprovider";
     private static final int READ_TIMEOUT_MS = 8000;
-    private static final String RELEASES_URL = "https://api.github.com/repos/Rwith/AeroNav/releases/latest";
+    private static final String RELEASES_URL = "https://api.github.com/repos/Rwith/AeroNav/releases?per_page=30";
     private static final String TAG = "AeroNavUpdater";
     private final Activity activity;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     public volatile String latestApkUrl;
+    public volatile String latestJson;
+    /** Set by Android.cancelUpdate(); the download loop stops with "Cancelled". */
+    static volatile boolean cancel;
     public volatile String latestNotes;
     public volatile String latestVersion;
 
@@ -78,7 +81,13 @@ public class UpdateChecker {
                     return;
                 }
                 String body = readAll(conn.getInputStream());
-                JSONObject root = new JSONObject(body);
+                // The repo also holds desktop releases (and "latest" belongs to the desktop updater),
+                // so pick the newest non-draft release that has an .apk attached.
+                JSONObject root = pickRelease(body);
+                if (root == null) {
+                    cb.onResult(false, null, null);
+                    return;
+                }
                 String tag = root.optString("tag_name", "");
                 String notes = root.optString("body", "");
                 String apkUrl = pickApkAsset(root.optJSONArray("assets"));
@@ -86,6 +95,7 @@ public class UpdateChecker {
                 this.latestVersion = latest;
                 this.latestNotes = notes;
                 this.latestApkUrl = apkUrl;
+                this.latestJson = root.toString();   // release name, date, size and link for the Updates page
                 boolean newer = isNewer(latest, currentVersion);
                 Log.i(TAG, "Latest=" + latest + " current=" + currentVersion + " newer=" + newer + " apk=" + apkUrl);
                 cb.onResult(newer && apkUrl != null, latest, notes);
@@ -137,7 +147,9 @@ public class UpdateChecker {
                     int written = 0;
                     int lastReport = 0;
                     int n;
-                    while ((n = in.read(buf)) > 0) {
+                    while (true) {
+                        if (cancel) throw new java.io.IOException("Cancelled");
+                        if ((n = in.read(buf)) <= 0) break;
                         out.write(buf, 0, n);
                         written += n;
                         // Report roughly every 2%
@@ -213,8 +225,36 @@ public class UpdateChecker {
         return null;
     }
 
+    /** Newest non-draft, non-prerelease release with an .apk asset, by version number in its tag. */
+    static JSONObject pickRelease(String body) throws Exception {
+        JSONArray arr = new JSONArray(body);
+        JSONObject best = null;
+        String bestV = "";
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject r = arr.optJSONObject(i);
+            if (r == null || r.optBoolean("draft") || r.optBoolean("prerelease")
+                    || pickApkAsset(r.optJSONArray("assets")) == null) {
+                continue;
+            }
+            String v = stripV(r.optString("tag_name", ""));
+            if (best == null || isNewer(v, bestV)) {
+                best = r;
+                bestV = v;
+            }
+        }
+        return best;
+    }
+
+    /** Version part of a tag: drops any prefix before the first digit ("v2026.12.7", "android-v2026.12.7"). */
     private static String stripV(String tag) {
-        return tag == null ? "" : (tag.length() <= 0 || !(tag.charAt(0) == 'v' || tag.charAt(0) == 'V')) ? tag : tag.substring(1);
+        if (tag == null) {
+            return "";
+        }
+        int i = 0;
+        while (i < tag.length() && !Character.isDigit(tag.charAt(i))) {
+            i++;
+        }
+        return tag.substring(i);
     }
 
     static boolean isNewer(String a, String b) {

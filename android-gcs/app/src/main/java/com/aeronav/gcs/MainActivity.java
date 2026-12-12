@@ -60,6 +60,8 @@ public class MainActivity extends Activity {
     boolean videoFull = false;
     /** Running activity, so the link notification's RTL button can reach the page. */
     static volatile MainActivity instance;
+    /** Camera cut-out insets for the page, set by Insets. */
+    static volatile String safeArea;
     // Fullscreen video: mini-map swiped away (tap the video to bring it back)
     boolean miniMapHidden = false;
     float mapDownX, mapDownY;
@@ -89,6 +91,14 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        FileIO.result(this, requestCode, resultCode, data);
+        Backup.result(this, requestCode, resultCode, data);
+        Chrome.fileResult(this, requestCode, resultCode, data);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
@@ -96,6 +106,10 @@ public class MainActivity extends Activity {
         getWindow().setFlags(1024, 1024);
         getWindow().getDecorView().setSystemUiVisibility(5894);
         this.webView = new WebView(this);
+        this.webView.setOnApplyWindowInsetsListener(new Insets(this));
+        // Back gesture (Android 13+): the page decides what "back" means
+        if (Build.VERSION.SDK_INT >= 33)
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, new BackCb(this));
         this.videoRoot = new FrameLayout(this);
         this.videoRoot.setBackgroundColor(0xFF000000);
         this.videoRoot.addView(this.webView, new FrameLayout.LayoutParams(-1, -1));
@@ -178,7 +192,7 @@ public class MainActivity extends Activity {
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setBuiltInZoomControls(false);
         ws.setSupportZoom(false);
-        this.webView.setWebChromeClient(new WebChromeClient());
+        this.webView.setWebChromeClient(new Chrome(this));   // camera for the AR finder
         this.webView.addJavascriptInterface(new Bridge(), "Android");
         this.webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -304,6 +318,10 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == Chrome.REQ_CAMERA) {
+            Chrome.reportCamera(this, results.length > 0 && results[0] == 0);
+            return;
+        }
         if (code == 78 && this.videoFeed != null) {
             VideoFeed videoFeed = this.videoFeed;
             boolean z = false;
@@ -570,6 +588,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        new Voice(this, null, false).run();   // release the text-to-speech engine
         if (instance == this) {
             instance = null;
         }
@@ -759,6 +778,10 @@ public class MainActivity extends Activity {
         s.close();
     }
 
+    /** Back button on older Android (and 13–15 without predictive back). */
+    @Override
+    public void onBackPressed() { new Back(this).go(); }
+
     void jsCall(final String js) {
         runOnUiThread(() -> this.webView.evaluateJavascript(js, null));
     }
@@ -820,6 +843,74 @@ public class MainActivity extends Activity {
         public void setNotif(String s) {
             LinkService.Tele.nRaw = s;
             LinkService.Tele.nMs = System.currentTimeMillis();
+        }
+
+        /** Voice callouts: speak text with Android text-to-speech (urgent = interrupt). */
+        @JavascriptInterface
+        public void speak(String text, boolean urgent) {
+            if (text != null) runOnUiThread(new Voice(MainActivity.this, text, urgent));
+        }
+
+        /** Voice callouts with a chosen voice ("" = phone default), speed and pitch. */
+        @JavascriptInterface
+        public void speakWith(String text, boolean urgent, String voice, float rate, float pitch) {
+            if (text == null) return;
+            Voice v = new Voice(MainActivity.this, text, urgent);
+            v.vname = voice;
+            v.rate = rate;
+            v.pitch = pitch;
+            runOnUiThread(v);
+        }
+
+        /** Installed text-to-speech voices, returned to window.onVoices(list, defaultName). */
+        @JavascriptInterface
+        public void listVoices() {
+            Voice v = new Voice(MainActivity.this, null, false);
+            v.list = true;
+            runOnUiThread(v);
+        }
+
+        /** Mission planner: export a .waypoints file through the system "save as" picker. */
+        @JavascriptInterface
+        public void saveFile(String name, String text) {
+            FileIO.pending = text;
+            runOnUiThread(new FileIO(MainActivity.this, 1, name));
+        }
+
+        // ── Flight backup folder (see Backup) ──
+        @JavascriptInterface
+        public void pickBackupFolder() { runOnUiThread(new Backup(MainActivity.this)); }
+
+        @JavascriptInterface
+        public String backupFolder() { return Backup.folderName(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean backupWrite(String name, String text) { return Backup.write(MainActivity.this, name, text); }
+
+        @JavascriptInterface
+        public String backupList() { return Backup.list(MainActivity.this); }
+
+        @JavascriptInterface
+        public String backupRead(String name) { return Backup.read(MainActivity.this, name); }
+
+        // Flight-controller log download (.bin): the backup folder if set, else Download/AeroNav
+        @JavascriptInterface
+        public String logOpen(String name) { return LogFile.open(MainActivity.this, name); }
+
+        @JavascriptInterface
+        public boolean logWrite(double offset, String b64) { return LogFile.write(offset, b64); }
+
+        @JavascriptInterface
+        public String logClose(boolean keep) { return LogFile.close(MainActivity.this, keep); }
+
+        /** Camera cut-out safe insets in CSS px: "left,top,right,bottom" (see Insets). */
+        @JavascriptInterface
+        public String safeArea() { String s = safeArea; return s != null ? s : "0,0,0,0"; }
+
+        /** Mission planner: import a .waypoints file through the system file picker. */
+        @JavascriptInterface
+        public void openFile() {
+            runOnUiThread(new FileIO(MainActivity.this, 2, ""));
         }
 
         /** Page asks to enter (true) or leave (false) full-screen video. Ignored if no video is live. */
@@ -922,7 +1013,39 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startUpdate() {
+            UpdateChecker.cancel = false;
             MainActivity.this.runOnUiThread(MainActivity.this::startUpdateDownload);
+        }
+
+        /** AR finder: asks for the camera if needed; answers window.onCameraPerm(ok). */
+        @JavascriptInterface
+        public void requestCamera() {
+            MainActivity.this.runOnUiThread(new Chrome(MainActivity.this));
+        }
+
+        /** Stops a running update download (it reports onUpdateStatus('error','Cancelled')). */
+        @JavascriptInterface
+        public void cancelUpdate() {
+            UpdateChecker.cancel = true;
+        }
+
+        /** The release found by the last check, as GitHub's JSON (name, published_at, html_url, assets). */
+        @JavascriptInterface
+        public String getUpdateInfo() {
+            UpdateChecker u = MainActivity.this.updater;
+            return u == null || u.latestJson == null ? "" : u.latestJson;
+        }
+
+        /** Opens a GitHub page (release notes) in the browser; anything else is ignored. */
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://github.com/")) return;
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                MainActivity.this.startActivity(i);
+            } catch (Exception ignored) {
+            }
         }
 
         @JavascriptInterface
