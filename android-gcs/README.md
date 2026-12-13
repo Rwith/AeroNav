@@ -31,6 +31,75 @@ Library versions: AppCompat 1.6.1 and Core 1.13.1 come from the APK's metadata. 
 
 The in-app updater reads releases from `github.com/Rwith/AeroNav`.
 
+## Telemetry rate Auto: better ELRS detection, steps down on a struggling link (v2026.12.12.14)
+- `trShared()`: a link shared with the sticks is RSSI_TYPE = 5 **or** any `SERIALn_PROTOCOL` 1/2 with
+  `SERIALn_BAUD` = 460 (ExpressLRS's ArduPilot setting; SiK runs at 57). Auto reads RSSI_TYPE and
+  SERIAL1–7 PROTOCOL/BAUD if the parameters aren't loaded. Shared → 1 a second.
+- `_trWatch()` (every 2 s, Auto only): over a 8–12 s window, ≥ 8 % packet loss (MAVLink sequence gaps,
+  ≥ 40 packets) or RADIO_STATUS txbuf averaging < 40 % free steps the rate down 5 → 2 → 1 a second
+  (log line + toast; Settings says why). Waits 10 s after any rate change and skips parameter downloads.
+  Stays down until a rate is picked in Settings or the app restarts. A rate you pick is never changed.
+- Tests: `tools/caltest/trate2_test.js` (16).
+
+## OSD: HD grid size done automatically (v2026.12.12.13)
+- OSD_TYPE = 5 (MSP DisplayPort) only: each enabled screen still at 30×16 is set to 50×18
+  (`OSDn_TXT_RES = 1`, fine on DJI, Walksnail and HDZero; 60×22 stays manual as it garbles HDZero) and its
+  items are spread out to fit, as edits waiting for Write. A note under the preview says so.
+- `_osdRescale`: an item's left edge is scaled across the room it has (grid width − item width) and its row
+  across the rows, so corners stay corners. Screens already laid out beyond 30×16 only get the size change.
+- Changing the grid by hand moves the items the same way; the HD / Analog buttons (OSD off) write the grid
+  and positions with the type, then reboot once the FC has them all.
+- Analog + HD together (OSD_TYPE2) is labelled as such and left alone.
+- Tests: `tools/caltest/osdhd_test.js` (22).
+
+## HD video no longer drops telemetry (v2026.12.12.12)
+- `UsbLink.dropAv`: devices with a video (class 14) or audio (class 1) interface are never opened as
+  a telemetry radio (goggles, video receivers and capture cards can expose a CDC serial port).
+- A USB serial device that opens no longer stops Wi-Fi UDP. `MainActivity.promoteUsb()` switches
+  over only when `feedLinkParser` hears an aircraft heartbeat on it; a USB device that never carried
+  telemetry going away changes nothing.
+- `NetBind.bind`: the UDP socket is tied to the Android network whose subnet holds the aircraft's
+  address (on start, and again when the FC is auto-detected), so a USB network device or mobile data
+  becoming the default network can't take the traffic. No match (phone as hotspot) → unchanged.
+- Native only; can't be exercised by the browser tests. `NetBind.same` checked with a plain Java test.
+
+## Offline maps (v2026.12.12.9)
+- Every satellite **and label** tile the map shows is kept in IndexedDB `aeronav-tiles-v2`
+  (`i/z/x/y`, `l/z/x/y` → `{b, t, f, n}`, index on `t`) and served from there first. The flight report,
+  mini-map and video map use the same `CachedLayer`.
+- Size limit (Menu → Offline maps: 256 MB–4 GB, default 1 GB); over it, least recently used tiles are
+  removed down to 90 %. Running total kept in the `meta` store. "Save maps as I look at them" can be switched off.
+- No signal and a tile missing → the nearest saved tile from up to 6 zooms out is enlarged; a toast says
+  "No internet · showing your saved map". Tiles older than 180 days are re-fetched in the background.
+- **Check an area:** coverage of the map view per zoom (current zoom, 10–16, up to 19), and **Show gaps** draws a
+  dashed red box on each unsaved tile at the current zoom; boxes clear as tiles save.
+- No "download this area": Esri's World Imagery terms don't allow bulk/offline export outside Esri's
+  own tools (its "for Export" layer needs an ArcGIS account and Esri software), so areas are saved by viewing them.
+- The old `aeronav-tiles-v1` cache (imagery only, no limit) is moved across once, then deleted.
+- Tests: `tools/caltest/offline_test.js` (24).
+
+## Splash, update check on start-up, Christmas theme (v2026.12.12.8)
+- **Splash (Android 12+):** `Theme.AeroNav` (`res/values-v31/themes.xml`) gives the system splash navy `#0D1117`,
+  the plain neon mark (`drawable/splash_mark.xml`, inside the 2/3 safe circle) and "AeroNav / Ground Control"
+  (`drawable-xxxhdpi/splash_brand.png`, 200×80 dp). Older Android gets the navy window background.
+- **Hand-over:** `Splash.java` holds the first frame (OnPreDrawListener) until the page calls
+  `Android.splashDone()`, 4 s at most. The page's `#boot` screen is drawn identically, so the switch doesn't show.
+- **Update check:** with "Check for updates" on, `#boot` asks GitHub straight away and waits up to ~3.2 s.
+  Update found and not skipped → the mark slides left (up on a tall screen) and the update comes in beside it:
+  Update now / Later / What's new. Up to date, offline (quietly, nothing logged), no answer, checks off → into the map
+  (after 0.7 s at least). Gets out of the way at once if the aircraft reports armed (app restarted mid-flight).
+- **Christmas theme (1 Dec – 6 Jan):** small bulbs sitting on the top bar's bottom edge (inside the gap above the map
+  cards, behind every widget, taps pass through, still while armed), a Santa hat on the Menu button's corner, snow and a
+  hat on the loading screen. Settings → Screen & alerts → Christmas theme (`gcs.xmasOff`); the row only shows in season.
+- The loading screen shows the running version under the name (v2026.12.12.10).
+- Tests: `tools/caltest/boot_test.js` (38).
+
+## Release notes rendering (v2026.12.12.7)
+
+Updates → What's new now renders markdown **tables** and **numbered lists**. It also renders release notes that were pasted into GitHub as formatted text, which GitHub stores as HTML (`<html><body><!--StartFragment-->…`).
+
+That HTML goes through `_updHtml`, which keeps only headings, paragraphs, lists, bold/italic, code, tables and line breaks, with no attributes. Scripts, images, links, `on*` handlers and styles never reach the page, and loose text is wrapped in paragraphs. Test: `notes_test.js` (10).
+
 ## Telemetry rate setting (v2026.12.12.6)
 
 **Settings → Telemetry link → Telemetry rate** (`telrate.js`, `gcs.telemRate`) decides what the app asks the aircraft to send. It replaces the Flights "Detail" control, which now just shows the result and links to Settings.

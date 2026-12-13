@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
     volatile boolean udpActive = false;
     volatile boolean pageReady = false;
     volatile boolean usbActive = false;
+    volatile String usbDesc;
     volatile boolean jsConnected = false;
     boolean notifPermAsked = false;
     final ConcurrentHashMap<Integer, Long> vehiclesSeen = new ConcurrentHashMap<>();
@@ -183,6 +184,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(this.videoRoot);
+        Splash.install(this);
         WebSettings ws = this.webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -225,23 +227,24 @@ public class MainActivity extends Activity {
         this.usbLink = new UsbLink(this, new UsbLink.Listener() {
             @Override
             public void onUsbData(byte[] data, int offset, int length) {
-                MainActivity.this.feedLinkParser(data, offset, length);
+                if (MainActivity.this.feedLinkParser(data, offset, length)) MainActivity.this.promoteUsb();
                 String b64 = Base64.encodeToString(data, offset, length, 2);
                 MainActivity.this.jsCall("window.onUdpData&&window.onUdpData('" + b64 + "','usb')");
             }
 
             @Override
             public void onUsbStatus(boolean connected, String description) {
-                MainActivity.this.usbActive = connected;
-                if (!connected) {
+                if (connected) {
+                    // Opened: keep Wi-Fi telemetry running until this device sends an aircraft
+                    // heartbeat (an HD video receiver or goggles can show up as a serial port too)
+                    MainActivity.this.usbDesc = description;
+                    Log.d(MainActivity.TAG, "USB serial open, waiting for an aircraft: " + description);
+                } else if (MainActivity.this.usbActive) {
+                    MainActivity.this.usbActive = false;
                     Log.d(MainActivity.TAG, "USB link down - falling back to UDP");
                     MainActivity.this.jsCall("window.onUdpStatus&&window.onUdpStatus(false,'',0,0)");
                     MainActivity.this.startUdp();
-                } else {
-                    MainActivity.this.stopUdp();
-                    Log.d(MainActivity.TAG, "USB link up: " + description);
-                    MainActivity.this.jsCall("window.onUdpStatus&&window.onUdpStatus(true,'usb',0,0)");
-                }
+                }   // else: it never carried telemetry, Wi-Fi is still running
             }
         });
         registerUsbReceiver();
@@ -708,6 +711,15 @@ public class MainActivity extends Activity {
         return s == null ? "" : s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "");
     }
 
+    /** A USB serial device has sent a real aircraft heartbeat: switch telemetry over to it. */
+    void promoteUsb() {
+        if (this.usbActive) return;
+        this.usbActive = true;
+        stopUdp();
+        Log.d(TAG, "USB link up (aircraft heard): " + this.usbDesc);
+        jsCall("window.onUdpStatus&&window.onUdpStatus(true,'usb',0,0)");
+    }
+
     void startUdp() {
         stopUdp();
         if (this.usbActive) {
@@ -722,6 +734,7 @@ public class MainActivity extends Activity {
                 s.setBroadcast(true);
                 s.bind(new InetSocketAddress(this.recvPort));
                 this.udpSocket = s;
+                NetBind.bind(this, s, this.fcIp);   // keep it on the aircraft's network
                 Log.d(TAG, "UDP socket bound on port " + this.recvPort);
                 if (this.pageReady) {
                     jsCall("window.onUdpStatus&&window.onUdpStatus(true,'" + this.fcIp + "'," + this.recvPort + "," + this.sendPort + ")");
@@ -741,6 +754,7 @@ public class MainActivity extends Activity {
                         peerDetected = true;
                         String srcIp = pkt.getAddress().getHostAddress();
                         int srcPort = pkt.getPort();
+                        NetBind.bind(this, this.udpSocket, srcIp);
                         Log.d(TAG, "Auto-detected FC at " + srcIp + ":" + srcPort);
                         this.fcIp = srcIp;
                         this.sendPort = srcPort;
@@ -892,6 +906,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String backupRead(String name) { return Backup.read(MainActivity.this, name); }
+
+        // The page has drawn its loading screen: Android's splash can go
+        @JavascriptInterface
+        public void splashDone() { Splash.done(MainActivity.this); }
 
         // Flight-controller log download (.bin): the backup folder if set, else Download/AeroNav
         @JavascriptInterface

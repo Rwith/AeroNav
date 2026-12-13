@@ -1384,6 +1384,18 @@ body.planning #upd-ready,body.video-full #upd-ready,body.menu-open #upd-ready{di
 .ud-perm{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:11px;background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.4);font-size:12px;line-height:1.4;color:#f0c96b}
 .ud-perm.hot{background:rgba(240,165,0,.16);border-color:var(--c-amber)}
 .ud-perm svg{flex:none;margin-top:1px}
+/* Release notes: numbered lists and tables (2026.12.12.7) */
+.ud-notes ol{margin:4px 0 0;padding:0 0 0 26px;font-size:12.5px;line-height:1.45;color:#c9d1d9}
+.ud-notes ol ul,.ud-notes ul ol{padding-left:18px;margin-top:2px}
+.ud-notes li{margin:2px 0}
+.ud-notes i{font-style:italic}
+.upd-tbl{margin:8px 0 2px;overflow-x:auto;border:1px solid #30363d;border-radius:8px}
+.upd-tbl table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.4;color:#c9d1d9}
+.upd-tbl th{background:#161b22;color:#e6edf3;font-weight:800;text-align:left;white-space:nowrap}
+.upd-tbl th,.upd-tbl td{padding:6px 9px;border-top:1px solid #21262d;vertical-align:top}
+.upd-tbl tr:first-child th,.upd-tbl tr:first-child td{border-top:none}
+.upd-tbl td+td,.upd-tbl th+th{border-left:1px solid #21262d}
+.upd-tbl td:first-child{font-weight:700;color:#e6edf3;white-space:nowrap}
 
 /* ── Flight aids (2026.12.7.7) ── */
 .fa-ring-lbl{display:inline-block;padding:1px 6px;border-radius:6px;border:1.5px solid #3fb950;background:rgba(13,17,23,.8);color:#3fb950;font:800 10px/14px system-ui,sans-serif;letter-spacing:1px;white-space:nowrap}
@@ -1621,6 +1633,8 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
 #osd-write:disabled,#osd-undo:disabled{opacity:.4}
 @media (max-width:700px){.osd-body{flex-direction:column}.osd-side{width:auto;flex:1}}
 @media (max-height:460px){.osd-side{width:250px}.osd-nudge button{width:34px;height:34px}}
+.osd-auto{color:#58a6ff;flex-basis:100%}
+.osd-auto b{color:#e6edf3}
 
 /* Logs page: Messages | Aircraft logs (.bin download) */
 #logs-tabs button.on{background:#13233a;color:var(--c-text);box-shadow:inset 0 -2px 0 var(--c-blue)}
@@ -1667,9 +1681,114 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
 .fl-op-busy{margin-top:8px}.fl-op-busy b{font-size:12.5px;color:#e6edf3}
 .fl-op-more{background:none;border:none;color:#58a6ff;font-size:12.5px;font-weight:700;padding:8px 0;cursor:pointer}
 .fl-src{color:#d2a8ff}
+html{background:#0d1117}
+/* Loading screen: same navy, mark and name as Android's splash, so the hand-over doesn't show */
+#boot{position:fixed;inset:0;z-index:200000;background:#0d1117;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;transition:opacity .35s ease}
+#boot.off{opacity:0;pointer-events:none}
+#boot.gone{display:none}
+#boot .boot-brand{position:absolute;left:50%;top:50%;width:124px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;transition:left .55s cubic-bezier(.2,.8,.2,1),top .55s cubic-bezier(.2,.8,.2,1)}
+#boot .boot-mark{width:124px;height:131px;display:block}
+#boot .boot-name{position:absolute;left:0;right:0;bottom:max(48px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;transition:opacity .3s,right .55s cubic-bezier(.2,.8,.2,1)}
+#boot .boot-name b{font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:700;color:#e6edf3;letter-spacing:.5px}
+#boot .boot-name span{font-size:10px;font-weight:700;letter-spacing:3px;color:#8b949e}
+#boot .boot-status{position:absolute;left:0;right:0;top:calc(50% + 92px);text-align:center;font-size:12px;color:#8b949e;opacity:0;transition:opacity .4s}
+#boot.slow .boot-status{opacity:1}
+/* Update found: the mark slides left (up on a tall screen) and the update panel comes in */
+#boot .boot-upd{position:absolute;left:46%;right:max(28px,var(--sa-r,0px));top:50%;max-width:440px;transform:translate(24px,-50%);opacity:0;pointer-events:none;
+  transition:opacity .4s .15s,transform .5s .15s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:6px;color:#e6edf3}
+#boot.upd .boot-brand{left:23%}
+#boot.upd .boot-name{right:54%}
+#boot.upd .boot-status{opacity:0}
+#boot.upd .boot-upd{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+#boot .boot-k{margin:0;font-size:11px;font-weight:800;letter-spacing:1.6px;color:#3fb950}
+#boot h2{margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
+#boot .boot-ver{margin:0;font-size:12.5px;color:#8b949e;font-variant-numeric:tabular-nums}
+#boot .boot-list{margin:4px 0 2px;padding:0 0 0 18px;font-size:13px;line-height:1.45;color:#c9d1d9}
+#boot .boot-list li{margin:1px 0}
+#boot .boot-btns{display:flex;gap:10px;margin-top:8px}
+#boot .boot-btns button{height:46px;border-radius:12px;font-size:15px;font-weight:800;padding:0 20px;cursor:pointer}
+#boot .boot-go{flex:1;background:#238636;border:1px solid #2ea043;color:#fff}
+#boot .boot-later{background:#161b22;border:1px solid #30363d;color:#e6edf3}
+#boot .boot-notes{align-self:flex-start;background:none;border:none;color:#58a6ff;font-size:13px;font-weight:700;padding:8px 0;cursor:pointer}
+@media (max-aspect-ratio:1/1){
+  #boot.upd .boot-brand{left:50%;top:24%}
+  #boot.upd .boot-name{right:0;opacity:0}
+  #boot .boot-upd{left:24px;right:24px;top:auto;bottom:max(32px,env(safe-area-inset-bottom));max-width:none;transform:translateY(24px)}
+  #boot.upd .boot-upd{transform:none}
+}
+@media (max-height:420px){ #boot.upd .boot-name{opacity:0} #boot.upd .boot-brand{top:50%} }
+#boot .boot-name em{margin-top:6px;font-style:normal;font-size:11px;color:#6e7681;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+/* AeroNav Christmas theme (1 Dec – 6 Jan): only in places nothing else uses */
+#xmas{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none;z-index:590;overflow:visible}
+#xmas svg{display:block;width:100%;height:10px;overflow:visible}
+#xmas .xb{animation:xtw var(--d,2.6s) ease-in-out var(--o,0s) infinite alternate}
+#xmas .xb .glow{filter:blur(2.2px)}
+#xmas.still .xb{animation:none;opacity:.8}              /* armed: lights hold still */
+@keyframes xtw{0%,35%{opacity:1}100%{opacity:.35}}
+body.video-full #xmas{display:none}
+/* A little Santa hat on the Menu button's corner (taps go straight through) */
+body.xmas #menu-btn{position:relative;overflow:visible}
+#xmas-hat{position:absolute;left:-9px;top:-11px;width:24px;height:20px;transform:rotate(-24deg);pointer-events:none}
+/* Loading screen: snow, and a hat on the mark */
+#boot .xsnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#boot .xsnow i{position:absolute;top:-8px;border-radius:50%;background:#e6edf3;opacity:.0;animation:xsn linear infinite}
+@keyframes xsn{0%{transform:translate(0,0);opacity:0}10%{opacity:var(--a,.6)}100%{transform:translate(var(--dx,10px),110vh);opacity:0}}
+#boot .boot-brand{position:absolute}
+#boot .xhat{position:absolute;left:44px;top:-22px;width:46px;height:38px;transform:rotate(16deg);pointer-events:none}
+@media (prefers-reduced-motion:reduce){#xmas .xb,#boot .xsnow i{animation:none}#boot .xsnow{display:none}}
+/* Offline maps page */
+#page-offline .om-big{display:flex;align-items:baseline;gap:10px;padding:2px 2px 6px}
+#page-offline .om-big b{font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;color:#e6edf3;font-variant-numeric:tabular-nums}
+#page-offline .om-big span{font-size:13px;color:#8b949e}
+#page-offline .om-bar{height:8px;border-radius:4px;background:#21262d;overflow:hidden;margin:0 2px 6px}
+#page-offline .om-bar i{display:block;height:100%;width:0;background:#3fb950;border-radius:4px;transition:width .3s}
+#page-offline .om-bar i.warn{background:#d29922}
+#page-offline .om-cov{display:flex;flex-direction:column;gap:5px;margin:8px 2px}
+#page-offline .om-cov:empty{display:none}
+#page-offline .om-z{display:grid;grid-template-columns:96px 1fr 54px;align-items:center;gap:10px;font-size:13px;color:#c9d1d9}
+#page-offline .om-z small{color:#8b949e;font-size:11.5px}
+#page-offline .om-z .b{height:8px;border-radius:4px;background:#21262d;overflow:hidden}
+#page-offline .om-z .b i{display:block;height:100%;border-radius:4px}
+#page-offline .om-z em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+#page-offline .om-sum{font-size:13px;color:#e6edf3;margin:2px 2px 4px;line-height:1.45}
+#page-offline .om-btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+/* Gaps on the map: unsaved tiles at the zoom you're looking at */
+.om-gap{box-sizing:border-box;border:1.5px dashed rgba(248,81,73,.85);background:repeating-linear-gradient(45deg,rgba(248,81,73,.16) 0 6px,transparent 6px 14px)}
+#om-gaps-chip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:650;display:none;align-items:center;gap:10px;
+  background:rgba(22,27,34,.92);border:1px solid #30363d;border-radius:12px;padding:6px 6px 6px 12px;font-size:12.5px;color:#e6edf3;white-space:nowrap}
+#om-gaps-chip.show{display:flex}
+#om-gaps-chip i{width:10px;height:10px;border:1.5px dashed #f85149;border-radius:2px;flex:none}
+#om-gaps-chip button{height:30px;border-radius:9px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-weight:700;padding:0 12px}
+/* 13 menu tiles: on a short landscape screen the menu scrolls, so the footer (version, Reboot FC) stays reachable */
+#menu{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#menu > *{flex-shrink:0}
 </style>
 </head>
 <body>
+<!-- Loading screen (2026.12.12.8): carries on from Android's splash, checks for an update -->
+<div id="boot" aria-live="polite">
+  <div class="boot-brand">
+    <svg class="boot-mark" viewBox="20 20 68 72" role="img" aria-label="AeroNav">
+      <path d="M54 25 L83 80 L54 67 L25 80 Z" fill="#39ff14" stroke="#39ff14" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M41 62 L54 56 L67 62" fill="none" stroke="#0d1117" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#39ff14" fill-opacity=".6"><circle cx="31.68" cy="86.16" r="1.6"/><circle cx="40.19" cy="84.78" r="1.6"/><circle cx="49.33" cy="84.09" r="1.6"/><circle cx="58.67" cy="84.09" r="1.6"/><circle cx="67.81" cy="84.78" r="1.6"/><circle cx="76.32" cy="86.16" r="1.6"/></g>
+    </svg>
+  </div>
+  <div class="boot-name"><b>AeroNav</b><span>GROUND CONTROL</span><em id="boot-v"></em></div>
+  <div class="boot-status" id="boot-status">Checking for updates…</div>
+  <section class="boot-upd" id="boot-upd" aria-label="Update available">
+    <p class="boot-k">UPDATE AVAILABLE</p>
+    <h2 id="boot-title"></h2>
+    <p class="boot-ver" id="boot-ver"></p>
+    <ul class="boot-list" id="boot-list"></ul>
+    <div class="boot-btns">
+      <button class="boot-go" id="boot-go" onclick="bootUpdate()">Update now</button>
+      <button class="boot-later" onclick="bootLater()">Later</button>
+    </div>
+    <button class="boot-notes" onclick="bootNotes()">What’s new</button>
+  </section>
+</div>
+
 
 <!-- Top bar -->
 <div id="topbar">
@@ -2038,6 +2157,33 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
   <div id="vp-body"></div>
 </section>
 
+<!-- ── Offline maps page (2026.12.12.9) ── -->
+<section class="page" id="page-offline">
+  <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
+    <span class="pg-title">Offline maps</span><span class="pg-spacer"></span><span class="pg-status"></span></div>
+  <div class="pg-body pg-grid2">
+    <section class="card">
+      <div class="card-t">SAVED MAP</div>
+      <div class="om-big"><b id="om-size">—</b><span id="om-count"></span></div>
+      <div class="om-bar"><i id="om-fill"></i></div>
+      <div class="set-note" id="om-limit-note"></div>
+      <div class="row"><span class="lab"><b>Save maps as I look at them</b><small>Satellite and place names, for use with no signal</small></span><button class="sw" id="om-keep" onclick="omToggleKeep()" aria-label="Save maps as I look at them"></button></div>
+      <div class="row fr-wrap"><span class="lab"><b>Space</b></span><span class="seg" id="om-limit"></span></div>
+      <div class="set-note">When it's full, the areas you looked at longest ago make room for new ones.</div>
+      <div class="row"><span class="lab"><b>Delete the saved map</b></span><button class="pg-btn red" onclick="omClear()">Delete</button></div>
+    </section>
+    <section class="card">
+      <div class="card-t">CHECK AN AREA BEFORE YOU GO</div>
+      <div class="set-note">Pan the map to where you'll fly, then check how much of it is saved at each zoom.</div>
+      <div class="om-cov" id="om-cov"></div>
+      <div class="btn-row om-btns">
+        <button class="pg-btn" onclick="omCheck()">Check the map view</button>
+        <button class="pg-btn" id="om-gaps-btn" onclick="omGaps()">Show gaps on the map</button>
+      </div>
+      <div class="set-note" id="om-how">The satellite map comes from Esri, which doesn't allow whole areas to be downloaded in one go, so AeroNav saves it as you look at it. Before you go somewhere without signal, open the map there while you still have internet, then zoom in over the field and pan around it.</div>
+    </section>
+  </div>
+</section>
 <!-- ── Updates page ── -->
 <section class="page" id="page-update">
   <div class="pg-head"><button class="pg-back" onclick="closePage()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button>
@@ -2149,6 +2295,7 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
         <div class="stp"><button onclick="stepVidHide(-1)">−</button><span id="set-vidhide">5 s</span><button onclick="stepVidHide(1)">+</button></div></div>
       <div class="row"><span class="lab"><b>Vibrate on warnings</b></span><button class="sw" id="set-vibe" onclick="togglePref('vibe')" aria-label="Vibrate on warnings"></button></div>
       <div class="row"><span class="lab"><b>Warning sounds</b></span><button class="sw" id="set-sound" onclick="togglePref('sound')" aria-label="Warning sounds"></button></div>
+      <div class="row"><span class="lab"><b>Christmas theme</b><small>Lights, a hat and snow · 1 Dec – 6 Jan</small></span><button class="sw" id="set-xmas" onclick="xmToggle()" aria-label="Christmas theme"></button></div>
     </section>
   </div>
 </section>
@@ -2413,49 +2560,169 @@ const map = L.map('map', {
   attributionControl: true,
 });
 
-// IndexedDB tile cache
-const DB_NAME = 'aeronav-tiles-v1';
-let tileDb = null;
-(function openDb() {
-  const req = indexedDB.open(DB_NAME, 1);
-  req.onupgradeneeded = e => e.target.result.createObjectStore('tiles');
-  req.onsuccess = e => { tileDb = e.target.result; };
-})();
-
-function dbGet(key) {
-  return new Promise(res => {
-    if (!tileDb) { res(null); return; }
-    const r = tileDb.transaction('tiles','readonly').objectStore('tiles').get(key);
-    r.onsuccess = () => res(r.result || null);
-    r.onerror   = () => res(null);
-  });
+// ── Offline map cache (2026.12.12.9) ─────────────────────────────────────────
+// Every satellite and label tile the app shows is kept in IndexedDB ('aeronav-tiles-v2') and served
+// from there first, so places you've looked at work with no signal. Esri doesn't allow bulk downloads
+// of World Imagery, so there's no "download area": you save a place by viewing it.
+//  • key 'i/z/x/y' (imagery) or 'l/z/x/y' (labels) → { b: Blob, t: last used, f: fetched, n: bytes }
+//  • size limit (Offline maps page, default 1 GB): least recently used tiles go first
+//  • offline and a tile is missing → the nearest saved tile from up to 6 zoom levels out, enlarged
+//  • tiles older than 180 days are refreshed in the background when there's signal
+//  • the old cache ('aeronav-tiles-v1', imagery only, no limit) is moved across once
+const TILE_DB = 'aeronav-tiles-v2', TILE_OLD = 'aeronav-tiles-v1', TILE_KEY = 'gcs.tiles';
+const TILE_STALE = 180 * 864e5, TILE_TOUCH = 6 * 3600e3;
+const _tc = Object.assign({ keep: true, limitMB: 1024 }, (() => { try { return JSON.parse(localStorage.getItem(TILE_KEY)) || {}; } catch { return {}; } })(),
+  { db: null, bytes: 0, count: 0, sumReady: false, offline: false, toasted: false, evicting: false, dirty: false, listeners: new Set() });
+function _tcSave() { try { localStorage.setItem(TILE_KEY, JSON.stringify({ keep: _tc.keep, limitMB: _tc.limitMB })); } catch {} }
+const _tcOpen = new Promise(res => {
+  let req; try { req = indexedDB.open(TILE_DB, 1); } catch { res(null); return; }
+  req.onupgradeneeded = e => { const db = e.target.result; db.createObjectStore('tiles').createIndex('t', 't'); db.createObjectStore('meta'); };
+  req.onsuccess = e => { _tc.db = e.target.result; res(_tc.db); };
+  req.onerror = () => res(null);
+});
+function _tcReq(r) { return new Promise(res => { r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); }
+async function _tcGet(key) {
+  const db = await _tcOpen; if (!db) return null;
+  try {
+    const v = await _tcReq(db.transaction('tiles', 'readonly').objectStore('tiles').get(key));
+    if (!v) return null;
+    if (v instanceof Blob) return { b: v, t: 0, f: 0, n: v.size };
+    if (Date.now() - v.t > TILE_TOUCH) { v.t = Date.now(); try { db.transaction('tiles', 'readwrite').objectStore('tiles').put(v, key); } catch {} }
+    return v;
+  } catch { return null; }
 }
-function dbPut(key, blob) {
-  if (!tileDb) return;
-  tileDb.transaction('tiles','readwrite').objectStore('tiles').put(blob, key);
+async function _tcPut(key, blob) {
+  const db = await _tcOpen; if (!db || !_tc.keep) return;
+  try {
+    const st = db.transaction('tiles', 'readwrite').objectStore('tiles');
+    const old = await _tcReq(st.get(key));
+    const now = Date.now(), n = blob.size;
+    await _tcReq(db.transaction('tiles', 'readwrite').objectStore('tiles').put({ b: blob, t: now, f: now, n }, key));
+    if (old) _tc.bytes += n - (old.n || (old.size | 0)); else { _tc.bytes += n; _tc.count++; }
+    _tc.dirty = true;
+    _tc.listeners.forEach(f => { try { f(key); } catch {} });
+    if (_tc.sumReady && _tc.bytes > _tc.limitMB * 1048576) _tcEvict();
+  } catch {}
 }
-
-// Cached satellite tile layer
+async function _tcEvict() {                                   // least recently used first, down to 90 % of the limit
+  if (_tc.evicting) return; _tc.evicting = true;
+  try {
+    const db = await _tcOpen, goal = _tc.limitMB * 1048576 * 0.9;
+    await new Promise(res => {
+      const tx = db.transaction('tiles', 'readwrite'), cur = tx.objectStore('tiles').index('t').openCursor();
+      cur.onsuccess = () => {
+        const c = cur.result; if (!c || _tc.bytes <= goal) { res(); return; }
+        _tc.bytes -= (c.value.n || 0); _tc.count--; c.delete(); c.continue();
+      };
+      cur.onerror = () => res(); tx.oncomplete = () => res();
+    });
+    _tc.dirty = true;
+  } catch {}
+  _tc.evicting = false;
+}
+async function _tcSum() {                                     // totals: kept in 'meta', counted once if missing
+  const db = await _tcOpen; if (!db) return;
+  const m = await _tcReq(db.transaction('meta', 'readonly').objectStore('meta').get('sum'));
+  if (m && m.v === 1) { _tc.bytes = m.bytes; _tc.count = m.count; }
+  else {
+    let bytes = 0, count = 0;
+    await new Promise(res => { const cur = db.transaction('tiles', 'readonly').objectStore('tiles').openCursor();
+      cur.onsuccess = () => { const c = cur.result; if (!c) { res(); return; } bytes += c.value.n || 0; count++; c.continue(); }; cur.onerror = () => res(); });
+    _tc.bytes = bytes; _tc.count = count; _tc.dirty = true;
+  }
+  _tc.sumReady = true;
+  if (_tc.bytes > _tc.limitMB * 1048576) _tcEvict();
+}
+async function _tcFlushSum() {
+  if (!_tc.dirty || !_tc.sumReady) return; _tc.dirty = false;
+  const db = await _tcOpen; if (!db) return;
+  try { db.transaction('meta', 'readwrite').objectStore('meta').put({ v: 1, bytes: Math.max(0, _tc.bytes), count: Math.max(0, _tc.count) }, 'sum'); } catch {}
+}
+setInterval(_tcFlushSum, 4000);
+window.addEventListener('pagehide', _tcFlushSum);
+async function _tcMigrate() {                                 // move the old imagery cache across, then delete it
+  try {
+    if (indexedDB.databases) { const l = await indexedDB.databases(); if (!l.some(d => d.name === TILE_OLD)) return; }
+    const old = await new Promise(res => { const r = indexedDB.open(TILE_OLD, 1); r.onupgradeneeded = e => e.target.result.createObjectStore('tiles'); r.onsuccess = e => res(e.target.result); r.onerror = () => res(null); });
+    if (!old) return;
+    const items = [];
+    await new Promise(res => { const cur = old.transaction('tiles', 'readonly').objectStore('tiles').openCursor();
+      cur.onsuccess = () => { const c = cur.result; if (!c) { res(); return; } if (c.value instanceof Blob) items.push([String(c.key), c.value]); c.continue(); }; cur.onerror = () => res(); });
+    old.close();
+    const db = await _tcOpen;
+    for (let i = 0; i < items.length; i += 200) {
+      const tx = db.transaction('tiles', 'readwrite'), st = tx.objectStore('tiles'), now = Date.now() - 86400e3;
+      for (const [k, b] of items.slice(i, i + 200)) { st.put({ b, t: now, f: now, n: b.size }, 'i/' + k); _tc.bytes += b.size; _tc.count++; }
+      await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
+    }
+    _tc.dirty = true; indexedDB.deleteDatabase(TILE_OLD);
+    if (items.length) addLog('Moved ' + items.length + ' saved map tiles to the new offline cache', 6);
+  } catch {}
+}
+_tcOpen.then(async () => { await _tcSum(); await _tcMigrate(); if (_tc.bytes > _tc.limitMB * 1048576) _tcEvict(); });
+async function tcClear() {
+  const db = await _tcOpen; if (!db) return;
+  await new Promise(res => { const tx = db.transaction(['tiles', 'meta'], 'readwrite'); tx.objectStore('tiles').clear(); tx.objectStore('meta').clear(); tx.oncomplete = res; tx.onerror = res; });
+  _tc.bytes = 0; _tc.count = 0; _tc.dirty = true; _tc.listeners.forEach(f => { try { f(null); } catch {} });
+}
+function _tcOffline(yes) {
+  if (yes === _tc.offline) return; _tc.offline = yes;
+  if (yes && !_tc.toasted) { _tc.toasted = true; showToast('No internet · showing your saved map', 3500); }
+  if (!yes) _tc.toasted = false;
+}
+const _TC_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function _tcShow(img, blob, done) {
+  const u = URL.createObjectURL(blob);
+  img.onload = () => { URL.revokeObjectURL(u); done(null, img); };
+  img.onerror = () => { URL.revokeObjectURL(u); done(new Error('bad tile'), img); };
+  img.src = u;
+}
+async function _tcParent(pre, c) {                            // enlarge the nearest saved tile further out
+  for (let d = 1; d <= 6 && c.z - d >= 0; d++) {
+    const px = c.x >> d, py = c.y >> d, v = await _tcGet(`${pre}/${c.z - d}/${px}/${py}`);
+    if (!v) continue;
+    try {
+      const bmp = await createImageBitmap(v.b), sub = bmp.width / (1 << d);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(bmp, (c.x - (px << d)) * sub, (c.y - (py << d)) * sub, sub, sub, 0, 0, 256, 256);
+      bmp.close && bmp.close();
+      return cv.toDataURL('image/jpeg', 0.88);
+    } catch { return null; }
+  }
+  return null;
+}
 const CachedLayer = L.TileLayer.extend({
+  initialize(url, opts) {
+    L.TileLayer.prototype.initialize.call(this, url, opts);
+    this._pre = (opts && opts.cacheAs) || (/World_Imagery/.test(url) ? 'i' : /Reference\/World_Boundaries/.test(url) ? 'l' : 'x' + (url.length % 97));
+    this._enlarge = this._pre === 'i';
+  },
   createTile(coords, done) {
     const img = document.createElement('img');
-    img.crossOrigin = 'anonymous';
-    const key = `${coords.z}/${coords.x}/${coords.y}`;
-    const url = this.getTileUrl(coords);
-    dbGet(key).then(cached => {
-      if (cached) {
-        img.src = URL.createObjectURL(cached);
-        done(null, img);
-      } else {
-        fetch(url)
-          .then(r => r.ok ? r.blob() : Promise.reject())
-          .then(blob => { dbPut(key, blob); img.src = URL.createObjectURL(blob); done(null, img); })
-          .catch(() => { img.src = url; done(null, img); });
+    img.crossOrigin = 'anonymous'; img.alt = '';
+    const key = `${this._pre}/${coords.z}/${coords.x}/${coords.y}`, url = this.getTileUrl(coords), pre = this._pre, en = this._enlarge;
+    const fromNet = () => fetch(url, { mode: 'cors' }).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)));
+    _tcGet(key).then(v => {
+      if (v) {
+        _tcShow(img, v.b, done);
+        if (Date.now() - (v.f || 0) > TILE_STALE && !_tc.offline) fromNet().then(b => _tcPut(key, b)).catch(() => {});
+        return;
       }
+      fromNet().then(b => { _tcOffline(false); _tcShow(img, b, done); _tcPut(key, b); })
+        .catch(async e => {
+          if (!/^HTTP /.test(e && e.message)) _tcOffline(true);   // no connection (not just a missing tile)
+          const up = en ? await _tcParent(pre, coords) : null;
+          img.onload = () => done(null, img); img.onerror = () => done(null, img);
+          img.src = up || _TC_BLANK;
+        });
     });
     return img;
   }
 });
+// Old helpers some code still calls
+function dbGet(key) { return _tcGet('i/' + key).then(v => v ? v.b : null); }
+function dbPut(key, blob) { _tcPut('i/' + key, blob); }
 
 // Esri World Imagery (free, no API key)
 new CachedLayer(
@@ -2463,8 +2730,8 @@ new CachedLayer(
   { maxZoom: 19, attribution: 'Tiles © Esri' }
 ).addTo(map);
 
-// Esri road/label overlay on top
-L.tileLayer(
+// Esri road/label overlay on top (saved too, so names show offline)
+new CachedLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
   { maxZoom: 19, opacity: 0.6 }
 ).addTo(map);
@@ -8921,8 +9188,17 @@ function _updTitle() {
 }
 // Section headings ("## Mission planner (Menu → Mission)") make the card's highlights
 function _updHighlights() {
-  return (_upd.notes || '').split(/\r?\n/).filter(l => /^##\s+/.test(l)).map(l => l.replace(/^##\s+/, '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/[*`]/g, '').trim())
-    .filter(h => h && !/^(also|updates?|fixes|other)/i.test(h)).slice(0, 3);
+  const lines = (_upd.notes || '').split(/\r?\n/);
+  const heads = lines.filter(l => /^##\s+/.test(l)).map(l => l.replace(/^##\s+/, '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/[*`]/g, '').trim())
+    .filter(h => h && !/^(also|updates?|fixes|other)/i.test(h));
+  if (heads.length >= 2) return heads.slice(0, 3);
+  // One section (a small release): its bullets say more — the bold lead-in, or the line itself
+  const bul = lines.map(l => /^\s{0,1}[-*]\s+(.+)/.exec(l)).filter(Boolean).map(m => {
+    const b = /^\*\*(.+?)\*\*/.exec(m[1]);
+    const t = (b ? b[1] : m[1]).replace(/[*`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[:.]\s*$/, '').trim();
+    return t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, '') + '…' : t;
+  }).filter(Boolean);
+  return (bul.length ? bul : heads).slice(0, 3);
 }
 const _UPD_ICONS = [[/mission|plan/i, 'M2 13 L5.5 5 L9.5 9.5 L14 3'], [/aircraft|profile|plane/i, 'M8 2 V14 M2 8 L8 6.5 L14 8 M5 12.5 H11'],
   [/voice|callout|speak/i, 'M2 6 H4.5 L8 3 V13 L4.5 10 H2 Z M10.5 5.5 A3 3 0 0 1 10.5 10.5 M12.5 3.5 A6 6 0 0 1 12.5 12.5'],
@@ -8932,32 +9208,81 @@ function _updIcon(text, col) {
   const d = (_UPD_ICONS.find(([re]) => re.test(text)) || [0, 'M3 8.5 L6.5 12 L13 4.5'])[1];
   return `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="${d}" stroke="${col}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
-// Small, safe markdown: headings, bullets (nested), paragraphs, **bold**, `code`, [links]
+// Small, safe markdown: headings, bullets and numbered lists (nested), tables, paragraphs,
+// **bold**, *italic*, `code`, [links]. Release text pasted into GitHub as HTML (it renders it)
+// is turned into the same few safe tags — nothing else from the notes reaches the page.
+function _updInline(s) {
+  return _updEsc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+}
+function _updCells(l) { return l.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|')); }
 function _updMd(md) {
-  const inline = s => _updEsc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-  const lines = String(md || '').split(/\r?\n/);
-  let h = '', depth = 0, para = [];
-  const flushPara = () => { if (para.length) { h += '<p>' + inline(para.join(' ')) + '</p>'; para = []; } };
-  const closeLists = (to) => { while (depth > to) { h += '</ul>'; depth--; } };
-  lines.forEach((raw, i) => {
-    const l = raw.replace(/\s+$/, '');
+  md = String(md || '');
+  if (/<\/?(html|body|h[1-6]|p|ul|ol|li|table|tr|td|strong|br|div)\b/i.test(md)) return _updHtml(md);
+  const lines = md.split(/\r?\n/);
+  let h = '', para = [];
+  const stack = [];                                       // open lists: 'ul' / 'ol'
+  const flushPara = () => { if (para.length) { h += '<p>' + _updInline(para.join(' ')) + '</p>'; para = []; } };
+  const closeLists = (to) => { while (stack.length > to) h += '</' + stack.pop() + '>'; };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].replace(/\s+$/, '');
     let m;
-    if (!l.trim()) { flushPara(); closeLists(0); return; }
-    if ((m = /^#\s+(.*)/.exec(l))) { flushPara(); closeLists(0); if (i > 2) h += '<h4>' + inline(m[1]) + '</h4>'; return; }   // top title is shown above
-    if ((m = /^##\s+(.*)/.exec(l))) { flushPara(); closeLists(0); h += '<h4>' + _updIcon(m[1], '#58a6ff') + '<span>' + inline(m[1]) + '</span></h4>'; return; }
-    if ((m = /^#{3,}\s+(.*)/.exec(l))) { flushPara(); closeLists(0); h += '<h5>' + inline(m[1]) + '</h5>'; return; }
-    if ((m = /^(\s*)[-*+]\s+(.*)/.exec(l))) {
-      flushPara();
-      const want = Math.min(3, Math.floor(m[1].replace(/\t/g, '  ').length / 2) + 1);
-      while (depth < want) { h += '<ul>'; depth++; }
-      closeLists(want);
-      h += '<li>' + inline(m[2]) + '</li>'; return;
+    if (!l.trim()) { flushPara(); closeLists(0); continue; }
+    // table: a | row followed by a |---|---| row
+    if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      flushPara(); closeLists(0);
+      const head = _updCells(l); let body = '';
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) { body += '<tr>' + _updCells(lines[i]).map(c => '<td>' + _updInline(c) + '</td>').join('') + '</tr>'; i++; }
+      i--;
+      h += '<div class="upd-tbl"><table><tr>' + head.map(c => '<th>' + _updInline(c) + '</th>').join('') + '</tr>' + body + '</table></div>';
+      continue;
     }
-    if (depth) { closeLists(0); }
+    if ((m = /^#\s+(.*)/.exec(l))) { flushPara(); closeLists(0); if (i > 2) h += '<h4>' + _updInline(m[1]) + '</h4>'; continue; }   // top title is shown above
+    if ((m = /^##\s+(.*)/.exec(l))) { flushPara(); closeLists(0); h += '<h4>' + _updIcon(m[1], '#58a6ff') + '<span>' + _updInline(m[1]) + '</span></h4>'; continue; }
+    if ((m = /^#{3,}\s+(.*)/.exec(l))) { flushPara(); closeLists(0); h += '<h5>' + _updInline(m[1]) + '</h5>'; continue; }
+    if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)/.exec(l))) {
+      flushPara();
+      const type = /\d/.test(m[2]) ? 'ol' : 'ul';
+      const want = Math.min(3, Math.floor(m[1].replace(/\t/g, '  ').length / 2) + 1);
+      closeLists(want);
+      if (stack.length === want && stack[want - 1] !== type) closeLists(want - 1);
+      while (stack.length < want) { h += '<' + type + '>'; stack.push(type); }
+      h += '<li>' + _updInline(m[3]) + '</li>'; continue;
+    }
+    if (stack.length) closeLists(0);
     para.push(l.trim());
-  });
+  }
   flushPara(); closeLists(0);
   return h || '<p>No release notes.</p>';
+}
+// HTML release notes → the same safe tags (no attributes, scripts, styles or links survive).
+function _updHtml(html) {
+  let doc;
+  try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch { return '<p>' + _updEsc(html.replace(/<[^>]*>/g, ' ')) + '</p>'; }
+  const KEEP = { P: 'p', UL: 'ul', OL: 'ol', LI: 'li', STRONG: 'b', B: 'b', EM: 'i', I: 'i', CODE: 'code', BR: 'br', TABLE: 'table', TR: 'tr', TH: 'th', TD: 'td', H3: 'h5', H4: 'h5', H5: 'h5', H6: 'h5' };
+  let first = true;
+  const walk = n => {
+    if (n.nodeType === 3) return _updEsc(n.nodeValue);
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE|HEAD|TITLE|TEMPLATE|IFRAME|OBJECT)$/.test(n.tagName)) return '';
+    const inner = [...n.childNodes].map(walk).join('');
+    const t = n.tagName;
+    if (t === 'H1') { const keep = !first; first = false; return keep ? '<h4>' + inner + '</h4>' : ''; }   // the top title is shown above
+    if (t === 'H2') return '<h4>' + _updIcon(n.textContent, '#58a6ff') + '<span>' + inner + '</span></h4>';
+    if (t === 'TABLE') return '<div class="upd-tbl"><table>' + inner + '</table></div>';
+    if (t === 'BR') return '<br>';
+    const k = KEEP[t];
+    return k ? '<' + k + '>' + inner + '</' + k + '>' : inner;
+  };
+  // Loose text and inline bits between blocks go into a paragraph, like everything else
+  const BLOCK = /^(P|UL|OL|TABLE|H[1-6]|DIV|BR|HTML|BODY|BLOCKQUOTE|PRE|HR)$/;
+  const flat = n => n.nodeType === 1 && /^(HTML|BODY|DIV)$/.test(n.tagName) ? [...n.childNodes].flatMap(flat) : [n];
+  let out = '', run = '';
+  const flush = () => { if (run.trim()) out += '<p>' + run.trim() + '</p>'; run = ''; };
+  for (const n of flat(doc.body)) { if (n.nodeType === 1 && BLOCK.test(n.tagName)) { flush(); out += walk(n); } else run += walk(n); }
+  flush();
+  out = out.replace(/>\s+</g, '><').trim();
+  return out || '<p>No release notes.</p>';
 }
 
 // ── From the native updater ──────────────────────────────────────────────────
@@ -10562,7 +10887,7 @@ function _frMap() {
   const d = _fr.d, S = d.samples, a = _fr.a;
   if (!_fr.map) {
     _fr.map = L.map('fr-map', { zoomControl: false, attributionControl: false });
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(_fr.map);
+    new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(_fr.map);
   }
   _fr.map.invalidateSize();
   if (_fr.layers) _fr.map.removeLayer(_fr.layers);
@@ -10735,14 +11060,15 @@ function renderOsd() {
   }).join('');
   _osdFit();
   osdRenderList(); _osdRenderSel();
-  const type = _osdVal('OSD_TYPE'), tn = { 0: 'OSD off', 1: 'Analog (MAX7456)', 2: 'SITL', 3: 'MSP', 4: 'TX only', 5: 'HD (MSP DisplayPort)' }[type] || ('OSD_TYPE ' + type);
+  const type = _osdVal('OSD_TYPE'), kind = _osdHdKind();
+  const tn = kind === 'both' ? 'Analog + HD (OSD_TYPE2)' : ({ 0: 'OSD off', 1: 'Analog (MAX7456)', 2: 'SITL', 3: 'MSP', 4: 'TX only', 5: 'HD (MSP DisplayPort)' }[type] || ('OSD_TYPE ' + type));
   const on = _osdVal('OSD' + _osd.screen + '_ENABLE') > 0;
   const chMin = _osdVal('OSD' + _osd.screen + '_CHAN_MIN'), chMax = _osdVal('OSD' + _osd.screen + '_CHAN_MAX'), chan = _osdVal('OSD_CHAN');
   let foot = `<span>${cols}×${rows} · ${tn}</span>`;
   if (type === 0) foot += `<span class="osd-warn">The OSD is switched off on the FC. <button class="pg-btn" onclick="osdSetType(1)">Analog</button> <button class="pg-btn" onclick="osdSetType(5)">HD</button></span>`;
   if (!on) foot += `<span class="osd-warn">Screen ${_osd.screen} is off. <button class="pg-btn" onclick="osdToggleScreen()">Turn on</button></span>`;
   else if (scr.length > 1) foot += `<span>${chan > 0 && chMin != null ? 'Shown when RC ' + chan + ' is ' + chMin + '–' + chMax + ' µs' : 'Switch screens with OSD_CHAN'} · <button class="osd-link" onclick="osdToggleScreen()">Turn off</button></span>`;
-  if (cols > 30 || type === 5) foot += `<span class="seg osd-res">${[[0, '30×16'], [1, '50×18'], [2, '60×22']].map(([v, l]) => `<button class="${(_osdVal('OSD' + _osd.screen + '_TXT_RES') || 0) === v ? 'on' : ''}" onclick="osdRes(${v})">${l}</button>`).join('')}</span>`;
+  if (cols > 30 || kind === 'hd' || kind === 'both') foot += `<span class="seg osd-res">${[[0, '30×16'], [1, '50×18'], [2, '60×22']].map(([v, l]) => `<button class="${(_osdVal('OSD' + _osd.screen + '_TXT_RES') || 0) === v ? 'on' : ''}" onclick="osdRes(${v})">${l}</button>`).join('')}</span>`;
   if (_osd.edits.size) foot += `<span class="osd-pend">${_osd.edits.size} change${_osd.edits.size > 1 ? 's' : ''} not written yet</span>`;
   $id('osd-foot').innerHTML = foot;
 }
@@ -10796,10 +11122,22 @@ function osdCentre() {
   _osdSet(_osdP(k, 'X'), Math.max(0, Math.round((cols - _osdCells(k).length) / 2) - _osdOff(k))); renderOsd();
 }
 function osdToggleScreen() { const n = 'OSD' + _osd.screen + '_ENABLE'; _osdSet(n, _osdVal(n) > 0 ? 0 : 1); renderOsd(); }
-function osdRes(v) { _osdSet('OSD' + _osd.screen + '_TXT_RES', v); renderOsd(); }
+function osdRes(v) {                                  // a new grid size: the items move with it
+  const n = _osd.screen, from = _osdGridSize(n);
+  _osdSet('OSD' + n + '_TXT_RES', v);
+  _osdRescale(n, from, _osdGridSize(n)); renderOsd();
+}
 function osdSetType(t) {
   askConfirm('Switch the OSD on?', 'Sets OSD_TYPE to ' + t + (t === 1 ? ' (analog MAX7456 chip on the FC)' : ' (HD goggles over MSP DisplayPort — DJI O3, Walksnail, HDZero; also set a serial port to protocol 42)') +
-    '. The flight controller has to reboot before the OSD changes.', 'Set and reboot', () => { setParamWithRetry('OSD_TYPE', t); setTimeout(() => { rebootFC(); _param.fresh = false; }, 1500); });
+    (t === 5 ? '. Screens are set to 50×18 with the items spread out to fit' : '. Screens are set to 30×16 with the items moved in to fit') +
+    '. The flight controller has to reboot before the OSD changes.', 'Set and reboot', () => {
+      _osdFitAll(t === 5 ? 1 : 0);                       // the grid size goes with the OSD type
+      _osdSet('OSD_TYPE', t); osdWrite();
+      const t0 = Date.now(), wait = setInterval(() => {    // reboot once the FC has them all (20 s at most)
+        if (_param.pendingSet.size && Date.now() - t0 < 20000) return;
+        clearInterval(wait); rebootFC(); _param.fresh = false;
+      }, 500);
+    });
 }
 function osdUndo() { _osd.edits.clear(); renderOsd(); }
 function osdWrite() {
@@ -10843,6 +11181,82 @@ setInterval(() => {
   const sig = _param.store.size + ':' + _param.downloading + ':' + _param.received + ':' + _param.pendingSet.size + ':' + vehicles.size;
   if (sig !== _osd.sig || _osd.writing.size) { _osd.sig = sig; renderOsd(); }
 }, 600);
+
+
+// ── HD grid size, done automatically (2026.12.12.13) ─────────────────────────
+// HD goggles over MSP DisplayPort want a 50×18 grid (OSDn_TXT_RES = 1): it works on DJI, Walksnail and
+// HDZero alike (60×22 garbles HDZero, so that stays a manual choice). When the OSD is HD-only and an
+// enabled screen is still at the analog 30×16, the editor sets it to 50×18 and spreads the items out to
+// fit, as changes waiting for Write. Changing the grid by hand, or the OSD type, moves the items too.
+// Analog + HD together (OSD_TYPE2) is left alone: the editor can't tell which screen is for which.
+function _osdHdKind() {
+  const a = [_osdVal('OSD_TYPE'), _osdVal('OSD_TYPE2')];
+  const hd = a.includes(5), an = a.includes(1);
+  return hd && an ? 'both' : hd ? 'hd' : an ? 'analog' : 'none';
+}
+// Each item keeps its place relative to the edges: its left edge (and row) is scaled across the room
+// it has, so things in a corner stay in that corner and things in the middle stay in the middle.
+function _osdRescale(n, from, to) {
+  if (from[0] === to[0] && from[1] === to[1]) return 0;
+  let moved = 0;
+  for (const k of _osdItems(n)) {
+    const px = 'OSD' + n + '_' + k + '_X', py = 'OSD' + n + '_' + k + '_Y';
+    const x = _osdVal(px), y = _osdVal(py); if (x === undefined || y === undefined) continue;
+    const w = Math.max(1, _osdCells(k).length), off = _osdOff(k);
+    const L = Math.round(x) + off, room0 = from[0] - w, room1 = to[0] - w;
+    const L2 = room0 > 0 ? Math.round(Math.max(0, Math.min(room0, L)) * room1 / room0) : Math.round(L * to[0] / from[0]);
+    const x2 = Math.max(0, Math.min(to[0] - 1, Math.max(0, Math.min(Math.max(0, room1), L2)) - off));
+    const y2 = Math.max(0, Math.min(to[1] - 1, Math.round(Math.max(0, Math.min(from[1] - 1, Math.round(y))) * (to[1] - 1) / (from[1] - 1))));
+    if (x2 !== Math.round(x)) { _osdSet(px, x2); moved++; }
+    if (y2 !== Math.round(y)) { _osdSet(py, y2); moved++; }
+  }
+  return moved;
+}
+// Set every OSD screen's grid to res (0 analog, 1 HD), moving its items to match
+function _osdFitAll(res) {
+  const out = [];
+  for (const n of _osdScreens()) {
+    const rn = 'OSD' + n + '_TXT_RES'; if (!_param.store.has(rn)) continue;
+    const cur = _osdVal(rn) || 0; if (res === 0 ? cur === 0 : cur > 0) continue;
+    const from = _osdGridSize(n);
+    _osdSet(rn, res);
+    if (!(res === 1 && _osdLaidOutHd(n))) _osdRescale(n, from, _osdGridSize(n));
+    out.push(n);
+  }
+  return out;
+}
+// Already placed for HD by hand (something beyond the analog grid)? Then only the size changes.
+function _osdLaidOutHd(n) {
+  return _osdItems(n).some(k => _osdVal('OSD' + n + '_' + k + '_EN') > 0 && (_osdVal('OSD' + n + '_' + k + '_X') >= 30 || _osdVal('OSD' + n + '_' + k + '_Y') >= 16));
+}
+_osd.autoSeen = new Set(); _osd.autoNote = null;
+function _osdAutoHd() {
+  if (_osdHdKind() !== 'hd') return;
+  const done = [];
+  for (const n of _osdScreens()) {
+    const rn = 'OSD' + n + '_TXT_RES';
+    if (!_param.store.has(rn) || _osd.autoSeen.has(n)) continue;
+    _osd.autoSeen.add(n);
+    if ((_osdVal(rn) || 0) !== 0 || !(_osdVal('OSD' + n + '_ENABLE') > 0)) continue;
+    const hdAlready = _osdLaidOutHd(n);
+    _osdSet(rn, 1);
+    if (!hdAlready) _osdRescale(n, [30, 16], [50, 18]);
+    done.push(n);
+  }
+  if (done.length) {
+    _osd.autoNote = done;
+    addLog('OSD: HD goggles — screen' + (done.length > 1 ? 's ' : ' ') + done.join(', ') + ' set to 50×18 (tap Write to send)', 6);
+  }
+}
+{ const r = renderOsd; renderOsd = function () {
+  if (_param.downloading || !_param.store.size) { _osd.autoSeen.clear(); _osd.autoNote = null; }
+  else if (vehicles.size) _osdAutoHd();
+  const out = r.apply(this, arguments);
+  const f = $id('osd-foot'), nn = _osd.autoNote;
+  if (f && nn && nn.some(n => _osd.edits.has('OSD' + n + '_TXT_RES')))
+    f.insertAdjacentHTML('afterbegin', `<span class="osd-auto">HD goggles: screen${nn.length > 1 ? 's ' : ' '}${nn.join(', ')} set to 50×18 and the items spread out to fit. <b>Write</b> sends it.</span>`);
+  return out;
+}; }
 
 
 // ── Flight controller logs (dataflash .bin) — list, download, erase over MAVLink ──
@@ -11134,20 +11548,62 @@ const TR_PRESETS = {
 };
 const TR_LABEL = { auto: 'Auto', aircraft: 'Aircraft', low: '1/s', normal: '2/s', high: '5/s' };
 function trPref() { try { return localStorage.getItem('gcs.telemRate') || 'auto'; } catch { return 'auto'; } }
-function trElrs() {                       // true / false / null (not known yet)
-  try { const p = _param.store.get('RSSI_TYPE'); return p ? Math.round(p.value) === 5 : null; } catch { return null; }
+// A link shared with the sticks (ELRS / mLRS in MAVLink mode)? RSSI_TYPE = 5, or a MAVLink serial port at
+// 460800 — the baud ExpressLRS's ArduPilot setup uses (SiK radios run at 57600). 2026.12.12.14
+function trShared() {                     // { yes, why } or null (not known yet)
+  try {
+    const st = _param.store, rt = st.get('RSSI_TYPE');
+    if (rt && Math.round(rt.value) === 5) return { yes: true, why: 'RSSI_TYPE 5' };
+    for (let n = 0; n <= 9; n++) {
+      const pr = st.get('SERIAL' + n + '_PROTOCOL'), b = st.get('SERIAL' + n + '_BAUD');
+      if (pr && b && [1, 2].includes(Math.round(pr.value)) && Math.round(b.value) === 460) return { yes: true, why: 'SERIAL' + n + ' is MAVLink at 460800, the ELRS setting' };
+    }
+    return rt ? { yes: false } : null;
+  } catch { return null; }
 }
+function trElrs() { const s = trShared(); return s ? s.yes : null; }   // true / false / null
+const TR_ORDER = ['low', 'normal', 'high'];
+// Auto also watches the link itself: packets going missing, or the radio saying its buffer is filling,
+// steps the rate down (5 → 2 → 1 a second) until you pick a rate or restart the app.
+const _trAd = { cap: null, why: '', hist: [], at: 0 };
 function trEffective() {
   const p = trPref();
   if (p !== 'auto') return p;
   const e = trElrs();
-  return e === true ? 'low' : e === false ? 'high' : 'normal';
+  let k = e === true ? 'low' : e === false ? 'high' : 'normal';
+  if (_trAd.cap && TR_ORDER.indexOf(_trAd.cap) < TR_ORDER.indexOf(k)) k = _trAd.cap;
+  return k;
 }
+function _trWatch() {
+  const v = [...vehicles.values()][0];
+  if (trPref() !== 'auto' || !v || !v.streamsRequested || !_linkUp() || _param.downloading) { _trAd.hist = []; return; }
+  const k = trEffective(); if (k === 'low') { _trAd.hist = []; return; }
+  if (Date.now() - (v.trAt || 0) < 10000) return;            // give a new rate time to settle
+  const ss = _seqStats(v.fcSysId || v.sysid), now = Date.now();
+  const tx = _radio.at && now - _radio.at < 4000 && _radio.txbuf != null && _radio.txbuf <= 100 ? _radio.txbuf : null;
+  _trAd.hist.push({ t: now, rx: ss ? ss.rx : 0, lost: ss ? ss.lost : 0, tx });
+  while (_trAd.hist.length && now - _trAd.hist[0].t > 12000) _trAd.hist.shift();
+  const h = _trAd.hist; if (h.length < 2 || now - h[0].t < 8000) return;
+  const drx = h[h.length - 1].rx - h[0].rx, dlost = h[h.length - 1].lost - h[0].lost;
+  const loss = drx + dlost >= 40 ? dlost / (drx + dlost) : 0;
+  const txs = h.map(x => x.tx).filter(x => x != null), txAvg = txs.length >= 3 ? txs.reduce((a, b) => a + b, 0) / txs.length : null;
+  let why = '';
+  if (loss >= 0.08) why = Math.round(loss * 100) + '% of packets were going missing';
+  else if (txAvg != null && txAvg < 40) why = 'the radio’s send buffer was filling up (' + Math.round(100 - txAvg) + '% full)';
+  if (!why) return;
+  _trAd.cap = TR_ORDER[TR_ORDER.indexOf(k) - 1]; _trAd.why = why; _trAd.hist = [];
+  const d = _trDesc(_trAd.cap);
+  addLog('Telemetry link struggling: ' + why + ' — asking for ' + d, 4);
+  showToast('Telemetry link struggling — now ' + d, 4000);
+  vehicles.forEach(x => _trApply(x));
+  if (_openPage === 'settings') _renderSettings();
+}
+setInterval(_trWatch, 2000);
 function trRecordsDetail() { const k = trEffective(); return k === 'high' || k === 'aircraft'; }
 function _trApply(v) {
   if (!v || !v.streamsRequested) return;
   const k = trEffective(), sys = v.fcSysId || 1;
-  v.trApplied = k;
+  v.trApplied = k; v.trAt = Date.now();
   if (k === 'aircraft') return;
   for (const [sid, hz] of TR_PRESETS[k]) fcSend(buildFrame(66, [...u16b(hz), sys, 1, sid, 1]));
   // WIND + BATTERY_STATUS once a second (wind arrow, glide ring, battery time)
@@ -11157,6 +11613,7 @@ function _trApply(v) {
 function trSet(k) {
   if (!TR_LABEL[k]) return;
   try { localStorage.setItem('gcs.telemRate', k); } catch {}
+  _trAd.cap = null; _trAd.why = ''; _trAd.hist = [];   // your choice starts fresh
   vehicles.forEach(v => _trApply(v));
   if (_openPage === 'settings') _renderSettings();
   if (_openPage === 'flights') renderFlights();
@@ -11167,7 +11624,11 @@ function _trDesc(k) { return { low: '1 a second', normal: '2 a second', high: '5
 setInterval(() => {
   vehicles.forEach(v => {
     if (!v.streamsRequested) return;
-    if (trPref() === 'auto' && trElrs() === null && _linkUp() && (!v.trAsked || Date.now() - v.trAsked > 20000)) { v.trAsked = Date.now(); try { paramRequestRead('RSSI_TYPE'); } catch {} }
+    if (trPref() === 'auto' && _linkUp() && (!v.trAsked || Date.now() - v.trAsked > 20000)) {
+      const need = ['RSSI_TYPE']; for (let n = 1; n <= 7; n++) need.push('SERIAL' + n + '_PROTOCOL', 'SERIAL' + n + '_BAUD');
+      const miss = need.filter(n => !_param.store.has(n));
+      if (miss.length && (!v.trAskN || v.trAskN < 3)) { v.trAsked = Date.now(); v.trAskN = (v.trAskN || 0) + 1; miss.forEach((n, i) => setTimeout(() => { try { paramRequestRead(n); } catch {} }, i * 60)); }
+    }
     if (v.trApplied && v.trApplied !== trEffective()) _trApply(v);
   });
 }, 3000);
@@ -11176,7 +11637,12 @@ function _trRender() {
   const p = trPref(), eff = trEffective(), elrs = trElrs();
   seg.innerHTML = ['auto', 'aircraft', 'low', 'normal', 'high'].map(k => `<button class="${p === k ? 'on' : ''}" onclick="trSet('${k}')">${TR_LABEL[k]}</button>`).join('');
   let note = 'Now: ' + _trDesc(eff) + '.';
-  if (p === 'auto') note += elrs === true ? ' ELRS/MAVLink receiver found (RSSI_TYPE 5): it shares one link with your sticks, so 1 a second.' : elrs === false ? ' Telemetry radio, so 5 a second.' : ' Picks 1 or 5 a second once it has read RSSI_TYPE from the aircraft.';
+  const sh = trShared();
+  if (p === 'auto') {
+    note += elrs === true ? ' ELRS/MAVLink receiver found (' + sh.why + '): it shares one link with your sticks, so 1 a second.' : elrs === false ? (_trAd.cap ? ' Telemetry radio: started at 5 a second.' : ' Telemetry radio, so 5 a second.') : ' Picks 1 or 5 a second once it has read RSSI_TYPE from the aircraft.';
+    if (_trAd.cap) note += ' Stepped down because ' + _trAd.why + '.';
+    else if (elrs !== true) note += ' Steps down by itself if the link starts losing packets.';
+  }
   else if (elrs === true && (p === 'high' || p === 'normal')) note += ' ⚠ This aircraft has an ELRS/MAVLink receiver — ExpressLRS recommends 1 a second; more can overflow the link.';
   if (p !== 'aircraft') note += ' The aircraft saves this in its SRn_ parameters.';
   $id('set-trate-sub').textContent = note;
@@ -12115,6 +12581,233 @@ function _frErrStats(pairs) {                 // [[t, target, actual]] → rms /
     _flDrawTrack(); _flDrawChart(); flSeek(frac);
   });
 }; }
+
+// ── Loading screen (2026.12.12.8) ─────────────────────────────────────────────
+// Android's own splash (navy, the mark, "AeroNav / Ground Control") is held until this page has
+// its first frame (Android.splashDone), then this identical screen carries on. It asks GitHub for
+// an update (when "Check for updates" is on) and waits up to ~3 s: found and not skipped → the mark
+// slides left and the update comes in beside it (Update now / Later / What's new); otherwise it
+// fades into the map. Only in the app (the bridge has splashDone), never with the aircraft armed.
+const _boot = { t0: Date.now(), done: false, waiting: false, timer: null };
+const BOOT_MIN = 700, BOOT_MAX = 3200;
+function _bootEl() { return document.getElementById('boot'); }
+function _bootHide(fast) {
+  if (_boot.done) return; _boot.done = true; clearTimeout(_boot.timer);
+  const el = _bootEl(); if (!el) return;
+  el.classList.add('off');
+  setTimeout(() => el.classList.add('gone'), fast ? 0 : 400);
+}
+function _bootFinish() {                     // no update to show: leave, but not before BOOT_MIN
+  const wait = Math.max(0, BOOT_MIN - (Date.now() - _boot.t0));
+  setTimeout(() => { if (!_bootEl().classList.contains('upd')) _bootHide(); }, wait);
+}
+function _bootShowUpdate() {
+  if (_boot.done || !_boot.waiting) return;
+  if (!_upd.avail || _updPrefs.skip === _upd.ver || (typeof tele !== 'undefined' && tele.armed)) { _bootFinish(); return; }
+  _boot.waiting = false; clearTimeout(_boot.timer);
+  document.getElementById('boot-title').textContent = _updTitle();
+  document.getElementById('boot-ver').textContent = [_updCur() + ' → ' + _upd.ver, _updSize()].filter(Boolean).join(' · ');
+  const t0 = _updTitle().toLowerCase(), hl = _updHighlights().filter(h => h.toLowerCase() !== t0);   // don't repeat the title
+  document.getElementById('boot-list').innerHTML = hl.map(h => '<li>' + _updEsc(h) + '</li>').join('');
+  document.getElementById('boot-list').style.display = hl.length ? '' : 'none';
+  _upd.dismissed = true;                      // the map's "Update ready" card stays away this time
+  _bootEl().classList.add('upd');
+  setTimeout(() => { try { document.getElementById('boot-go').focus({ preventScroll: true }); } catch {} }, 600);
+}
+function bootUpdate() { _bootHide(); updStart(); }
+function bootLater() { _bootHide(); }
+function bootNotes() { _bootHide(); openPage('update'); }
+{ const a = window.onUpdateAvailable; window.onUpdateAvailable = function () { a.apply(this, arguments); _bootShowUpdate(); }; }
+{ const s = window.onUpdateStatus; window.onUpdateStatus = function (st, payload) {
+  // The loading-screen check is a quiet one: no "update error" in the log every time you start offline
+  if (_boot.waiting && st === 'error' && !/^permission required/i.test(String(payload || ''))) { _boot.waiting = false; _bootFinish(); return; }
+  s.apply(this, arguments);
+  if (_boot.waiting && (st === 'up-to-date' || st === 'error')) { _boot.waiting = false; _bootFinish(); }
+}; }
+// Restarted the app mid-flight? Get out of the way the moment the aircraft reports it's armed.
+const _bootArmPoll = setInterval(() => {
+  if (_boot.done) { clearInterval(_bootArmPoll); return; }
+  if (typeof tele !== 'undefined' && tele.armed) { _boot.waiting = false; clearInterval(_bootArmPoll); _bootHide(); }
+}, 200);
+(function _bootStart() {
+  const inApp = !!(window.Android && typeof Android.splashDone === 'function');
+  const go = () => {
+    try { const v = _updCur(); if (v && v !== '?') document.getElementById('boot-v').textContent = 'v' + v; } catch {}   // which version is running
+    if (!inApp) { _bootHide(true); return; }           // a browser or a test: no loading screen
+    setTimeout(() => { try { Android.splashDone(); } catch {} }, 60);   // our loading screen has painted: Android's splash can go
+    if (_updPrefs.auto && Android.checkForUpdates) {
+      _boot.waiting = true;
+      try { Android.checkForUpdates(); } catch { _boot.waiting = false; }
+      setTimeout(() => { if (_boot.waiting && !_boot.done) _bootEl().classList.add('slow'); }, 1400);
+      _boot.timer = setTimeout(() => { if (_boot.waiting) { _boot.waiting = false; _bootFinish(); } }, BOOT_MAX);
+    }
+    if (!_boot.waiting) _bootFinish();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+// ── AeroNav Christmas theme (2026.12.12.8) ───────────────────────────────────
+// 1 December – 6 January. Kept to places nothing else uses: a string of small bulbs sitting on the
+// top bar's bottom edge (they drop only into the gap above the map cards, sit behind every widget and
+// let taps through, and hold still while armed), a Santa hat on the Menu button's corner, and snow
+// with a hat on the logo on the loading screen. Settings → Screen & alerts → Christmas theme
+// (gcs.xmasOff) turns it all off.
+const XM_COLS = ['#ff4d4d', '#ffd23f', '#39ff14', '#4da3ff', '#ff9f1c', '#ffffff'];
+const XM_HAT = '<path d="M4 15 C6 6 13 1.5 21 3 C18 5 17.5 9 18.5 14 Z" fill="#e5383b"/>'
+  + '<rect x="2" y="13.2" width="19" height="5" rx="2.5" fill="#f5f5f5"/><circle cx="21" cy="3.4" r="2.8" fill="#f5f5f5"/>';
+function xmSeason(d) { d = d || new Date(); const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 6); }
+function _xmOff() { try { return localStorage.getItem('gcs.xmasOff') === '1'; } catch { return false; } }
+function xmOn() { return !_xmOff() && xmSeason(); }
+function _xmBulb(x, col, i) {
+  const d = (2.2 + ((i * 7) % 5) * 0.5).toFixed(2), o = (-((i * 1.37) % 3)).toFixed(2), r = ((i % 3) - 1) * 9;
+  return `<g class="xb" style="--d:${d}s;--o:${o}s" transform="translate(${x.toFixed(1)} 0.5) rotate(${r})">`
+    + `<ellipse class="glow" cx="0" cy="4.4" rx="3.6" ry="3.6" fill="${col}" opacity=".5"/>`
+    + `<rect x="-1.5" y="0" width="3" height="2" rx=".5" fill="#2b3138"/>`
+    + `<ellipse cx="0" cy="4.3" rx="2" ry="2.7" fill="${col}"/></g>`;
+}
+function xmRender() {
+  const on = xmOn();
+  document.body.classList.toggle('xmas', on);
+  // Santa hat on the Menu button
+  const mb = document.getElementById('menu-btn');
+  let hat = document.getElementById('xmas-hat');
+  if (on && mb && !hat) { mb.insertAdjacentHTML('beforeend', `<svg id="xmas-hat" aria-hidden="true" viewBox="0 0 24 20">${XM_HAT}</svg>`); }
+  if (!on && hat) hat.remove();
+  // Lights along the top bar's bottom edge
+  const main = document.getElementById('main'); if (!main) return;
+  let el = document.getElementById('xmas');
+  if (!on) { if (el) el.remove(); return; }
+  const W = Math.round(main.clientWidth); if (W < 50) return;
+  if (!el || +el.dataset.w !== W) {
+    if (!el) { el = document.createElement('div'); el.id = 'xmas'; el.setAttribute('aria-hidden', 'true'); main.appendChild(el); }
+    el.dataset.w = W;
+    const gap = 26, n = Math.floor((W - 12) / gap), x0 = (W - (n - 1) * gap) / 2;
+    let bulbs = '';
+    for (let k = 0; k < n; k++) bulbs += _xmBulb(x0 + k * gap, XM_COLS[k % XM_COLS.length], k);
+    el.innerHTML = `<svg viewBox="0 0 ${W} 10" preserveAspectRatio="none"><path d="M0 0.6 H${W}" stroke="#1d5e33" stroke-width="1.2"/>${bulbs}</svg>`;
+  }
+  el.classList.toggle('still', typeof tele !== 'undefined' && !!tele.armed);
+}
+function _xmBoot() {                                       // snow and a hat on the loading screen
+  const boot = document.getElementById('boot'); if (!boot || !xmOn() || boot.querySelector('.xsnow')) return;
+  let s = '';
+  for (let i = 0; i < 46; i++) {
+    const sz = 1.5 + (i * 37 % 10) / 3.5;
+    s += `<i style="left:${(i * 53 % 100)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;--a:${(0.35 + (i % 5) * 0.12).toFixed(2)};--dx:${(i % 7 - 3) * 9}px;`
+      + `animation-duration:${(6 + (i * 29 % 7)).toFixed(1)}s;animation-delay:${(-(i * 0.73 % 9)).toFixed(2)}s"></i>`;
+  }
+  boot.insertAdjacentHTML('afterbegin', `<div class="xsnow" aria-hidden="true">${s}</div>`);
+  const br = boot.querySelector('.boot-brand');
+  if (br) br.insertAdjacentHTML('beforeend', `<svg class="xhat" aria-hidden="true" viewBox="0 0 24 20">${XM_HAT}</svg>`);
+}
+function xmToggle() {
+  try { localStorage.setItem('gcs.xmasOff', _xmOff() ? '0' : '1'); } catch {}
+  xmRender(); _xmRenderSet();
+}
+function _xmRenderSet() {
+  const sw = document.getElementById('set-xmas'); if (!sw) return;
+  sw.classList.toggle('on', !_xmOff());
+  const row = sw.closest('.row'); if (row) row.style.display = xmSeason() ? '' : 'none';
+}
+{ const r = window._renderSettings; if (typeof r === 'function') window._renderSettings = function () { r.apply(this, arguments); _xmRenderSet(); }; }
+window.addEventListener('resize', () => setTimeout(xmRender, 60));
+{ const go = () => { _xmBoot(); xmRender(); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }
+setInterval(xmRender, 1000);                               // armed → still; switches itself off after 6 January
+
+// ── Offline maps page (2026.12.12.9) ─────────────────────────────────────────
+const OM_LIMITS = [[256, '256 MB'], [512, '512 MB'], [1024, '1 GB'], [2048, '2 GB'], [4096, '4 GB']];
+function _omMB(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 10485760 ? Math.round(b / 1048576) + ' MB' : (b / 1048576).toFixed(1) + ' MB'; }
+function _omRender() {
+  if (_openPage !== 'offline') return;
+  const lim = _tc.limitMB * 1048576, pct = Math.min(100, _tc.bytes / lim * 100);
+  $id('om-size').textContent = _tc.sumReady ? _omMB(_tc.bytes) : 'Counting…';
+  $id('om-count').textContent = _tc.sumReady ? _tc.count.toLocaleString() + ' tiles' : '';
+  const f = $id('om-fill'); f.style.width = pct.toFixed(1) + '%'; f.classList.toggle('warn', pct > 90);
+  $id('om-limit-note').textContent = Math.round(pct) + '% of ' + OM_LIMITS.find(l => l[0] === _tc.limitMB)?.[1] + (_tc.keep ? '' : ' · not saving new areas');
+  $id('om-keep').classList.toggle('on', !!_tc.keep);
+  $id('om-limit').innerHTML = OM_LIMITS.map(([v, t]) => `<button class="${v === _tc.limitMB ? 'on' : ''}" onclick="omSetLimit(${v})">${t}</button>`).join('');
+  $id('om-gaps-btn').textContent = _omGaps.layer ? 'Hide gaps' : 'Show gaps on the map';
+}
+function omToggleKeep() { _tc.keep = !_tc.keep; _tcSave(); _omRender(); }
+function omSetLimit(v) { _tc.limitMB = v; _tcSave(); if (_tc.bytes > v * 1048576) _tcEvict().then(_omRender); _omRender(); }
+function omClear() {
+  askConfirm('Delete the saved map?', 'Areas you\'ve looked at won\'t show without signal until you view them again.', 'Delete', async () => {
+    await tcClear(); _tcFlushSum(); showToast('Saved map deleted'); _omRender(); $id('om-cov').innerHTML = '';
+  }, true);
+}
+// Coverage of the current map view, zoom by zoom
+function _omRange(b, z) {
+  const n = 1 << z, cl = v => Math.max(0, Math.min(n - 1, v));
+  const tx = lng => Math.floor((lng + 180) / 360 * n);
+  const ty = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  return { x0: cl(tx(b.getWest())), x1: cl(tx(b.getEast())), y0: cl(ty(b.getNorth())), y1: cl(ty(b.getSouth())) };
+}
+async function omCoverage(bounds, zFrom, zTo) {
+  const db = await _tcOpen, out = [];
+  for (let z = zFrom; z <= zTo; z++) {
+    const r = _omRange(bounds, z), total = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
+    let have = 0, step = 1;
+    if (total > 6000) step = Math.ceil(Math.sqrt(total / 6000));   // big areas: sample a grid
+    let n = 0;
+    if (db) {
+      const st = db.transaction('tiles', 'readonly').objectStore('tiles'), q = [];
+      for (let x = r.x0; x <= r.x1; x += step) for (let y = r.y0; y <= r.y1; y += step) { n++; q.push(_tcReq(st.getKey(`i/${z}/${x}/${y}`))); }
+      have = (await Promise.all(q)).filter(k => k !== undefined).length;
+    } else n = 1;
+    out.push({ z, total, pct: n ? have / n * 100 : 0, sampled: step > 1 });
+  }
+  return out;
+}
+function _omMetres(z, lat) { return 156543.03 * Math.cos(lat * Math.PI / 180) / (1 << z) * 256; }   // one tile, across
+async function omCheck() {
+  const b = map.getBounds(), z0 = Math.max(10, Math.min(16, Math.floor(map.getZoom())));
+  const cov = await omCoverage(b, z0, 19), lat = map.getCenter().lat;
+  const full = cov.filter(c => c.pct >= 99.5), deepest = full.length ? full[full.length - 1].z : null;
+  const col = p => p >= 99.5 ? '#3fb950' : p >= 50 ? '#d29922' : p > 0 ? '#f0883e' : '#30363d';
+  const m = z => { const v = _omMetres(z, lat); return v >= 1000 ? (v / 1000).toFixed(1) + ' km' : Math.round(v) + ' m'; };
+  const sum = deepest == null ? 'This view isn\'t saved yet. Zoom in over it with signal and it will be.'
+    : deepest >= 18 ? 'Saved in full detail down to zoom ' + deepest + ' — good to go.'
+    : 'Saved down to zoom ' + deepest + '. Zoom in further over the field while you have signal for a sharper map.';
+  $id('om-cov').innerHTML = `<div class="om-sum">${sum}</div>` + cov.map(c =>
+    `<div class="om-z"><span>Zoom ${c.z}<br><small>tiles ${m(c.z)} wide</small></span><span class="b"><i style="width:${Math.max(c.pct > 0 ? 3 : 0, c.pct).toFixed(0)}%;background:${col(c.pct)}"></i></span><em>${c.pct >= 99.5 ? 'All' : Math.round(c.pct) + '%'}${c.sampled ? '*' : ''}</em></div>`).join('');
+  return { deepest, cov };
+}
+// Gaps on the map: a dashed red box over each tile at the current zoom that isn't saved
+const _omGaps = { layer: null };
+const _OmGapLayer = L.GridLayer.extend({
+  createTile(c, done) {
+    const d = document.createElement('div');
+    _tcGet(`i/${c.z}/${c.x}/${c.y}`).then(v => { if (!v && c.z <= 19) d.className = 'om-gap'; done(null, d); });
+    return d;
+  }
+});
+function omGaps(on) {
+  on = on === undefined ? !_omGaps.layer : on;
+  if (on && !_omGaps.layer) {
+    _omGaps.layer = new _OmGapLayer({ maxZoom: 19, zIndex: 450, updateWhenZooming: false }).addTo(map);
+    _omGaps.fn = key => {                                    // a tile just got saved → drop its box
+      const L_ = _omGaps.layer; if (!L_) return;
+      if (key === null) { L_.redraw(); return; }
+      const m = /^i\/(\d+)\/(\d+)\/(\d+)$/.exec(key); if (!m) return;
+      const t = L_._tiles[`${m[2]}:${m[3]}:${m[1]}`]; if (t) t.el.className = '';
+    };
+    _tc.listeners.add(_omGaps.fn);
+    let chip = $id('om-gaps-chip');
+    if (!chip) { $id('main').insertAdjacentHTML('beforeend', '<div id="om-gaps-chip"><i></i><span>Not saved at this zoom</span><button onclick="omGaps(false)">Done</button></div>'); chip = $id('om-gaps-chip'); }
+    chip.classList.add('show');
+    if (_openPage) closePage();
+  } else if (!on && _omGaps.layer) {
+    map.removeLayer(_omGaps.layer); _omGaps.layer = null; _tc.listeners.delete(_omGaps.fn);
+    const chip = $id('om-gaps-chip'); if (chip) chip.classList.remove('show');
+  }
+  _omRender();
+}
+function _omMenuSub() { return _tc.sumReady ? (_tc.count ? _omMB(_tc.bytes) + ' saved' : 'Nothing saved yet') : 'Saved map'; }
+// Menu tile, page hook
+MENU_ICONS.offline = 'M3 5 L8 3 L12 5 L17 3 V15 L12 17 L8 15 L3 17 Z M8 3 V15 M12 5 V17';
+{ const mi = _menuItems; _menuItems = function () { const a = mi.apply(this, arguments); a.push(['offline', 'Offline maps', _omMenuSub(), _tc.offline ? 'warn' : '']); return a; }; }
+{ const op = openPage; openPage = function (name) { op.apply(this, arguments); if (name === 'offline') { _omRender(); if (!$id('om-cov').innerHTML) omCheck(); } }; }
+setInterval(() => { if (_openPage === 'offline') _omRender(); }, 1500);
 
 </script>
 <div id="comms-overlay">

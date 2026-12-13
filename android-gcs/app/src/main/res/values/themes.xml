@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aeronav_navy">#ff0d1117</color>
+    <!-- Navy behind everything until the page paints (no white flash) -->
+    <style name="Theme.AeroNav" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/aeronav_navy</item>
+        <item name="android:statusBarColor">@color/aeronav_navy</item>
+        <item name="android:navigationBarColor">@color/aeronav_navy</item>
+    </style>
+</resources>

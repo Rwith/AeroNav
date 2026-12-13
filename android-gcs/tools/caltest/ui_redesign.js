@@ -68,7 +68,7 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('cleared once armed', await page.evaluate(() => !$id('prearm').classList.contains('show')));
   console.log('▶ menu and pages');
   await page.click('#menu-btn');
-  check('menu opens with 12 tiles and a Settings gear', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 12 && !!document.getElementById('menu-settings')));
+  check('menu opens with 13 tiles and a Settings gear', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 13 && !!document.getElementById('menu-settings')));
   await page.click('#menu-tiles .m-tile:nth-child(8)');
   check('Connection page opens, menu closes', await page.evaluate(() => $id('page-conn').classList.contains('open') && !document.body.classList.contains('menu-open')));
   check('connection shows live link', await page.evaluate(() => $id('cn-state').textContent === 'Connected'));

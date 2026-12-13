@@ -79,6 +79,7 @@ public class UsbLink {
             return;
         }
         List<UsbSerialDriver> drivers = UsbSerialProber.getDefaultProber().findAllDrivers(this.usbManager);
+        dropAv(drivers);
         if (drivers.isEmpty()) {
             Log.d(TAG, "no USB serial devices present");
             return;
@@ -90,6 +91,25 @@ public class UsbLink {
             requestPermission(dev);
         } else {
             openAndStart(best);
+        }
+    }
+
+    /**
+     * Video receivers, capture cards and goggles can have a serial interface too: never treat a
+     * device with a video (class 14) or audio (class 1) interface as a telemetry radio.
+     */
+    static void dropAv(List<UsbSerialDriver> drivers) {
+        java.util.Iterator<UsbSerialDriver> it = drivers.iterator();
+        while (it.hasNext()) {
+            UsbDevice d = it.next().getDevice();
+            for (int i = 0; i < d.getInterfaceCount(); i++) {
+                int c = d.getInterface(i).getInterfaceClass();
+                if (c == 14 || c == 1) {
+                    it.remove();
+                    Log.d(TAG, "skipping a video/audio USB device (not a telemetry radio)");
+                    break;
+                }
+            }
         }
     }
 

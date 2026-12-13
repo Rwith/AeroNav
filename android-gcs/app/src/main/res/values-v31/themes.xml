@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: navy, the plain neon mark, "AeroNav / Ground Control" underneath.
+         Splash.java holds it until gcs.html has painted its matching loading screen. -->
+    <style name="Theme.AeroNav" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/aeronav_navy</item>
+        <item name="android:statusBarColor">@color/aeronav_navy</item>
+        <item name="android:navigationBarColor">@color/aeronav_navy</item>
+        <item name="android:windowSplashScreenBackground">@color/aeronav_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/aeronav_navy</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_brand</item>
+    </style>
+</resources>
