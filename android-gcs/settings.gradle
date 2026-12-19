@@ -10,7 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url 'https://jitpack.io' }   // usb-serial-for-android
     }
 }
-rootProject.name = "AeroNavGCS"
+rootProject.name = "AeroNav GCS"
 include ':app'

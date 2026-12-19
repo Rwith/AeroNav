@@ -1,0 +1,45 @@
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const html = process.argv[2] || '/home/claude/AeroNav_GCS/app/src/main/assets/gcs.html';
+const sim = fs.readFileSync(path.join(__dirname, 'fcsim.js'), 'utf8');
+let pass = 0, total = 0;
+const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? '  PASS ' : '  FAIL ') + n + (d ? '  — ' + d : '')); };
+const over = (a, b) => a && b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  for (const [W, H] of [[873, 393], [915, 412], [1280, 800]]) {
+    const page = await b.newPage({ viewport: { width: W, height: H } });
+    const errs = []; page.on('pageerror', e => errs.push(e.message));
+    await page.route(/^https?:/, r => r.abort());
+    await page.addInitScript(sim);
+    await page.goto('file://' + html);
+    await page.evaluate(() => { __sim.mode = 5; window.onGCSReady('192.168.4.1', 14550, 14555, true); });
+    await page.waitForFunction(() => tele && tele.fcSysId === 1);
+    await page.waitForTimeout(3000);
+    const q = () => page.evaluate(() => { const g = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      return { zin: g('.leaflet-control-zoom-in'), zout: g('.leaflet-control-zoom-out'), ar: g('#ar-btn'), fol: g('#follow-btn'), arm: g('#arm-float'), hdg: g('#hz-hdg'), hz: g('#hz-svg') }; });
+    const r = await q();
+    console.log(`▶ ${W}×${H}`);
+    const col = [r.zin, r.zout, r.ar, r.fol];
+    check('one vertical column: +, −, AR, follow (same x, top to bottom)', col.every(x => x && Math.abs(x[0] - r.zin[0]) < 1) && col.every((x, i) => !i || x[1] > col[i - 1][3]), JSON.stringify(col.map(x => x && x.map(Math.round))));
+    check('bottom-right corner', W - r.fol[2] < 30 && H - r.fol[3] < 20, JSON.stringify(r.fol.map(Math.round)));
+    check('clear of the heading chip and horizon', !col.some(x => over(x, r.hdg) || over(x, r.hz)), JSON.stringify([r.hdg && r.hdg.map(Math.round), r.zin.map(Math.round)]));
+    check('arm button beside the column, not under it', r.arm && !col.some(x => over(x, r.arm)) && r.arm[2] <= r.zin[0], JSON.stringify(r.arm && r.arm.map(Math.round)));
+    const z0 = await page.evaluate(() => map.getZoom());
+    await page.click('.leaflet-control-zoom-in'); await page.waitForTimeout(400);
+    check('zoom still works', await page.evaluate(() => map.getZoom()) === z0 + 1);
+    await page.evaluate(() => onVideoMode(true, false, false)); await page.waitForTimeout(200);
+    const v = await q();
+    const card = [W - 16 - Math.max(180, Math.min(W * 0.28, 340)), 0, W - 16, H];
+    check('with video: column left of the video card, arm button above it', !over(v.fol, card) && !over(v.zin, card) && v.arm && v.arm[3] <= v.zin[1] && ![v.zin, v.zout, v.ar, v.fol].some(x => over(x, v.arm)), JSON.stringify([v.zin.map(Math.round), v.arm && v.arm.map(Math.round)]));
+    await page.evaluate(() => onVideoMode(false, false, false));
+    await page.evaluate(() => document.body.classList.add('planning')); await page.waitForTimeout(200);
+    const p = await q();
+    check('planning: zoom buttons stay, AR and follow hide', p.zin && p.zout && !p.ar && !p.fol);
+    check('no page errors', errs.length === 0, errs.join(' | '));
+    await page.close();
+  }
+  console.log(`\n${pass}/${total} passed`);
+  await b.close();
+  process.exit(pass === total ? 0 : 1);
+})();

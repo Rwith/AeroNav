@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon (Android 12+): the plain AeroNav mark, neon, no circle. The system shows the middle
+     two-thirds of this 108-unit square in a circle; the mark (scaled 0.8) stays inside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.8" android:scaleY="0.8" android:translateY="-2">
+        <path android:pathData="M54,25L83,80L54,67L25,80Z" android:fillColor="#FF39FF14" android:strokeColor="#FF39FF14" android:strokeWidth="3" android:strokeLineJoin="round"/>
+        <path android:pathData="M41,62L54,56L67,62" android:strokeColor="#FF0D1117" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M30.08,86.16a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M38.59,84.78a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M47.73,84.09a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M57.07,84.09a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M66.21,84.78a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M74.72,86.16a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0" android:fillColor="#9939FF14"/>
+    </group>
+</vector>
