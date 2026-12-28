@@ -106,6 +106,36 @@ const seedLogs = `(() => { const mk = (n, s) => { const a = new Uint8Array(n); l
   check('gives up with a clear message after repeated retries', /Lost contact/.test(await page.textContent('#fcl')));
   await page.evaluate(() => { __sim.scenario.logMute = false; __sim.scenario.logRate = 30; });
 
+  console.log('▶ in the background: page hidden, its own timers stopped, 4% loss');
+  await page.evaluate(() => { window.__hid = false; Object.defineProperty(document, 'hidden', { get: () => __hid, configurable: true });
+    window.__awake = []; window.__told = []; Android.keepAwake = on => __awake.push(on); Android.notifyDone = (t, x) => __told.push([t, x]);
+    window.__notif = []; Android.setNotif = s => __notif.push(s.split('\u001f'));
+    window.__hide = h => { __hid = h; document.dispatchEvent(new Event('visibilitychange')); };
+    window.__stopTimers = () => { clearInterval(_fcl.timer); clearInterval(_hbInterval); _fcl.timer = 1; };
+    _fcl.note = ''; __sim.scenario.logDrop = 0.04; __sim.scenario.logRate = 8; __files.length = 0; fclDownload(3); fclDownload(1); });
+  check('page says you can leave', /turn the screen off/.test(await page.textContent('#fcl')));
+  await page.evaluate(() => { openPage('settings'); __hide(true); __stopTimers(); window.__svc = setInterval(() => window.bgTick && bgTick(), 2000); });
+  await sleep(1500);
+  const n1 = await page.evaluate(() => __notif[__notif.length - 1]);
+  check('notification shows the progress', n1 && n1.length === 12 && /^Downloading log 3 · \d+%$/.test(n1[0]) && / of 177 KB/.test(n1[1]) && /1 more/.test(n1[2]) && /^\d+%$/.test(n1[3]) && n1[5] === '1' && +n1[6] <= 100, JSON.stringify(n1 && n1.slice(0, 7)));
+  await page.waitForFunction(() => { if (_fcl.timer !== 1 && _fcl.dl) __stopTimers(); return !_fcl.dl && !_fcl.q.length; }, null, { timeout: 60000 }).catch(() => {});
+  const bg = await page.evaluate(() => ({ ok: [[0, 2], [1, 0]].every(([f, l]) => { const a = __files[f], b = __sim.logs[l].data; return a && a.closed === 'kept' && a.bytes.length === b.length && a.bytes.every((x, i) => x === b[i]); }), awake: __awake.slice(), told: __told.slice() }));
+  check('both logs finish and match, with no page timers', bg.ok);
+  check('phone kept awake, then let go', bg.awake[0] === true && bg.awake[bg.awake.length - 1] === false, JSON.stringify(bg.awake));
+  check('one notification when all are done', bg.told.length === 1 && bg.told[0][0] === '2 logs downloaded' && /Download\/AeroNav/.test(bg.told[0][1]), JSON.stringify(bg.told));
+  await page.evaluate(() => __hide(false));
+  check('it clears when you come back', await page.evaluate(() => __told.length === 2 && __told[1][0] === ''));
+  check('normal notification returns', await page.evaluate(() => !/Downloading/.test(_composeNotif()[0])));
+  await page.evaluate(() => { __told.length = 0; __sim.scenario.logDrop = 0; fclDownload(1); }); await page.waitForFunction(() => !_fcl.dl, null, { timeout: 20000 });
+  check('no notification while you’re looking at the app', await page.evaluate(() => __told.length === 0));
+  await page.evaluate(() => { __sim.scenario.logRate = 1; __hide(true); fclDownload(3); });
+  await sleep(500); await page.evaluate(() => { __sim.scenario.logMute = true; });
+  await page.waitForFunction(() => !_fcl.dl, null, { timeout: 40000 }).catch(() => {});
+  check('tells you if it stops', await page.evaluate(() => __told.length === 1 && /didn’t finish/.test(__told[0][0]) && /Lost contact/.test(__told[0][1])), await page.evaluate(() => JSON.stringify(__told)));
+  check('and stops keeping the phone awake', await page.evaluate(() => __awake[__awake.length - 1] === false));
+  await page.evaluate(() => { clearInterval(__svc); __hide(false); __sim.scenario.logMute = false; __sim.scenario.logRate = 30; clearInterval(_hbInterval); _hbInterval = setInterval(sendHeartbeat, 1000); _fcl.err = ''; openPage('logs'); logsTab('fc'); });
+  await sleep(1500);
+
   console.log('▶ file can’t be created');
   await page.evaluate(() => { window.__openFail = true; fclDownload(1); });
   check('explains what to do', /Choose a backup folder/.test(await page.textContent('#fcl')));

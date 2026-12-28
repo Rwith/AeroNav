@@ -57,6 +57,9 @@ public class LinkService extends Service {
                 // the app returns to the foreground (MainActivity.onStart stops it).
             }
             LinkService.this.nm().notify(42, LinkService.this.buildStatus(alive));
+            // Android slows a hidden page's timers: keep a log download moving from here
+            MainActivity a = MainActivity.instance;
+            if (a != null) a.jsCall("window.bgTick&&bgTick()");
             LinkService.this.handler.postDelayed(this, 2000L);
         }
     };

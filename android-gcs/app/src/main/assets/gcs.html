@@ -1569,6 +1569,7 @@ body.fl-reviewing #hz-svg{outline:2px solid rgba(163,113,247,.6);outline-offset:
 .fl-rv-exm small{color:#8b949e;font-weight:500;font-size:11.5px}
 /* Settings → Telemetry rate: the 5-way choice wraps under its label on phones */
 #page-settings .row.fr-wrap{flex-wrap:wrap;row-gap:8px}
+#page-settings .row.fr-wrap .lab{flex:1 1 190px}
 #set-trate button{padding:0 11px}
 #set-trate-sub.warn{color:#f0c96b}
 .set-note{font-size:11.5px;line-height:1.45;color:#8b949e;padding:2px 0 10px}
@@ -1658,6 +1659,7 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
 .fcl-dl-s{display:flex;align-items:center;gap:14px;font-size:12.5px;color:#c9d1d9;font-variant-numeric:tabular-nums;flex-wrap:wrap}
 .fcl-dl-s button{margin-left:auto}
 .fcl-slow{margin-top:8px;font-size:11.5px;color:#f0c96b}
+.fcl-bg{margin-top:8px;font-size:11.5px;color:#8b949e;line-height:1.4}
 .fcl-list{padding-top:4px;padding-bottom:4px}
 .fcl-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #21262d}
 .fcl-row:first-child{border-top:none}
@@ -1736,6 +1738,15 @@ body.xmas #menu-btn{position:relative;overflow:visible}
 #boot .boot-brand{position:absolute}
 #boot .xhat{position:absolute;left:44px;top:-22px;width:46px;height:38px;transform:rotate(16deg);pointer-events:none}
 @media (prefers-reduced-motion:reduce){#xmas .xb,#boot .xsnow i{animation:none}#boot .xsnow{display:none}}
+/* New Year's Eve */
+#xfw-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:590}
+#boot .xfw{position:absolute;width:0;height:0}
+#boot .xfw i{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);opacity:0;
+  animation:xfwb 3.4s cubic-bezier(.15,.7,.3,1) infinite}
+@keyframes xfwb{0%{transform:rotate(var(--r)) translateX(0);opacity:0}6%{opacity:1}55%{opacity:.9}80%,100%{transform:rotate(var(--r)) translateX(58px) translateY(10px);opacity:0}}
+#boot .xparty{left:46px;top:-24px;width:40px;height:34px;transform:rotate(12deg)}
+#boot .boot-name .xny{margin-top:4px;font-style:normal;font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd23f}
+@media (prefers-reduced-motion:reduce){#boot .xfws{display:none}}
 /* Offline maps page */
 #page-offline .om-big{display:flex;align-items:baseline;gap:10px;padding:2px 2px 6px}
 #page-offline .om-big b{font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;color:#e6edf3;font-variant-numeric:tabular-nums}
@@ -1762,6 +1773,18 @@ body.xmas #menu-btn{position:relative;overflow:visible}
 /* 13 menu tiles: on a short landscape screen the menu scrolls, so the footer (version, Reboot FC) stays reachable */
 #menu{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #menu > *{flex-shrink:0}
+.trk-inp{width:150px;height:36px;border-radius:9px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:14px;font-variant-numeric:tabular-nums}
+
+#comms-why{max-width:460px;margin:2px 20px 0;font-size:13px;line-height:1.4;color:#e6edf3;text-align:center}
+#comms-overlay:not(.lost) #comms-why{display:none}
+
+/* Link back: a banner that doesn't block the buttons under it (2026.12.28.1) */
+#comms-overlay.regained{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;justify-content:flex-start;padding-top:52px}
+#comms-overlay.regained #comms-title{background:rgba(10,14,20,.88);border:1px solid #3fb950;border-radius:12px;padding:8px 16px;font-size:14px}
+#comms-overlay.regained #comms-dismiss-btn,#comms-overlay:not(.lost) #comms-rtl{display:none}
+#comms-rtl{flex:none;min-width:200px;min-height:48px;margin:4px 0;padding:0 18px;border:0;border-radius:12px;background:#f0a500;color:#0b0f14;font-size:15px;font-weight:800}
+#comms-rtl:active{filter:brightness(.85)}
+#quick .qb-btn.rtl.active,.qb-btn.rtl.active,.qb-btn.rtl.on,.qb-btn.rtl.cur{color:#ffd479}
 </style>
 </head>
 <body>
@@ -2290,12 +2313,19 @@ body.xmas #menu-btn{position:relative;overflow:visible}
       <div class="set-note" id="set-trate-sub"></div>
     </section>
     <section class="card">
+      <div class="card-t">ANTENNA TRACKER</div>
+      <div class="row"><span class="lab"><b>Send position to a tracker</b><small>10 a second over Wi-Fi, smoothed between updates</small></span><button class="sw" id="set-trk" onclick="trkToggle()" aria-label="Send position to a tracker"></button></div>
+      <div class="row"><span class="lab"><b>Tracker address</b><small>Leave blank to reach it anywhere on this Wi-Fi</small></span><input id="set-trk-host" class="trk-inp" inputmode="decimal" placeholder="e.g. 10.0.0.20" onchange="trkSetHost(this.value)"></div>
+      <div class="set-note" id="set-trk-sub"></div>
+    </section>
+    <section class="card">
       <div class="card-t">SCREEN &amp; ALERTS</div>
       <div class="row"><span class="lab"><b>Hide video controls after</b><small>Full-screen video, after a tap</small></span>
         <div class="stp"><button onclick="stepVidHide(-1)">−</button><span id="set-vidhide">5 s</span><button onclick="stepVidHide(1)">+</button></div></div>
       <div class="row"><span class="lab"><b>Vibrate on warnings</b></span><button class="sw" id="set-vibe" onclick="togglePref('vibe')" aria-label="Vibrate on warnings"></button></div>
       <div class="row"><span class="lab"><b>Warning sounds</b></span><button class="sw" id="set-sound" onclick="togglePref('sound')" aria-label="Warning sounds"></button></div>
-      <div class="row"><span class="lab"><b>Christmas theme</b><small>Lights, a hat and snow · 1 Dec – 6 Jan</small></span><button class="sw" id="set-xmas" onclick="xmToggle()" aria-label="Christmas theme"></button></div>
+      <div class="row"><span class="lab"><b>Holiday themes</b><small>Christmas 1 Dec – 6 Jan · New Year 31 Dec – 1 Jan</small></span><button class="sw" id="set-xmas" onclick="xmToggle()" aria-label="Holiday themes"></button></div>
+      <div class="row" id="set-nye-row"><span class="lab"><b>New Year's Eve</b><small>Gold lights, a party hat, fireworks at midnight</small></span><button class="pg-btn" onclick="xmPreviewNye()">Preview</button></div>
     </section>
   </div>
 </section>
@@ -2469,11 +2499,8 @@ function startVehicleSweep() {
       // mission and params when the vehicle comes back.
       if (silentMs > COMMS_TIMEOUT_MS && v.streamsRequested) {
         v.streamsRequested = false;
-        v.missionLoaded = false;
         clearTimeout(v.missionDl.timer);
         v.missionDl = { active: false, count: 0, items: [], timer: null };
-        v.paramState.fresh = false;
-        v.paramState.stopped = false;
       }
     }
     if (!changed) renderVehicleList(); // refresh stale-greying
@@ -2883,7 +2910,7 @@ map.on('click', function(e) {
   }).addTo(map);
   followMode = false;
   document.getElementById('follow-btn').className = '';
-  fcSend(buildGuidedTarget(lat, lng, guidedAlt));
+  _sureGoto(lat, lng, guidedAlt);
   addLog('→ GUIDED ' + lat.toFixed(5) + ',' + lng.toFixed(5) + ' alt=' + guidedAlt + 'm', 6);
 });
 
@@ -2965,8 +2992,9 @@ class MAVParser {
     if (ok === false) { this._buf = buf.slice(1); return true; }
     this._buf = buf.slice(frameLen);
     if (typeof _seqNote === 'function') _seqNote(buf[3], buf[4], buf[2]);
+    _trSeen(msgId, buf[3], buf[4], frameLen);
     if (ok === null) return true;
-    _lastSysId = buf[3]; _lastSigState = 'none'; _lastLinkSrc = this._src;
+    _lastSysId = buf[3]; _lastCompId = buf[4]; _lastSigState = 'none'; _lastLinkSrc = this._src;
     this._onMsg(msgId, _padPayload(msgId, buf.slice(6, 6 + payLen)), true);
     return true;
   }
@@ -2985,6 +3013,7 @@ class MAVParser {
     if (ok === false) { this._buf = buf.slice(1); return true; }
     this._buf = buf.slice(frameLen);
     if (typeof _seqNote === 'function') _seqNote(buf[5], buf[6], buf[4]);
+    _trSeen(msgId, buf[5], buf[6], frameLen);
     if (ok === null) return true;
     // Signed frame: check the signature when we hold a key. A mismatch means a different
     // key (or forgery) — drop it, and say so now and then so a wrong passphrase is obvious.
@@ -3000,7 +3029,7 @@ class MAVParser {
       }
       _lastSigState = ok2 ? 'signed' : 'unsigned';
     } else _lastSigState = 'unsigned';
-    _lastSysId = buf[5]; _lastLinkSrc = this._src;
+    _lastSysId = buf[5]; _lastCompId = buf[6]; _lastLinkSrc = this._src;
     this._onMsg(msgId, _padPayload(msgId, buf.slice(10, 10 + payLen)), true);
     return true;
   }
@@ -3037,6 +3066,7 @@ function _parserFor(src) {
 }
 
 window.onUdpData = function(b64, src) {
+  _anyRxAt = Date.now();
   _parserFor(src || 'default').push(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
 };
 
@@ -3066,12 +3096,7 @@ const COMMS_TIMEOUT_MS = 8000;
 function triggerCommsLost() {
   if (_commsLost) return;
   _commsLost = true;
-  // Param snapshot is tied to the current connection — invalidate so the next
-  // drawer open re-fetches. A new FC (or the same FC after a reboot) may have
-  // entirely different param values. Also clear any prior explicit Stop, so a
-  // reconnect auto-downloads rather than staying suppressed forever.
-  _param.fresh = false;
-  _param.stopped = false;
+  // Parameters and mission are kept: _linkNote drops them if the aircraft turns out to have rebooted.
   beep(300, 600, 0.6);
   if (typeof navigator.vibrate === 'function') navigator.vibrate([300, 100, 300, 100, 600]);
 
@@ -3107,7 +3132,8 @@ function triggerCommsLost() {
     card.className = 'no-fix';
   }
   card.style.display = 'block';
-  addLog('⚠ COMMUNICATIONS LOST', 2);
+  addLog('⚠ COMMUNICATIONS LOST — ' + _linkWhy(), 2);
+  _linkWhyShow();
 }
 
 function triggerCommsRegained() {
@@ -3164,9 +3190,16 @@ function dismissCommsOverlay() {
 
 function startCommsWatchdog() {
   clearInterval(_commsWatchdog);
+  _wdAt = Date.now();
   _commsWatchdog = setInterval(() => {
+    // If this timer itself was held up (screen lock, busy phone), telemetry is still queued behind it:
+    // let that in before deciding anything.
+    const now = Date.now(), held = now - _wdAt > 3000; _wdAt = now;
+    if (held) _wdHold = now + 2500;
+    if (now < _wdHold) return;
     if (_lastHbTime > 0 && Date.now() - _lastHbTime > COMMS_TIMEOUT_MS) {
       triggerCommsLost();
+      _linkWhyShow();
     }
     // Tell the Java side whether any vehicle heartbeat is alive — gates the
     // PiP pop-out HUD and the background LinkService.
@@ -3324,6 +3357,7 @@ window.onGCSReady = function(ip, recv, send, active) {
 };
 
 function sendHeartbeat() {
+  _hbSentAt = Date.now();
   // GCS heartbeat: custom_mode=0, type=6(GCS), autopilot=8(INVALID), base_mode=0, status=4(ACTIVE), mavlink_version=3
   const frame = buildFrame(0, [0,0,0,0, 6, 8, 0, 4, 3]);
   const b64 = btoa(String.fromCharCode(...frame));
@@ -3359,6 +3393,7 @@ function handleMAV(msgId, p, hbCrcValid) {
   }
   const v = getVehicle(_lastSysId);
   const isActive = () => v.sysid === activeSysId;
+  if (_linkNote(v, msgId, p) === false) return;
   if ((msgId === 65 || msgId === 35) && typeof _rcRssiOn === 'function') _rcRssiOn(v, msgId, p);
   if ((msgId === 118 || msgId === 120) && typeof _fclOnMsg === 'function') { _fclOnMsg(v, msgId, p); return; }
   if (msgId === 62 && typeof _flNavOn === 'function') _flNavOn(v, p);
@@ -3368,6 +3403,7 @@ function handleMAV(msgId, p, hbCrcValid) {
       if (p[4] === 6) break; // skip foreign GCS heartbeats
       v.lastHbTime = Date.now();
       v.fcSysId    = _lastSysId;
+      v.fcCompId   = _lastCompId;
       v.customMode = u32(p, 0);
       const wasArmed = v.armed;
       v.armed      = !!(p[6] & 0x80);
@@ -3389,11 +3425,8 @@ function handleMAV(msgId, p, hbCrcValid) {
         // (fresh is cleared on comms-loss, so a reconnect re-downloads).
         if (!_param.fresh && !_param.downloading && !_param.stopped) startParamDownload();
         if (typeChanged) { updateModeButtons(); loadParamMeta(vehicleKind(newType)); }
-        if (_pendingMode !== null && v.customMode === _pendingMode) {
-          clearTimeout(_pendingModeTimer); _pendingMode = null;
-          addLog('Mode confirmed: ' + v.modeName, 6);
-        }
       }
+      _sureOnMode(v);
       requestStreams(v); // negotiate streams + kick off WP download on first HB
       renderVehicleList();
       break;
@@ -3420,6 +3453,7 @@ function handleMAV(msgId, p, hbCrcValid) {
       v.lon    = i32(p, 8)  / 1e7;
       v.altRel = i32(p, 16) / 1000;
       if (u16(p, 26) !== 0xFFFF) v.hdg = u16(p, 26) / 100; // UINT16_MAX = heading unknown
+      if (window.trkOnFix && p.length >= 26) { const s16 = o => ((p[o] | (p[o + 1] << 8)) << 16) >> 16; trkOnFix(v, s16(20) / 100, s16(22) / 100, s16(24) / 100, undefined, (p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24)) >>> 0); }
       updatePlane(v);
       checkAutoHome(v);
       break;
@@ -3548,9 +3582,11 @@ function handleMAV(msgId, p, hbCrcValid) {
       if (p.length < 2) return;
       const cmd = u16(p, 0), res = p.length > 2 ? p[2] : 0;
       if (cmd === 42651 && window._battOnAck) _battOnAck(res);   // MAV_CMD_BATTERY_RESET
+      if (cmd === 400 && window._armOnAck) _armOnAck(res);        // arm refused: say why
       // Camera/video info probes (521 REQUEST_CAMERA_INFORMATION … 532) come from
       // gimbal/camera backends or other GCSs on the network — never from us. A FC
       // with no camera always replies UNSUPPORTED (res=3); don't spam the log.
+      _sureOnAck(v, cmd, res);
       const cameraProbe = cmd >= 521 && cmd <= 532;
       if (!(cameraProbe && res === 3)) {
         const RESULTS = ['OK','TEMP_REJECT','DENIED','UNSUPPORTED','FAILED','IN_PROGRESS'];
@@ -4443,7 +4479,7 @@ function stopParamDownload() {
 }
 
 function _paramPollMissing() {
-  if (!_param.downloading || _param.count === 0) return;
+  if (!_param.downloading || _param.count === 0 || _commsLost) return;   // no point asking a dead link
   // After ~1.5 s of silence, walk the index list and re-request gaps.
   if (Date.now() - _param.lastRxTime < 1200) return;
   // Silence this long means whatever was "in flight" is either lost or stuck —
@@ -4512,6 +4548,7 @@ function onParamValue(name, value, ptype, index, count) {
 function setParamWithRetry(name, value) {
   const prev = _param.store.get(name);
   if (!prev) { addLog('Unknown param ' + name, 3); return; }
+  clearTimeout(_param.pendingSet.get(name)?.timer);
   _param.pendingSet.set(name, {
     value, retries: 0,
     timer: setTimeout(function tick() {
@@ -4520,6 +4557,7 @@ function setParamWithRetry(name, value) {
       if (pend.retries >= 3) {
         _param.pendingSet.delete(name);
         addLog('⚠ ' + name + ' set failed (no echo)', 3);
+        showToast('⚠ ' + name + ' wasn’t changed: the aircraft didn’t confirm it', 5000);
         renderParams();
         return;
       }
@@ -5541,11 +5579,11 @@ function commitArm() {
   armUp();
   if (tele.armed) {
     // Disarm — never force
-    fcSend(cmdLong(400, 0));
+    _sureArm(false, 0);
   } else {
     const force = document.getElementById('force-arm-chk')?.checked;
     // param2=21196 bypasses pre-arm checks (matches MissionPlanner force-arm)
-    fcSend(cmdLong(400, 1, force ? 21196 : 0));
+    _sureArm(true, force ? 21196 : 0);
     if (force) addLog('⚠ FORCE-ARM sent (pre-arm bypass)', 4);
   }
 }
@@ -7341,7 +7379,7 @@ onParamValue = function (name, value) {
 // the browser's speechSynthesis when testing on a desktop.
 // ═════════════════════════════════════════════════════════════════════════════
 const VOICE_KEY = 'gcs.voice';
-const VOICE_DEFAULTS = { voice: '', rate: 1, pitch: 1, on: true, mode: true, arm: true, alt: true, altStep: 20, batt: true, wp: true, link: true, warn: true, fc: true, status: 0 };
+const VOICE_DEFAULTS = { voice: '', rate: 1, pitch: 1, on: true, mode: true, arm: true, armWhy: true, alt: true, altStep: 20, batt: true, wp: true, link: true, warn: true, fc: true, status: 0 };
 const _voice = Object.assign({}, VOICE_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch { return {}; } })());
 let _voiceOk = null;                       // native TTS engine state (null = not tried yet)
 let _vs = null;                            // callout state for the active vehicle
@@ -7487,7 +7525,7 @@ function renderVoice() {
     `<div class="row"><span class="lab"><b>Pitch</b><small>Higher can cut through motor noise</small></span>${seg('pitch', [[0.85, 'Lower'], [1, 'Normal'], [1.15, 'Higher']])}</div>` +
     (activeProfile() && activeProfile().voice ? `<div class="note plain">${_esc(activeProfile().name)} has its own voice (${_esc(_voiceLabelFull(activeProfile().voice))}) — change it under Aircraft.</div>` : '') +
     `<div class="row"><span class="lab"><b>Status every</b><small>Altitude, speed, battery, distance home</small></span>${seg('status', [[0, 'Off'], [30, '30 s'], [60, '1 min'], [120, '2 min']])}</div></section>` +
-    `<section class="card"><div class="card-t">CALLOUTS</div>` + sw('mode', 'Flight mode changes') + sw('arm', 'Armed / disarmed') +
+    `<section class="card"><div class="card-t">CALLOUTS</div>` + sw('mode', 'Flight mode changes') + sw('arm', 'Armed / disarmed') + sw('armWhy', 'Why it won\'t arm', 'Says what\'s stopping it, e.g. GPS not ready') +
     sw('alt', 'Altitude') + (_voice.alt ? `<div class="row"><span class="lab"><b>Every</b><small>While armed</small></span>${seg('altStep', [[10, '10 m'], [20, '20 m'], [50, '50 m'], [100, '100 m']])}</div>` : '') +
     sw('batt', 'Battery', 'Every 10 % below 50, low at ' + low + ' %, critical at ' + crit + ' % (set per aircraft)') +
     sw('wp', 'Waypoint reached', 'In AUTO') + sw('link', 'Telemetry lost / back') + sw('warn', 'GPS lost, can\'t glide home') +
@@ -7750,7 +7788,7 @@ function _wireQuick(b) {
     const slot = +b.dataset.slot;
     t = setTimeout(() => {
       held = true; t = null;
-      if (slot < 0) { showToast('RTL is fixed — hold another button to change it'); return; }
+      if (slot < 0) { vibe([30]); sendMode(+b.dataset.mode); return; }   // a long press on RTL still means RTL
       vibe([20]); openModePicker('assign', slot);
     }, 600);
   });
@@ -8108,7 +8146,7 @@ function _renderConn() {
   const fcSign = vehicles.size && [...vehicles.values()].some(x => x.signedLink);
   const rows = [
     ['Connected via', _lastLinkSrc === 'usb' ? 'USB serial' : 'Wi-Fi UDP', ''],
-    ['Last heartbeat', _lastHbTime ? ((Date.now() - _lastHbTime) / 1000).toFixed(1) + ' s ago' : '—', up ? '' : 'bad'],
+    ['Last heard from aircraft', _lastHbTime ? ((Date.now() - _lastHbTime) / 1000).toFixed(1) + ' s ago' : '—', up ? '' : 'bad'],
     ['Messages / second', String(_rxRate), ''],
     ['Aircraft seen', String(vehicles.size), ''],
     ['Message signing', signingActive() ? (fcSign ? 'On · verified' : 'On in app only') : 'Off', signingActive() && fcSign ? 'good' : ''],
@@ -8276,6 +8314,8 @@ function _battLeftS() {
 }
 function _composeNotif() {
   if (tele.mavType < 0) return ['AeroNav link active', 'Waiting for an aircraft', '', '', '-1', '0', '0', '', '', ''];
+  const dl = typeof _fclNotif === 'function' ? _fclNotif() : null;   // a log downloading takes over the notification (disarmed only)
+  if (dl) return dl;
   const k = _kind(), armed = !!tele.armed, mode = (tele.modeName || '—').replace(/_/g, ' ');
   const alt = tele.altRel != null ? Math.round(tele.altRel) : null;
   const spdMs = k === 'plane' && tele.airspeed != null ? tele.airspeed : tele.groundspeed;
@@ -8996,7 +9036,7 @@ window._upOnRequest = function (v, p, asInt) {
   if (_up.max < 0) clearTimeout(_up.timer);
   _up.max = Math.max(_up.max, seq);
   fcSend(_upItemFrame(seq, asInt));
-  _upArm(5000, () => _upFail('the aircraft stopped asking for items (got ' + (_up.max + 1) + ' of ' + _up.items.length + ')'));
+  _upArm(5000, () => _up.max >= _up.items.length - 1 ? _upCheck() : _upFail('the aircraft stopped asking for items (got ' + (_up.max + 1) + ' of ' + _up.items.length + ')'));
   plRender();
 };
 // MISSION_ACK (47). Returns true when it belonged to our upload.
@@ -11309,6 +11349,7 @@ function _fclOnMsg(v, id, p) {
   } else if (id === 120) _fclData(p);                // LOG_DATA
 }
 function _fclData(p) {
+  if (_fcl.dl && Date.now() - (_fcl.tickAt || 0) > 600) _fclTick();   // timers slowed in the background: the data itself keeps things moving
   const d = _fcl.dl;
   if (!d || u16(p, 4) !== d.e.id) return;
   const ofs = u32(p, 0), n = p[6];
@@ -11338,6 +11379,38 @@ function _fclFlush() {
   const ok = Android.logWrite(r.ofs, btoa(bin));
   if (!ok) { _fclStop('Couldn’t write the file — is the phone storage full?'); return false; }
   return true;
+}
+
+// ── In the background ──
+// A download carries on with another page open, another app open or the screen off. The native side holds
+// the processor awake while one runs, and its background service calls bgTick() every 2 s, because Android
+// slows a hidden page's own timers.
+const _fclCan = fn => typeof Android !== 'undefined' && typeof Android[fn] === 'function';
+let _fclHeldAt = 0;
+function _fclHold(on) {
+  if (!_fclCan('keepAwake')) return;
+  const now = Date.now();
+  if (on ? now - _fclHeldAt < 60000 : !_fclHeldAt) return;      // renewed each minute; the native side lets go after 3
+  _fclHeldAt = on ? now : 0;
+  try { Android.keepAwake(on); } catch {}
+}
+function _fclTell(title, text) {                              // a notification, only when you're not looking at the app
+  if (document.hidden && _fclCan('notifyDone')) try { Android.notifyDone(title, text); _fcl.told = true; } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && _fcl.told) { _fcl.told = false; try { Android.notifyDone('', ''); } catch {} }
+});
+window.bgTick = function () {
+  if (!_fcl.dl && !_fcl.listing) return;
+  _fclTick();
+};
+// The background notification while a log downloads (same fields as _composeNotif)
+function _fclNotif() {
+  const d = _fcl.dl;
+  if (!d || tele.armed) return null;
+  const pct = Math.floor(d.bytes / d.e.size * 100), left = d.rate > 0 ? (d.e.size - d.bytes) / d.rate : null, n = _fcl.q.length;
+  const text = [_fclMB(d.bytes) + ' of ' + _fclMB(d.e.size), d.rate > 0 ? _fclMB(Math.round(d.rate)) + '/s' : null, left !== null ? _fclDur(left) + ' left' : null].filter(Boolean).join(' · ');
+  return ['Downloading log ' + d.e.id + ' · ' + pct + '%', text, text + (n ? '\n' + n + ' more to go' : ''), pct + '%', String(pct), '1', String(pct), '', '', '', '', '0'];
 }
 
 // ── Requests ──
@@ -11414,6 +11487,11 @@ function _fclFinish() {
   try { localStorage.setItem('fclDone', JSON.stringify(_fcl.done)); } catch {}
   _fcl.note = 'Log ' + d.e.id + ' saved to ' + where + ' · ' + _fclMB(d.e.size) + ' in ' + _fclDur(secs);
   _fcl.dl = null;
+  (_fcl.batch = _fcl.batch || []).push(d.e.id);
+  if (!_fcl.q.length) {
+    const n = _fcl.batch.length; _fcl.batch = []; _fclHold(false);
+    _fclTell(n > 1 ? n + ' logs downloaded' : 'Log ' + d.e.id + ' downloaded', n > 1 ? 'Saved to ' + where : _fclMB(d.e.size) + ' saved to ' + where);
+  }
   try { addLog('Downloaded ' + d.name + ' (' + _fclMB(d.e.size) + ') to ' + where); } catch {}
   showToast('Log ' + d.e.id + ' saved to ' + where, 3500);
   if (d.then) { if (!_fcl.q.length) _fclEnd(); _floOnFcDone(d); }
@@ -11423,8 +11501,10 @@ function _fclFinish() {
 function _fclStop(msg) {
   const d = _fcl.dl;
   if (d && d.nat) { d.run = null; try { Android.logClose(false); } catch {} }
-  _fcl.dl = null; _fcl.q = [];
+  const n = (_fcl.batch || []).length;
+  _fcl.dl = null; _fcl.q = []; _fcl.batch = []; _fclHold(false);
   _fcl.err = msg || '';
+  if (msg && d) _fclTell('Log ' + d.e.id + ' didn’t finish downloading', msg + (n ? ' ' + n + (n > 1 ? ' logs were' : ' log was') + ' saved before this one.' : ''));
   _fclEnd();
   _fclRender(true);
 }
@@ -11444,6 +11524,7 @@ function fclEraseAll() {
 function _fclTimer() { if (!_fcl.timer) _fcl.timer = setInterval(_fclTick, 200); }
 function _fclTick() {
   const now = Date.now(), d = _fcl.dl;
+  _fcl.tickAt = now; _fclHold(!!d);
   if (_fcl.listing && now - _fcl.listLast > 1500) {
     _fcl.listLast = now;
     if (++_fcl.listTry > 4 || !_fclReady()) { _fcl.listing = false; _fcl.listed = _fcl.num !== null; if (_fcl.num === null) _fcl.err = 'The flight controller didn’t send a log list. Check the link, then tap Refresh.'; }
@@ -11466,6 +11547,10 @@ function _fclTick() {
       if (++d.stalls > 8) { _fclStop('Lost contact with the flight controller during the download. Check the link and try again.'); return; }
       _fclNextGap();
     }
+  }
+  if (!_fcl.dl && !_fcl.q.length && _fcl.err && (_fcl.batch || []).length) {   // the next one in the queue couldn't start
+    const n = _fcl.batch.length; _fcl.batch = [];
+    _fclTell('Log downloads stopped', _fcl.err + ' ' + n + (n > 1 ? ' logs were' : ' log was') + ' saved.');
   }
   if (!_fcl.dl && !_fcl.listing && !(_openPage === 'logs' && _fcl.tab === 'fc') && _openPage !== 'flights') { _fclEnd(); clearInterval(_fcl.timer); _fcl.timer = null; }
   if (now - _fcl.rendAt > 450) _fclRender();
@@ -11506,6 +11591,7 @@ function _fclRender(force) {
       <div class="fcl-dl-s"><span>${_fclMB(d.bytes)} of ${_fclMB(d.e.size)}</span><span>${d.rate > 0 ? _fclMB(Math.round(d.rate)) + '/s' : 'Starting…'}</span><span>${left !== null && d.bytes ? _fclDur(left) + ' left' : ''}</span>
       <button class="pg-btn" onclick="fclCancel()">Cancel</button></div>
       ${d.rate > 0 && d.rate < 15000 && now - d.start > 4000 ? '<div class="fcl-slow">Slow link. Over a telemetry radio a big log can take a long time — Wi-Fi or USB is much faster.</div>' : ''}
+      ${_fclCan('keepAwake') ? '<div class="fcl-bg">You can leave this page, use another app or turn the screen off. It keeps going, and the notification shows how far it’s got.</div>' : ''}
       ${_fcl.q.length ? `<div class="fcl-slow">Next: log ${_fcl.q.join(', ')}</div>` : ''}</section>`;
   } else if (_fcl.note) top += `<div class="note fcl-good">${_esc(_fcl.note)}</div>`;
   let body = '';
@@ -11538,15 +11624,17 @@ function _fclRender(force) {
 //   auto     — 5/s on a telemetry radio; 1/s when RSSI_TYPE = 5 (ELRS / mLRS / Crossfire in MAVLink
 //              mode shares one link with the sticks: ELRS recommends every stream at 1)
 //   aircraft — ask for nothing; the aircraft's own SRn_ / MAVn_ settings stand
+//   slim — for 915 MHz ELRS (see _trSeen): 1/s streams, then single messages slowed or stopped
 //   low 1/s · normal 2/s (the app's old behaviour) · high 5/s (attitude 10/s)
 // ArduPlane saves what a GCS asks for into that port's SRn_ parameters, so the choice sticks on the
 // aircraft too. Flight recording keeps a 5-a-second track when the rate is 5/s (or the aircraft's own).
 const TR_PRESETS = {
+  slim: [[2, 1], [3, 1], [6, 1], [10, 1], [11, 1], [12, 1]],
   low: [[2, 1], [3, 1], [6, 1], [10, 1], [11, 1], [12, 1]],
   normal: [[2, 2], [3, 2], [6, 2], [10, 2], [11, 2], [12, 2]],
   high: [[10, 10], [6, 5], [11, 5], [2, 4], [3, 5], [12, 2]],
 };
-const TR_LABEL = { auto: 'Auto', aircraft: 'Aircraft', low: '1/s', normal: '2/s', high: '5/s' };
+const TR_LABEL = { auto: 'Auto', aircraft: 'Aircraft', slim: '915 MHz', low: '1/s', normal: '2/s', high: '5/s' };
 function trPref() { try { return localStorage.getItem('gcs.telemRate') || 'auto'; } catch { return 'auto'; } }
 // A link shared with the sticks (ELRS / mLRS in MAVLink mode)? RSSI_TYPE = 5, or a MAVLink serial port at
 // 460800 — the baud ExpressLRS's ArduPilot setup uses (SiK radios run at 57600). 2026.12.12.14
@@ -11562,7 +11650,7 @@ function trShared() {                     // { yes, why } or null (not known yet
   } catch { return null; }
 }
 function trElrs() { const s = trShared(); return s ? s.yes : null; }   // true / false / null
-const TR_ORDER = ['low', 'normal', 'high'];
+const TR_ORDER = ['slim', 'low', 'normal', 'high'];
 // Auto also watches the link itself: packets going missing, or the radio saying its buffer is filling,
 // steps the rate down (5 → 2 → 1 a second) until you pick a rate or restart the app.
 const _trAd = { cap: null, why: '', hist: [], at: 0 };
@@ -11577,11 +11665,11 @@ function trEffective() {
 function _trWatch() {
   const v = [...vehicles.values()][0];
   if (trPref() !== 'auto' || !v || !v.streamsRequested || !_linkUp() || _param.downloading) { _trAd.hist = []; return; }
-  const k = trEffective(); if (k === 'low') { _trAd.hist = []; return; }
+  const k = trEffective(); if (k === 'slim') { _trAd.hist = []; return; }
   if (Date.now() - (v.trAt || 0) < 10000) return;            // give a new rate time to settle
   const ss = _seqStats(v.fcSysId || v.sysid), now = Date.now();
   const tx = _radio.at && now - _radio.at < 4000 && _radio.txbuf != null && _radio.txbuf <= 100 ? _radio.txbuf : null;
-  _trAd.hist.push({ t: now, rx: ss ? ss.rx : 0, lost: ss ? ss.lost : 0, tx });
+  _trAd.hist.push({ t: now, rx: ss ? ss.rx : 0, lost: ss ? ss.lost : 0, tx, pos: v.posN || 0 });
   while (_trAd.hist.length && now - _trAd.hist[0].t > 12000) _trAd.hist.shift();
   const h = _trAd.hist; if (h.length < 2 || now - h[0].t < 8000) return;
   const drx = h[h.length - 1].rx - h[0].rx, dlost = h[h.length - 1].lost - h[0].lost;
@@ -11589,6 +11677,7 @@ function _trWatch() {
   const txs = h.map(x => x.tx).filter(x => x != null), txAvg = txs.length >= 3 ? txs.reduce((a, b) => a + b, 0) / txs.length : null;
   let why = '';
   if (loss >= 0.08) why = Math.round(loss * 100) + '% of packets were going missing';
+  else if (k === 'low' && v.posN && now - h[0].t >= 10000 && (h[h.length - 1].pos - h[0].pos) / (now - h[0].t) * 1000 < 0.7) why = 'positions were arriving less than once a second';
   else if (txAvg != null && txAvg < 40) why = 'the radio’s send buffer was filling up (' + Math.round(100 - txAvg) + '% full)';
   if (!why) return;
   _trAd.cap = TR_ORDER[TR_ORDER.indexOf(k) - 1]; _trAd.why = why; _trAd.hist = [];
@@ -11605,11 +11694,43 @@ function _trApply(v) {
   const k = trEffective(), sys = v.fcSysId || 1;
   v.trApplied = k; v.trAt = Date.now();
   if (k === 'aircraft') return;
+  v.trim = {};
   for (const [sid, hz] of TR_PRESETS[k]) fcSend(buildFrame(66, [...u16b(hz), sys, 1, sid, 1]));
   // WIND + BATTERY_STATUS once a second (wind arrow, glide ring, battery time)
+  if (k === 'slim') return;                       // _trSeen does the rest, message by message
   fcSend(cmdLong(511, 168, 1000000));
   fcSend(cmdLong(511, 147, 1000000));
 }
+// ── 915 MHz (slim) ── 2026.12.27.3
+// ELRS on 900 MHz carries about 435 bytes a second at 100 Hz Full; every stream at 1/s needs 700–900, so
+// messages queue, arrive late and get dropped. Here the streams stay at 1/s and single messages are slowed
+// or stopped with SET_MESSAGE_INTERVAL. ArduPilot saves stream rates but not message intervals, so after a
+// restart the aircraft is back to normal: the radio's own battery and GPS readings never depend on the app.
+// It works from what actually arrives: a message coming too often is asked for less, so a lost command is
+// simply repeated and nothing is asked for that this aircraft doesn't have. About 290 bytes a second.
+const TR_SLIM = { 33: 1, 30: 1, 74: 1,                                   // position, attitude, speed/height
+  1: 2, 24: 2, 147: 2, 65: 2, 42: 2, 62: 2,                              // battery, GPS, RC, waypoint, nav
+  168: 5, 36: 5, 11030: 5, 11031: 5, 11032: 5, 226: 5, 173: 5, 132: 5, 2: 10 };   // wind, servos, ESCs, RPM, rangefinder, clock
+const TR_SLIM_OFF = new Set([125, 11039, 152, 127, 124, 128, 162, 87, 32, 178, 11020, 194, 195, 225, 12920, 163, 182, 164, 136, 100, 193, 241, 35, 27, 116, 129, 29, 137, 143]);
+const _trBytes = [];                    // [time, bytes] of every frame from the aircraft, last 10 s
+let _trCmdAt = 0;
+function _trSeen(id, sys, comp, len) {
+  const v = vehicles.get(sys); if (!v || (v.fcCompId != null && comp !== v.fcCompId) || id === 109 || id === 166) return;
+  const now = Date.now();
+  if (id === 33) v.posN = (v.posN || 0) + 1;
+  if (sys === activeSysId) { _trBytes.push([now, len]); while (_trBytes.length && now - _trBytes[0][0] > 10000) _trBytes.shift(); }
+  if (v.trApplied !== 'slim' || !v.streamsRequested) return;
+  const off = TR_SLIM_OFF.has(id), want = off ? 0 : TR_SLIM[id]; if (!off && !want) return;
+  if (id === 65 || id === 36) { if (_openPage && _openPage !== 'settings') return; }   // Setup's radio and servo pages want these live
+  const t = v.trim || (v.trim = {}), m = t[id] || (t[id] = { last: 0, fast: 0, sent: 0, n: 0 });
+  const gap = now - m.last; m.last = now;
+  if (gap < 40) return;                                             // two of one kind back to back (second battery)
+  m.fast = off || gap < want * 700 ? m.fast + 1 : 0;
+  if (m.fast < 2 || m.n >= 8 || now - m.sent < 5000 || now - _trCmdAt < 300 || now - (v.trAt || 0) < 1500) return;
+  _trCmdAt = m.sent = now; m.n++; m.fast = 0;
+  fcSend(cmdLong(511, id, off ? -1 : want * 1000000));
+}
+function _trBps() { const n = _trBytes.length; if (n < 2 || Date.now() - _trBytes[n - 1][0] > 4000) return null; const s = (Date.now() - _trBytes[0][0]) / 1000; return s < 4 ? null : Math.round(_trBytes.reduce((a, b) => a + b[1], 0) / s / 10) * 10; }
 function trSet(k) {
   if (!TR_LABEL[k]) return;
   try { localStorage.setItem('gcs.telemRate', k); } catch {}
@@ -11619,7 +11740,7 @@ function trSet(k) {
   if (_openPage === 'flights') renderFlights();
   showToast(k === 'aircraft' ? 'The app won’t change the aircraft’s telemetry rates' : 'Telemetry rate: ' + _trDesc(trEffective()));
 }
-function _trDesc(k) { return { low: '1 a second', normal: '2 a second', high: '5 a second (attitude 10)', aircraft: 'the aircraft’s own settings' }[k]; }
+function _trDesc(k) { return { slim: 'position every second, battery and GPS every 2, wind every 5', low: '1 a second', normal: '2 a second', high: '5 a second (attitude 10)', aircraft: 'the aircraft’s own settings' }[k]; }
 // Auto: once RSSI_TYPE is known (or changes), re-ask at the right rate. Ask for it when it's missing.
 setInterval(() => {
   vehicles.forEach(v => {
@@ -11631,11 +11752,12 @@ setInterval(() => {
     }
     if (v.trApplied && v.trApplied !== trEffective()) _trApply(v);
   });
+  if (_openPage === 'settings') _trRender();
 }, 3000);
 function _trRender() {
   const seg = $id('set-trate'); if (!seg) return;
   const p = trPref(), eff = trEffective(), elrs = trElrs();
-  seg.innerHTML = ['auto', 'aircraft', 'low', 'normal', 'high'].map(k => `<button class="${p === k ? 'on' : ''}" onclick="trSet('${k}')">${TR_LABEL[k]}</button>`).join('');
+  seg.innerHTML = ['auto', 'aircraft', 'slim', 'low', 'normal', 'high'].map(k => `<button class="${p === k ? 'on' : ''}" onclick="trSet('${k}')">${TR_LABEL[k]}</button>`).join('');
   let note = 'Now: ' + _trDesc(eff) + '.';
   const sh = trShared();
   if (p === 'auto') {
@@ -11644,7 +11766,9 @@ function _trRender() {
     else if (elrs !== true) note += ' Steps down by itself if the link starts losing packets.';
   }
   else if (elrs === true && (p === 'high' || p === 'normal')) note += ' ⚠ This aircraft has an ELRS/MAVLink receiver — ExpressLRS recommends 1 a second; more can overflow the link.';
-  if (p !== 'aircraft') note += ' The aircraft saves this in its SRn_ parameters.';
+  else if (p === 'slim') note += ' For ELRS on 915 MHz, which carries much less than 2.4 GHz.';
+  if (eff !== 'aircraft') note += eff === 'slim' ? ' The aircraft goes back to 1 a second when it restarts, until the app connects.' : ' The aircraft saves this in its SRn_ parameters.';
+  const bps = _trBps(); if (bps != null && _linkUp()) note += ' Arriving now: about ' + bps + ' bytes a second.';
   $id('set-trate-sub').textContent = note;
   $id('set-trate-sub').classList.toggle('warn', elrs === true && (p === 'high' || p === 'normal'));
 }
@@ -11713,7 +11837,7 @@ function _flBattCells(v, p) {       // BATTERY_STATUS (147) voltages[10] u16 @10
 }
 let _radioRxErr = null;
 function _flExtra(v, rec) {
-  const now = Date.now(), nav = v.nav && now - v.nav.at < 2500 ? v.nav : null;
+  const now = Date.now(), nav = v.nav && now - v.nav.at < 4500 ? v.nav : null;
   const f = x => x == null || !isFinite(x) ? null : x;
   const r10 = x => x == null || !isFinite(x) ? null : Math.round(x * 10);
   const temps = (v.escTemps || []).filter(t => t > 0), rpms = (v.escRpms || []).filter(x => x != null && x >= 0);
@@ -12657,39 +12781,71 @@ const XM_HAT = '<path d="M4 15 C6 6 13 1.5 21 3 C18 5 17.5 9 18.5 14 Z" fill="#e
   + '<rect x="2" y="13.2" width="19" height="5" rx="2.5" fill="#f5f5f5"/><circle cx="21" cy="3.4" r="2.8" fill="#f5f5f5"/>';
 function xmSeason(d) { d = d || new Date(); const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 6); }
 function _xmOff() { try { return localStorage.getItem('gcs.xmasOff') === '1'; } catch { return false; } }
-function xmOn() { return !_xmOff() && xmSeason(); }
-function _xmBulb(x, col, i) {
-  const d = (2.2 + ((i * 7) % 5) * 0.5).toFixed(2), o = (-((i * 1.37) % 3)).toFixed(2), r = ((i % 3) - 1) * 9;
+// New Year's Eve (2026.12.12.15): 31 Dec – 1 Jan swaps to gold and silver lights, a party hat, fireworks
+// on the loading screen, and a few seconds of fireworks behind the map widgets at midnight (not while armed).
+const _xmPrev = { until: 0 };
+const XM_NYE_COLS = ['#ffd23f', '#f5f5f5', '#ffb703', '#cfd8ff', '#ffe08a'];
+const XM_PARTY = '<path d="M5 18.5 L12.5 1.8 L20 18.5 Z" fill="#ffd23f"/>'
+  + '<path d="M9.6 8.8 L15.4 8.8 M7.7 13.2 L17.3 13.2" stroke="#4da3ff" stroke-width="1.8"/>'
+  + '<path d="M4.2 18.4 Q12.5 20.6 20.8 18.4" stroke="#f5f5f5" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+  + '<circle cx="12.5" cy="2.2" r="2.1" fill="#ff6ec7"/>';
+function xmTheme(d) {
+  if (Date.now() < _xmPrev.until) return 'nye';
+  d = d || new Date(); const m = d.getMonth(), day = d.getDate();
+  if ((m === 11 && day === 31) || (m === 0 && day === 1)) return 'nye';
+  return xmSeason(d) ? 'xmas' : null;
+}
+function xmOn() { return !_xmOff() && !!xmTheme(); }
+function _xmBulb(x, col, i, fast) {
+  const d = ((fast ? 0.9 : 2.2) + ((i * 7) % 5) * (fast ? 0.25 : 0.5)).toFixed(2), o = (-((i * 1.37) % 3)).toFixed(2), r = ((i % 3) - 1) * 9;
   return `<g class="xb" style="--d:${d}s;--o:${o}s" transform="translate(${x.toFixed(1)} 0.5) rotate(${r})">`
     + `<ellipse class="glow" cx="0" cy="4.4" rx="3.6" ry="3.6" fill="${col}" opacity=".5"/>`
     + `<rect x="-1.5" y="0" width="3" height="2" rx=".5" fill="#2b3138"/>`
     + `<ellipse cx="0" cy="4.3" rx="2" ry="2.7" fill="${col}"/></g>`;
 }
 function xmRender() {
-  const on = xmOn();
+  const on = xmOn(), th = on ? xmTheme() : null;
   document.body.classList.toggle('xmas', on);
-  // Santa hat on the Menu button
+  document.body.classList.toggle('nye', th === 'nye');
+  // Santa hat (or a party hat for New Year) on the Menu button
   const mb = document.getElementById('menu-btn');
   let hat = document.getElementById('xmas-hat');
-  if (on && mb && !hat) { mb.insertAdjacentHTML('beforeend', `<svg id="xmas-hat" aria-hidden="true" viewBox="0 0 24 20">${XM_HAT}</svg>`); }
+  if (hat && hat.dataset.theme !== th) { hat.remove(); hat = null; }
+  if (on && mb && !hat) { mb.insertAdjacentHTML('beforeend', `<svg id="xmas-hat" data-theme="${th}" aria-hidden="true" viewBox="0 0 24 20">${th === 'nye' ? XM_PARTY : XM_HAT}</svg>`); }
   if (!on && hat) hat.remove();
   // Lights along the top bar's bottom edge
   const main = document.getElementById('main'); if (!main) return;
   let el = document.getElementById('xmas');
   if (!on) { if (el) el.remove(); return; }
   const W = Math.round(main.clientWidth); if (W < 50) return;
-  if (!el || +el.dataset.w !== W) {
+  if (!el || +el.dataset.w !== W || el.dataset.theme !== th) {
     if (!el) { el = document.createElement('div'); el.id = 'xmas'; el.setAttribute('aria-hidden', 'true'); main.appendChild(el); }
-    el.dataset.w = W;
+    el.dataset.w = W; el.dataset.theme = th;
+    const nye = th === 'nye', cols = nye ? XM_NYE_COLS : XM_COLS;
     const gap = 26, n = Math.floor((W - 12) / gap), x0 = (W - (n - 1) * gap) / 2;
     let bulbs = '';
-    for (let k = 0; k < n; k++) bulbs += _xmBulb(x0 + k * gap, XM_COLS[k % XM_COLS.length], k);
-    el.innerHTML = `<svg viewBox="0 0 ${W} 10" preserveAspectRatio="none"><path d="M0 0.6 H${W}" stroke="#1d5e33" stroke-width="1.2"/>${bulbs}</svg>`;
+    for (let k = 0; k < n; k++) bulbs += _xmBulb(x0 + k * gap, cols[k % cols.length], k, nye);
+    el.innerHTML = `<svg viewBox="0 0 ${W} 10" preserveAspectRatio="none"><path d="M0 0.6 H${W}" stroke="${nye ? '#7a6420' : '#1d5e33'}" stroke-width="1.2"/>${bulbs}</svg>`;
   }
   el.classList.toggle('still', typeof tele !== 'undefined' && !!tele.armed);
 }
+function _xmBootNye(boot) {                                // fireworks, a party hat and the new year
+  const spots = [[18, 22, 0, '#ffd23f'], [78, 18, 0.9, '#ff6ec7'], [62, 70, 1.7, '#4da3ff'], [30, 74, 2.4, '#3fb950'], [86, 52, 3.1, '#f5f5f5']];
+  let h = '';
+  for (const [x, y, dl, c] of spots) {
+    h += `<div class="xfw" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${dl}s">`;
+    for (let i = 0; i < 14; i++) h += `<i style="--r:${(i * 360 / 14).toFixed(1)}deg;animation-delay:${dl}s"></i>`;
+    h += '</div>';
+  }
+  boot.insertAdjacentHTML('afterbegin', `<div class="xsnow xfws" aria-hidden="true">${h}</div>`);
+  const br = boot.querySelector('.boot-brand');
+  if (br) br.insertAdjacentHTML('beforeend', `<svg class="xhat xparty" aria-hidden="true" viewBox="0 0 24 20">${XM_PARTY}</svg>`);
+  const d = new Date(), y = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
+  const nm = boot.querySelector('.boot-name'); if (nm) nm.insertAdjacentHTML('beforeend', `<em class="xny">Happy New Year ${y}</em>`);
+}
 function _xmBoot() {                                       // snow and a hat on the loading screen
   const boot = document.getElementById('boot'); if (!boot || !xmOn() || boot.querySelector('.xsnow')) return;
+  if (xmTheme() === 'nye') { _xmBootNye(boot); return; }
   let s = '';
   for (let i = 0; i < 46; i++) {
     const sz = 1.5 + (i * 37 % 10) / 3.5;
@@ -12708,11 +12864,70 @@ function _xmRenderSet() {
   const sw = document.getElementById('set-xmas'); if (!sw) return;
   sw.classList.toggle('on', !_xmOff());
   const row = sw.closest('.row'); if (row) row.style.display = xmSeason() ? '' : 'none';
+  const nr = document.getElementById('set-nye-row'); if (nr) nr.style.display = xmSeason() && !_xmOff() ? '' : 'none';
 }
 { const r = window._renderSettings; if (typeof r === 'function') window._renderSettings = function () { r.apply(this, arguments); _xmRenderSet(); }; }
 window.addEventListener('resize', () => setTimeout(xmRender, 60));
 { const go = () => { _xmBoot(); xmRender(); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }
-setInterval(xmRender, 1000);                               // armed → still; switches itself off after 6 January
+// "Armed" for the themes: armed now, or armed in the last 10 minutes (a link drop mid-flight leaves no
+// aircraft on screen, but it's still flying)
+let _xmArmedAt = 0;
+function _xmArmed() {
+  const now = (typeof tele !== 'undefined' && tele.armed) || (typeof vehicles !== 'undefined' && [...vehicles.values()].some(v => v.armed));
+  if (now) _xmArmedAt = Date.now();
+  return now || Date.now() - _xmArmedAt < 600000;
+}
+// Fireworks behind the map widgets: a few seconds, no taps taken, never while armed
+function xmFireworks(dur) {
+  dur = dur || 6000;
+  if (_xmArmed() || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const main = document.getElementById('main'); if (!main || document.getElementById('xfw-cv')) return false;
+  const cv = document.createElement('canvas'); cv.id = 'xfw-cv'; cv.setAttribute('aria-hidden', 'true'); main.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = main.clientWidth, H = main.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cols = ['#ffd23f', '#ff6ec7', '#4da3ff', '#3fb950', '#f5f5f5', '#ff9f1c'], ps = [];
+  const t0 = performance.now(); let next = 0, n = 0;
+  const burst = () => {
+    const x = W * (0.15 + Math.random() * 0.7), y = H * (0.15 + Math.random() * 0.4), c = cols[n++ % cols.length], k = 36 + (Math.random() * 16 | 0);
+    for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2, sp = 1.6 + Math.random() * 1.8; ps.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 1, c }); }
+  };
+  const step = now => {
+    if (!cv.isConnected) return;
+    if (typeof tele !== 'undefined' && tele.armed) { _xmArmed(); cv.remove(); return; }       // armed: stop at once
+    const t = now - t0;
+    if (t < dur && t >= next) { burst(); next = t + 320 + Math.random() * 380; }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.035; p.vx *= 0.985; p.vy *= 0.985; p.l -= 0.012;
+      if (p.l <= 0) { ps.splice(i, 1); continue; }
+      g.globalAlpha = Math.min(1, p.l * 1.4); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.7, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (t < dur || ps.length) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+  return true;
+}
+// Midnight on New Year's Eve: fireworks and a toast (only a log line while armed)
+let _xmDay = new Date().toDateString();
+function _xmMidnight() {
+  const d = new Date(), ds = d.toDateString();
+  if (ds === _xmDay) return; _xmDay = ds;
+  if (!(d.getMonth() === 0 && d.getDate() === 1) || _xmOff()) return;
+  const msg = 'Happy New Year! Welcome to ' + d.getFullYear();
+  if (_xmArmed()) { addLog(msg, 6); return; }
+  xmFireworks(7000); showToast('🎆 ' + msg, 5000);
+}
+function xmPreviewNye() {                                  // see it now: 60 s of New Year's Eve
+  _xmPrev.until = Date.now() + 60000;
+  if (_openPage) closePage();
+  xmRender();
+  setTimeout(() => { xmFireworks(6000); showToast('🎆 Happy New Year! (preview)', 4000); }, 400);
+  setTimeout(xmRender, 60300);
+}
+setInterval(() => { _xmArmed(); xmRender(); _xmMidnight(); }, 1000);  // armed → still; switches itself off after 6 January
 
 // ── Offline maps page (2026.12.12.9) ─────────────────────────────────────────
 const OM_LIMITS = [[256, '256 MB'], [512, '512 MB'], [1024, '1 GB'], [2048, '2 GB'], [4096, '4 GB']];
@@ -12808,6 +13023,407 @@ MENU_ICONS.offline = 'M3 5 L8 3 L12 5 L17 3 V15 L12 17 L8 15 L3 17 Z M8 3 V15 M1
 { const mi = _menuItems; _menuItems = function () { const a = mi.apply(this, arguments); a.push(['offline', 'Offline maps', _omMenuSub(), _tc.offline ? 'warn' : '']); return a; }; }
 { const op = openPage; openPage = function (name) { op.apply(this, arguments); if (name === 'offline') { _omRender(); if (!$id('om-cov').innerHTML) omCheck(); } }; }
 setInterval(() => { if (_openPage === 'offline') _omRender(); }, 1500);
+
+// ── Spoken reasons when arming is refused (2026.12.16.1) ─────────────────────
+// When an arm attempt fails, from Hold to arm or from the transmitter's switch or stick, the app says
+// why in plain words: "Can't arm: GPS not ready, and 1 more." It goes by the aircraft's PreArm/Arm
+// messages and the refusal of our arm command. The pre-arm messages ArduPilot repeats every 30 s while
+// disarmed aren't spoken on their own. Voice → Callouts → "Why it won't arm" turns it off.
+const ARM_WHY = [
+  [/hdop|gps.*(accuracy|horiz|vert)/i, 'GPS accuracy too low'],
+  [/gps|3d fix|need.*fix|satell/i, 'GPS not ready'],
+  [/compasses? (not )?inconsistent|compasses inconsistent/i, 'compasses disagree'],
+  [/mag field|check mag/i, 'compass field strength looks wrong'],
+  [/compass|mag.*calib/i, 'compass not calibrated'],
+  [/(accels?|gyros?) inconsistent/i, 'sensors disagree, keep the plane still'],
+  [/gyro.*(calib|not)/i, 'gyros still calibrating, keep it still'],
+  [/accel|ins not calib|3d accel/i, 'accelerometer not calibrated'],
+  [/ahrs|ekf|position estimate|attitude/i, 'waiting for the position estimate'],
+  [/throttle.*(high|not low|position)|throttle\b/i, 'throttle stick not at the bottom'],
+  [/rc.*(not calibrated|calib)/i, 'radio not calibrated'],
+  [/radio failsafe|rc failsafe|rc not found|no rc|receiver/i, 'no radio signal'],
+  [/safety switch/i, 'safety switch not pressed'],
+  [/airspeed/i, 'airspeed sensor problem'],
+  [/battery|batt\b|voltage.*(low|below)/i, 'battery low'],
+  [/board voltage|servo voltage|vcc/i, 'board voltage problem'],
+  [/logging|sd card|log/i, 'logging problem, check the SD card'],
+  [/fence/i, 'fence problem'],
+  [/not armable|mode .*arm|arm.*mode/i, 'not allowed in this flight mode'],
+  [/emergency stop/i, 'motor emergency stop is on'],
+  [/param/i, 'parameter problem'],
+];
+function armWhyWords(text) {
+  const t = String(text).replace(/^(PreArm|Arm)\s*:\s*/i, '');
+  for (const [re, w] of ARM_WHY) if (re.test(t)) return w;
+  return t.replace(/[^\w %.,-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).toLowerCase();
+}
+const _armSay = { tryAt: 0, seen: new Map(), reasons: [], timer: null, ackFail: false };
+function _armSayFlush() {
+  _armSay.timer = null;
+  if (tele.armed) { _armSay.reasons = []; _armSay.ackFail = false; return; }
+  let r = _armSay.reasons;
+  if (!r.length && _armSay.ackFail) r = _prearmActive().map(p => p.text);      // refused, no fresh reason: use the latest ones
+  const words = [...new Set(r.map(armWhyWords))].filter(Boolean);
+  _armSay.reasons = []; _armSay.ackFail = false;
+  const line = words.length ? "Can't arm: " + words[0] + (words.length > 1 ? ', and ' + (words.length - 1) + ' more' : '')
+    : "Can't arm. The aircraft refused";
+  showToast(line.replace(/^Can't arm: (\w)/, (m, c) => "Can't arm: " + c.toUpperCase()), 4000);
+  if (_voice.armWhy !== false) say(line, true);
+}
+function _armSayQueue(text) {
+  if (text) _armSay.reasons.push(text);
+  clearTimeout(_armSay.timer); _armSay.timer = setTimeout(_armSayFlush, 700);   // gather the burst of reasons
+}
+{ const n = _notePrearm; _notePrearm = function (text) {
+  n.apply(this, arguments);
+  if (!/^(PreArm|Arm)\s*:/i.test(text) || tele.armed) return;
+  const now = Date.now(), prev = _armSay.seen.get(text);
+  _armSay.seen.set(text, now);
+  if (_armSay.seen.size > 40) _armSay.seen.delete(_armSay.seen.keys().next().value);
+  // An arm attempt: right after ours, an "Arm:" message, or a PreArm message well before its 30 s repeat
+  // (someone tried with the transmitter's switch or stick)
+  const attempt = now - _armSay.tryAt < 4000 || /^Arm\s*:/i.test(text) || (prev && now - prev > 1500 && now - prev < 20000);
+  if (attempt) _armSayQueue(text);
+}; }
+window._armOnAck = function (res) {
+  if (res === 0 || res === 5 || now_() - _armSay.tryAt > 5000) return;            // accepted / in progress / not ours
+  _armSay.ackFail = true; _armSayQueue(null);
+};
+function now_() { return Date.now(); }
+{ const c = commitArm; commitArm = function () {
+  if (!tele.armed) { _armSay.tryAt = Date.now(); _armSay.reasons = []; }
+  return c.apply(this, arguments);
+}; }
+
+// ── Antenna tracker output (2026.12.17.1) ────────────────────────────────────
+// Sends the plane's position to an antenna tracker on the same Wi-Fi, 10 times a second, as MAVLink
+// GLOBAL_POSITION_INT (v1, UDP port 14560 by default), plus HOME_POSITION every 2 s.
+// Between real position updates (1 a second on ELRS) the position is predicted along a curve:
+//  • turn rate from bank angle (g·tan(bank)/airspeed) blended with the change in ground track
+//  • position moved along that arc at ground speed, height at the climb rate
+//  • a new real position is eased in over ~0.3 s, so the tracker never jumps
+//  • nothing new for 2 s → hold the last position; nothing for 10 s → stop sending
+const TRK_KEY = 'gcs.tracker';
+const _trk = Object.assign({ on: false, host: '', port: 14560 }, (() => { try { return JSON.parse(localStorage.getItem(TRK_KEY)) || {}; } catch { return {}; } })(),
+  { fix: null, prev: null, err: { n: 0, e: 0, a: 0, at: 0 }, sent: 0, lastSend: 0, rateWin: [] });
+function _trkSave() { try { localStorage.setItem(TRK_KEY, JSON.stringify({ on: _trk.on, host: _trk.host, port: _trk.port })); } catch {} }
+const TRK_HOLD = 2, TRK_STOP = 10, TRK_EASE = 0.3, TRK_WMAX = 1.2;
+const _trkWrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const _trkMPerDegLat = 111320;
+// A new real position from the aircraft (GLOBAL_POSITION_INT)
+// How old each position is when it arrives (2026.12.20.1). Over ELRS a position can sit in the radio's
+// buffer for a second or more; predicting from the moment it *arrived* would leave the tracker that far
+// behind. The aircraft stamps each position with its own clock (time_boot_ms): the quickest-arriving
+// one in the last 2 minutes sets the baseline, and anything slower than that is extra delay, which the
+// prediction now covers too. Plus a fixed allowance for the link itself (TRK_LINK_S).
+const TRK_LINK_S = 0.15, TRK_AGE_MAX = 3;
+const _trkClk = { base: [], boot: -1, age: 0 };
+function _trkAge(now, bootMs) {
+  if (bootMs == null || !isFinite(bootMs)) return 0;
+  const c = _trkClk, off = now - bootMs / 1000;
+  if (bootMs < c.boot) c.base = [];                          // the aircraft restarted
+  c.boot = bootMs;
+  c.base.push({ t: now, off }); while (c.base.length && now - c.base[0].t > 120) c.base.shift();
+  const min = Math.min(...c.base.map(b => b.off));
+  c.age = Math.max(0, Math.min(TRK_AGE_MAX, off - min + TRK_LINK_S));
+  return c.age;
+}
+function trkOnFix(v, vn, ve, vd, at, bootMs) {
+  const rx = at != null ? at : performance.now() / 1000;
+  const now = rx - _trkAge(rx, bootMs);                      // when the plane was really there
+  const f = { t: now, lat: v.lat, lon: v.lon, alt: v.altRel || 0, vn, ve, vd, roll: v.roll || 0, as: v.airspeed, sysid: v.sysid };
+  if (_trk.fix) {                                       // how far the prediction was off → ease it out
+    const p = trkPredict(now);
+    if (p) {
+      const mE = _trkMPerDegLat * Math.cos(f.lat * Math.PI / 180);
+      _trk.err = { n: (p.lat - f.lat) * _trkMPerDegLat, e: (p.lon - f.lon) * mE, a: p.alt - f.alt, at: rx };   // eased from when it arrived
+      if (Math.hypot(_trk.err.n, _trk.err.e) > 200) _trk.err = { n: 0, e: 0, a: 0, at: rx };   // a jump: don't smear it
+    }
+  }
+  _trk.prev = _trk.fix; _trk.fix = f;
+}
+// Turn rate (rad/s, + = right) from bank angle and from the change in ground track
+function trkTurnRate() {
+  const f = _trk.fix; if (!f) return 0;
+  const vg = Math.hypot(f.vn, f.ve); if (vg < 2) return 0;
+  const speed = f.as > 3 ? f.as : vg;
+  const wRoll = 9.81 * Math.tan(Math.max(-1.2, Math.min(1.2, f.roll * Math.PI / 180))) / Math.max(speed, 5);
+  let wVel = null; const p = _trk.prev;
+  if (p && Math.hypot(p.vn, p.ve) >= 2) {
+    const dt = f.t - p.t;
+    if (dt > 0.05 && dt < 3) wVel = _trkWrap(Math.atan2(f.ve, f.vn) - Math.atan2(p.ve, p.vn)) / dt;
+  }
+  const w = wVel == null ? wRoll : 0.6 * wRoll + 0.4 * wVel;
+  return Math.max(-TRK_WMAX, Math.min(TRK_WMAX, w));
+}
+// Where the plane should be at time t (s, performance clock)
+function trkPredict(t) {
+  const f = _trk.fix; if (!f) return null;
+  const dt = Math.max(0, Math.min(TRK_HOLD + _trkClk.age, t - f.t));
+  const vg = Math.hypot(f.vn, f.ve), chi = Math.atan2(f.ve, f.vn), w = vg < 2 ? 0 : trkTurnRate();
+  let dN, dE, chiNow = chi;
+  if (vg < 2) { dN = 0; dE = 0; }
+  else if (Math.abs(w) < 1e-3) { dN = f.vn * dt; dE = f.ve * dt; }
+  else { chiNow = chi + w * dt; dN = vg / w * (Math.sin(chiNow) - Math.sin(chi)); dE = vg / w * (Math.cos(chi) - Math.cos(chiNow)); }
+  // ease out the last correction
+  const k = _trk.err.at ? Math.exp(-(t - _trk.err.at) / TRK_EASE * 3) : 0;
+  dN += _trk.err.n * k; dE += _trk.err.e * k;
+  const mE = _trkMPerDegLat * Math.cos(f.lat * Math.PI / 180);
+  return { lat: f.lat + dN / _trkMPerDegLat, lon: f.lon + dE / mE, alt: f.alt - f.vd * dt + _trk.err.a * k,
+    vn: vg * Math.cos(chiNow), ve: vg * Math.sin(chiNow), vd: f.vd, chi: chiNow, age: t - f.t };
+}
+// MAVLink v1 frames (unsigned: a tracker doesn't need signing)
+function _trkCrc(bytes, extra) {
+  let c = 0xFFFF;
+  const acc = b => { let t = (b ^ (c & 0xFF)) & 0xFF; t = (t ^ (t << 4)) & 0xFF; c = ((c >> 8) ^ (t << 8) ^ (t << 3) ^ (t >> 4)) & 0xFFFF; };
+  for (const b of bytes) acc(b); acc(extra); return c;
+}
+let _trkSeq = 0;
+function _trkFrame(id, payload, extra, sysid) {
+  const head = [payload.length, _trkSeq++ & 255, sysid || 1, 1, id];
+  const crc = _trkCrc([...head, ...payload], extra);
+  return new Uint8Array([0xFE, ...head, ...payload, crc & 255, crc >> 8]);
+}
+function _trkLE(n, size, signed) {
+  const b = new ArrayBuffer(size), d = new DataView(b);
+  if (size === 4) signed ? d.setInt32(0, n, true) : d.setUint32(0, n >>> 0, true);
+  else signed ? d.setInt16(0, n, true) : d.setUint16(0, n, true);
+  return [...new Uint8Array(b)];
+}
+function trkPosFrame(p, sysid) {                       // GLOBAL_POSITION_INT (33), CRC extra 104
+  const cl16 = x => Math.max(-32767, Math.min(32767, Math.round(x)));
+  const hdg = Math.round(((p.chi * 180 / Math.PI) + 360) % 360 * 100) % 36000;
+  const pl = [..._trkLE(Math.round(performance.now()) >>> 0, 4), ..._trkLE(Math.round(p.lat * 1e7), 4, true), ..._trkLE(Math.round(p.lon * 1e7), 4, true),
+    ..._trkLE(Math.round(p.alt * 1000), 4, true), ..._trkLE(Math.round(p.alt * 1000), 4, true),
+    ..._trkLE(cl16(p.vn * 100), 2, true), ..._trkLE(cl16(p.ve * 100), 2, true), ..._trkLE(cl16(p.vd * 100), 2, true), ..._trkLE(hdg, 2)];
+  return _trkFrame(33, pl, 104, sysid);
+}
+function trkHomeFrame(lat, lon, sysid) {                 // HOME_POSITION (242), CRC extra 104
+  const pl = [..._trkLE(Math.round(lat * 1e7), 4, true), ..._trkLE(Math.round(lon * 1e7), 4, true), ..._trkLE(0, 4, true), ...new Array(40).fill(0)];
+  pl[12 + 12] = 0; // x,y,z, q[4] (q[0] = 1 below), approach x,y,z
+  const q0 = new DataView(new ArrayBuffer(4)); q0.setFloat32(0, 1, true); pl.splice(24, 4, ...new Uint8Array(q0.buffer));
+  return _trkFrame(242, pl, 104, sysid);
+}
+function _trkSend(bytes) {
+  const b64 = btoa(String.fromCharCode(...bytes));
+  const host = _trk.host.trim() || 'bcast';
+  if (window.Android && Android.trackerSend) { try { Android.trackerSend(host, +_trk.port || 14560, b64); } catch {} }
+  else (window.__trk = window.__trk || []).push({ host, port: +_trk.port || 14560, bytes: [...bytes], t: performance.now() });
+  _trk.sent++;
+}
+function _trkTick() {
+  if (!_trk.on || !_trk.fix) return;
+  const t = performance.now() / 1000, age = t - _trk.fix.t;
+  if (age > TRK_STOP) return;
+  const p = trkPredict(t); if (!p) return;
+  _trkSend(trkPosFrame(p, _trk.fix.sysid));
+  _trk.lastSend = t; _trk.rateWin.push(t); while (_trk.rateWin.length && t - _trk.rateWin[0] > 2) _trk.rateWin.shift();
+  const v = vehicles.get(activeSysId);
+  if (v && v.homeLat != null && (!_trk.homeAt || t - _trk.homeAt > 2)) { _trk.homeAt = t; _trkSend(trkHomeFrame(v.homeLat, v.homeLon, _trk.fix.sysid)); }
+}
+setInterval(_trkTick, 100);
+// Settings
+function trkToggle() { _trk.on = !_trk.on; _trkSave(); _trkRender(); }
+function trkSetHost(h) { _trk.host = String(h || '').trim(); _trkSave(); _trkRender(); }
+function _trkStatus() {
+  if (!_trk.on) return 'Off.';
+  const t = performance.now() / 1000, where = (_trk.host.trim() || 'everyone on this Wi-Fi') + ', port ' + (+_trk.port || 14560);
+  if (!_trk.fix) return 'Waiting for the plane\u2019s position. Will send to ' + where + '.';
+  const age = t - _trk.fix.t;
+  if (age > TRK_STOP) return 'No position from the plane for ' + Math.round(age) + ' s, so nothing is being sent.';
+  const v = vehicles.get(activeSysId), hz = Math.round(_trk.rateWin.length / 2);
+  let geo = '';
+  if (v && v.homeLat != null && v.lat != null) {
+    const mE = _trkMPerDegLat * Math.cos(v.homeLat * Math.PI / 180);
+    const dN = (v.lat - v.homeLat) * _trkMPerDegLat, dE = (v.lon - v.homeLon) * mE, d = Math.hypot(dN, dE);
+    const brg = (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360, el = Math.atan2(v.altRel || 0, Math.max(d, 1)) * 180 / Math.PI;
+    geo = ` From home: ${Math.round(d)} m, bearing ${Math.round(brg)}\u00b0, up ${Math.round(el)}\u00b0.`;
+  }
+  const lag = _trkClk.age > 0.25 ? ` Plane data arrives about ${_trkClk.age.toFixed(1)} s late; the prediction covers it.` : '';
+  return `Sending ${hz} a second to ${where}${age > TRK_HOLD + _trkClk.age ? ' (holding the last position)' : ''}.${geo}${lag}`;
+}
+function _trkRender() {
+  const sw = document.getElementById('set-trk'); if (!sw) return;
+  sw.classList.toggle('on', !!_trk.on);
+  const inp = document.getElementById('set-trk-host'); if (inp && document.activeElement !== inp) inp.value = _trk.host;
+  const st = document.getElementById('set-trk-sub'); if (st) st.textContent = _trkStatus();
+}
+{ const r = window._renderSettings; if (typeof r === 'function') window._renderSettings = function () { r.apply(this, arguments); _trkRender(); }; }
+setInterval(() => { if (_openPage === 'settings') _trkRender(); }, 1000);
+
+// ── Is the aircraft really gone? (2026.12.27.2) ──────────────────────────────
+// The link used to be judged by HEARTBEAT alone, once a second. On a busy ELRS link a run of those can
+// go missing while everything else arrives, which raised a false "communications lost" and then
+// downloaded every parameter and the mission again, choking the link further. Now:
+//  • any valid message from the autopilot counts (not RADIO_STATUS: that comes from the radio, and not
+//    gimbals or other parts sharing its system id);
+//  • parameters and mission survive a gap, unless the aircraft's own clock shows it restarted.
+var _lastCompId, _anyRxAt, _hbSentAt, _wdAt, _wdHold, _beatAt;
+function _linkNote(v, msgId, p) {
+  const auto = v.fcCompId == null || _lastCompId === v.fcCompId, now = Date.now();
+  if (msgId === 0) {
+    if (p[5] === 8 || p[4] === 6) return false;                 // a gimbal's or companion's heartbeat isn't the aircraft's state
+    if (!v.lastHbTime) return true;
+  } else if (!auto || msgId === 109 || msgId === 166) return true;
+  if (msgId !== 0 && v.lastHbTime) {
+    v.lastHbTime = now;                                         // "last heard from the aircraft"
+    if (v.sysid === activeSysId) { _lastHbTime = now; triggerCommsRegained(); }
+  }
+  if (v.sysid === activeSysId && now - (_beatAt || 0) > 900) {
+    _beatAt = now;
+    try { if (typeof Android !== 'undefined' && typeof Android.linkBeat === 'function') Android.linkBeat(); } catch {}
+  }
+  const o = msgId === 30 || msgId === 33 ? 0 : msgId === 2 ? 8 : -1;   // time since the aircraft booted, ms
+  if (o >= 0 && p.length >= o + 4) {
+    const boot = now - u32(p, o);
+    if (v.bootAt == null || Math.abs(boot - v.bootAt) <= 15000) { v.bootAt = boot; v.bootNew = null; }
+    else if (v.bootNew != null && Math.abs(boot - v.bootNew) <= 5000) { v.bootAt = boot; v.bootNew = null; _linkRebooted(v); }   // two readings agree
+    else v.bootNew = boot;
+  }
+  return true;
+}
+function _linkRebooted(v) {
+  addLog('V' + v.sysid + ' has restarted: reading its parameters and mission again', 5);
+  v.streamsRequested = false; v.missionLoaded = false;
+  clearTimeout(v.missionDl.timer);
+  v.missionDl = { active: false, count: 0, items: [], timer: null };
+  if (v.sysid === activeSysId) {
+    _param.stopped = false; _param.fresh = false;
+    if (_param.downloading) { _param.downloading = false; clearTimeout(_param.requestTimer); clearInterval(_param.pollTimer); }
+  } else if (v.paramState) { v.paramState.fresh = false; v.paramState.stopped = false; }
+}
+// Why it's lost, as far as the phone can tell
+function _linkWhy() {
+  const usb = _lastLinkSrc === 'usb', w = usb ? 'USB' : 'Wi-Fi';
+  if (Date.now() - (_anyRxAt || 0) > 4000) return usb ? 'Nothing is arriving over USB. Check the cable.'
+    : 'Nothing is arriving over Wi-Fi. Check the phone is still on the radio’s Wi-Fi, and that no other ground station is connected to it.';
+  return 'The ' + w + ' is working, but nothing is coming from the aircraft. The radio link to it has dropped, or its telemetry has.';
+}
+function _linkWhyShow() {
+  let e = $id('comms-why');
+  if (!e) { const t = $id('comms-title'); if (!t) return; e = document.createElement('div'); e.id = 'comms-why'; t.after(e); }
+  const x = _commsLost ? _linkWhy() : '';
+  if (e.textContent !== x) e.textContent = x;
+}
+{ const o = triggerCommsRegained; triggerCommsRegained = function () { if (!_commsLost) return; o(); _linkWhyShow(); }; }
+// From the background service every 2 s: Android slows a hidden page's timers, and the aircraft and an
+// ELRS backpack both need to keep hearing from us.
+{ const o = window.bgTick; window.bgTick = function () { if (Date.now() - (_hbSentAt || 0) > 1500) sendHeartbeat(); if (o) o(); }; }
+
+// ── Commands that must arrive (2026.12.28.1) ─────────────────────────────────
+// Mode changes, arm/disarm and tap-to-fly used to be sent within half a second and then forgotten, so one
+// pressed during a short dropout never reached the aircraft, and only the log said so. Now each is repeated
+// until the aircraft confirms it, and the screen and voice say so if it doesn't.
+//  • A new command replaces an unfinished one of the same kind, so an old one can't arrive last.
+//  • If the mode changes to something else meanwhile (the pilot's switch, a failsafe), the app gives way.
+const _sure = { mode: null, arm: null, goto: null };
+// Frames are built afresh each time (a signed frame can't be repeated) and always for the aircraft it was meant for.
+function _sureFor(v, f) { const t = tele; tele = v; try { f(); } finally { tele = t; } }
+function _sureEnd(kind) { const j = _sure[kind]; if (j) { clearTimeout(j.timer); _sure[kind] = null; } return j; }
+function _sureStart(kind, at, send, giveUp, extra) {
+  _sureEnd(kind);
+  const j = Object.assign({ v: tele, n: 0, t0: Date.now(), timer: null }, extra);
+  const step = () => {
+    if (_sure[kind] !== j) return;
+    if (j.stop && j.stop()) { _sureEnd(kind); return; }
+    if (j.n >= at.length) { _sureEnd(kind); giveUp(j); return; }
+    _sureFor(j.v, () => send(j));
+    j.n++;
+    j.timer = setTimeout(step, j.n < at.length ? at[j.n] - at[j.n - 1] : 1500);
+  };
+  _sure[kind] = j; step();
+  return j;
+}
+function _sureWarn(text, spoken) {
+  addLog('⚠ ' + text, 3); showToast('⚠ ' + text, 6000);
+  beep(500, 250); setTimeout(() => beep(350, 350), 300); vibe([200, 80, 200]);
+  if (typeof say === 'function') say(spoken || text, true);
+}
+
+// ── Flight mode ──
+let _sureModeAt = 0;
+sendMode = function (m) {
+  const v = tele, was = v.customMode, name = _modeName(m), rtl = m === RTL_MODE[_kind()];
+  addLog('→ ' + name + ' (sys=' + (v.fcSysId || 1) + ')', 6);
+  const mixed = Date.now() - _sureModeAt < 3000; _sureModeAt = Date.now();      // refusals may belong to the one before
+  const at = rtl ? [0, 250, 700, 1500, 2500, 3500, 4500, 5500, 6500, 8000, 9500, 11000] : [0, 250, 700, 1500, 2500, 3500, 4500];
+  if (rtl && _commsLost) for (let t = 13000; t <= 60000; t += 2000) at.push(t);   // pressed with the link down: a minute of trying
+  _sureStart('mode', at, j => {
+    fcSend(cmdLong(176, 1, m));
+    if (j.n < 3 || j.n % 2) fcSend(setModeFrame(m));                        // older firmware
+    if (j.n === 4) showToast(name + ': no answer yet, still sending', 2500);
+  }, j => {
+    if (was === m) return;                                                  // it was already in it
+    _sureWarn(j.refused ? 'The aircraft refused ' + name : name + ' not confirmed. Use your transmitter');
+  }, { m, was, rtl, name, mixed });
+};
+// The "communications lost" screen covers the map's buttons, so it has its own RTL
+function _sureLostBtn() {
+  let b = $id('comms-rtl');
+  if (!b) { const d = $id('comms-location-card'); if (!d) return; b = document.createElement('button'); b.id = 'comms-rtl';
+    b.onclick = () => { vibe([30]); sendMode(RTL_MODE[_kind()]); _sureLostBtn(); }; d.before(b); }
+  b.style.display = tele.armed ? '' : 'none';
+  const x = _sure.mode && _sure.mode.rtl ? 'Sending RTL until it answers…' : 'Send RTL';
+  if (b.textContent !== x) b.textContent = x;
+}
+{ const o = _linkWhyShow; _linkWhyShow = function () { o(); _sureLostBtn(); }; }
+// Every heartbeat of the aircraft
+function _sureOnMode(v) {
+  const j = _sure.mode; if (!j || j.v !== v) return;
+  if (v.customMode === j.m) { if (j.was !== j.m || j.n >= 2) { _sureEnd('mode'); addLog('Mode confirmed: ' + v.modeName, 6); } }
+  else if (v.customMode !== j.was) { _sureEnd('mode'); addLog(j.name + ' dropped: the mode was changed to ' + v.modeName + ' meanwhile', 4); }
+}
+// ── Arm / disarm ── (an arm is given up after 3 s: a propeller must not start long after the press)
+function _sureArm(on, p2) {
+  _sureStart('arm', on ? [0, 900, 1800] : [0, 700, 1500, 2500, 3500], () => fcSend(cmdLong(400, on ? 1 : 0, p2)),
+    () => _sureWarn(on ? 'No answer: not armed' : 'No answer to disarm. Use your transmitter'), { on, stop() { return !!this.v.armed === !!on; } });
+}
+// ── Tap-to-fly ── DO_REPOSITION. ArduPlane takes only the height from SET_POSITION_TARGET_GLOBAL_INT.
+function _sureGoto(lat, lon, alt) {
+  _sureStart('goto', [0, 900, 1800, 2700], j => fcSend(buildFrame(75, [...f32b(-1), ...f32b(0), ...f32b(0), ...f32b(0),
+    ...i32b(Math.round(lat * 1e7)), ...i32b(Math.round(lon * 1e7)), ...f32b(alt), ...u16b(192), j.v.fcSysId || 1, 1, 3, 0, 0])),
+  () => { clearGuidedTarget(); _sureWarn('No answer: the aircraft may not be flying to that spot'); },
+  { alt, stop() { return this.v.modeName !== 'GUIDED'; } });
+}
+// ── COMMAND_ACK ──
+function _sureOnAck(v, cmd, res) {
+  if (res === 5) return;                                                    // in progress
+  let j;
+  if ((cmd === 176 || cmd === 11) && (j = _sure.mode) && j.v === v && res === 0) {
+    if (!j.mixed) { _sureEnd('mode'); addLog(j.name + ' accepted', 6); }      // no need to wait for the next heartbeat
+  } else if ((cmd === 176 || cmd === 11) && j && j.v === v) {
+    j.refused = true;
+    if (!j.rtl && !j.mixed && v.customMode !== j.m) { _sureEnd('mode'); _sureWarn('The aircraft refused ' + j.name); }
+  } else if (cmd === 400 && (j = _sure.arm) && j.v === v) {
+    _sureEnd('arm');
+    if (res !== 0 && !j.on) _sureWarn('The aircraft refused to disarm. It may think it’s still flying');
+  } else if (cmd === 192 && (j = _sure.goto) && j.v === v) {
+    _sureEnd('goto');
+    if (res === 0) showToast('Flying there at ' + j.alt + ' m'); else { clearGuidedTarget(); _sureWarn('The aircraft refused that spot'); }
+  }
+}
+
+// ── Mission upload whose last reply got lost: read it back and compare ──
+function _upCheck() {
+  const u = _up; if (!u) return;
+  u.check = true; _plMsg = ['warn', 'Everything was sent. Checking what the aircraft has…']; plRender();
+  addLog('Upload: no final reply, reading the mission back', 5);
+  u.v.missionLoaded = false; u.v.missionDlBackoffUntil = 0; u.v.missionDl.active = false;
+  startMissionDownload(u.v);
+}
+function _upSame(a, b) {
+  const near = (x, y, e) => Math.abs((x || 0) - (y || 0)) <= e;
+  return a.length === b.length && a.every((x, i) => { const y = b[i], pos = !(PL_NOPOS.has(x.cmd) || x.lat == null);
+    return x.cmd === y.cmd && (!pos || (near(x.lat, y.lat, 2e-6) && near(x.lon, y.lon, 2e-6) && near(x.cmd === 20 ? 0 : x.alt, x.cmd === 20 ? 0 : y.alt, 0.6))); });
+}
+{ const d = window._plOnDownloaded, f = window._plOnDownloadFailed;
+  window._plOnDownloaded = function (v) {
+    if (_up && _up.check && _up.v === v) { if (_upSame(_up.items.slice(1), v.missionRaw || [])) _upDone(); else _upFail('the aircraft has a different mission. Upload it again'); return; }
+    return d.apply(this, arguments); };
+  window._plOnDownloadFailed = function (v, why) {
+    if (_up && _up.check && _up.v === v) { _upFail('no reply when checking it. Download the mission before you fly it'); return; }
+    return f.apply(this, arguments); };
+}
 
 </script>
 <div id="comms-overlay">

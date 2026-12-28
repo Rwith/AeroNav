@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     WebView miniMap;
     WifiManager.MulticastLock multicastLock;
     volatile InetAddress subnetBcast;
-    DatagramSocket udpSocket;
+    volatile DatagramSocket udpSocket;
     UpdateChecker updater;
     UsbLink usbLink;
     BroadcastReceiver usbReceiver;
@@ -601,6 +601,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
         }
         stopUdp();
+        WifiHold.stop(this);
         if (this.usbReceiver != null) {
             try {
                 unregisterReceiver(this.usbReceiver);
@@ -726,64 +727,12 @@ public class MainActivity extends Activity {
             return;
         }
         this.udpActive = true;
-        this.exec.submit(() -> {
-            int i = 0;
-            try {
-                DatagramSocket s = new DatagramSocket((SocketAddress) null);
-                s.setReuseAddress(true);
-                s.setBroadcast(true);
-                s.bind(new InetSocketAddress(this.recvPort));
-                this.udpSocket = s;
-                NetBind.bind(this, s, this.fcIp);   // keep it on the aircraft's network
-                Log.d(TAG, "UDP socket bound on port " + this.recvPort);
-                if (this.pageReady) {
-                    jsCall("window.onUdpStatus&&window.onUdpStatus(true,'" + this.fcIp + "'," + this.recvPort + "," + this.sendPort + ")");
-                }
-                byte[] buf = new byte[2048];
-                boolean peerDetected = false;
-                while (this.udpActive) {
-                    DatagramPacket pkt = new DatagramPacket(buf, buf.length);
-                    s.receive(pkt);
-                    boolean sawVehicle = feedLinkParser(pkt.getData(), i, pkt.getLength());
-                    // Only real vehicles become send targets. Previously every device that
-                    // sent us any UDP packet was added, and the set grew without bound.
-                    if (sawVehicle) {
-                        this.peers.add(new InetSocketAddress(pkt.getAddress(), pkt.getPort()));
-                    }
-                    if (!peerDetected && sawVehicle) {
-                        peerDetected = true;
-                        String srcIp = pkt.getAddress().getHostAddress();
-                        int srcPort = pkt.getPort();
-                        NetBind.bind(this, this.udpSocket, srcIp);
-                        Log.d(TAG, "Auto-detected FC at " + srcIp + ":" + srcPort);
-                        this.fcIp = srcIp;
-                        this.sendPort = srcPort;
-                        jsCall("window.onUdpStatus&&window.onUdpStatus(true,'" + this.fcIp + "'," + this.recvPort + "," + this.sendPort + ")");
-                    }
-                    String b64 = Base64.encodeToString(pkt.getData(), 0, pkt.getLength(), 2);
-                    String src = pkt.getAddress().getHostAddress() + ":" + pkt.getPort();
-                    jsCall("window.onUdpData&&window.onUdpData('" + b64 + "','" + src + "')");
-                    i = 0;
-                }
-            } catch (Exception e) {
-                if (this.udpActive) {
-                    Log.e(TAG, "UDP error: " + e.getMessage());
-                    this.udpActive = false;
-                    jsCall("window.onUdpStatus&&window.onUdpStatus(false,'',0,0)");
-                    try {
-                        Thread.sleep(3000L);
-                        if (this.pageReady && !this.usbActive) {
-                            runOnUiThread(this::startUdp);
-                        }
-                    } catch (InterruptedException e2) {
-                    }
-                }
-            }
-        });
+        UdpLink.start(this);
     }
 
     void stopUdp() {
         this.udpActive = false;
+        UdpLink.cur = null;
         DatagramSocket s = this.udpSocket;
         this.udpSocket = null;
         if (s == null || s.isClosed()) {
@@ -907,9 +856,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String backupRead(String name) { return Backup.read(MainActivity.this, name); }
 
+        // Antenna tracker: one packet to host ("bcast" = everyone on this Wi-Fi) : port
+        @JavascriptInterface
+        public void trackerSend(String host, int port, String b64) {
+            MainActivity.this.exec.submit(new TrackerOut(MainActivity.this, host, port, b64));
+        }
+
         // The page has drawn its loading screen: Android's splash can go
         @JavascriptInterface
         public void splashDone() { Splash.done(MainActivity.this); }
+
+        /** The page has heard from the aircraft (any message, not only heartbeats). */
+        @JavascriptInterface
+        public void linkBeat() { LinkService.Tele.lastRxMs = System.currentTimeMillis(); }
+
+        // Log downloads in the background (see BgWork)
+        @JavascriptInterface
+        public void keepAwake(boolean on) { BgWork.hold(MainActivity.this, on); }
+
+        @JavascriptInterface
+        public void notifyDone(String title, String text) { BgWork.tell(MainActivity.this, title, text); }
 
         // Flight-controller log download (.bin): the backup folder if set, else Download/AeroNav
         @JavascriptInterface
@@ -978,17 +944,23 @@ public class MainActivity extends Activity {
                     MainActivity.this.usbLink.send(data);
                     return;
                 }
-                InetAddress sub = MainActivity.this.subnetBroadcast();
-                if (sub != null) {
-                    MainActivity.this.udpSend(data, sub.getHostAddress(), MainActivity.this.sendPort);
+                // Everyone, until an aircraft is known; then only every 5th. A radio passes each copy it
+                // hears up to the aircraft, so three copies a second used up ELRS uplink for nothing.
+                if (MainActivity.this.peers.isEmpty() || ++UdpLink.beats % 5 == 0) {
+                    InetAddress sub = MainActivity.this.subnetBroadcast();
+                    if (sub != null) {
+                        MainActivity.this.udpSend(data, sub.getHostAddress(), MainActivity.this.sendPort);
+                    }
+                    MainActivity.this.udpSend(data, "255.255.255.255", MainActivity.this.sendPort);
                 }
-                MainActivity.this.udpSend(data, "255.255.255.255", MainActivity.this.sendPort);
                 if (MainActivity.this.peers.isEmpty()) {
                     MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
                     return;
                 }
                 for (InetSocketAddress p : MainActivity.this.peers) {
-                    MainActivity.this.udpSend(data, p.getAddress().getHostAddress(), p.getPort());
+                    String host = p.getAddress().getHostAddress();
+                    MainActivity.this.udpSend(data, host, p.getPort());
+                    if (MainActivity.this.sendPort != p.getPort()) MainActivity.this.udpSend(data, host, MainActivity.this.sendPort);
                 }
             });
         }

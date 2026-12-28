@@ -117,7 +117,7 @@
   }
   // ArduPilot fills the extension fields (progress, result_param2, target_system/component)
   const ack = (cmd, res) => send(77, [...u16(cmd), res, 0, 0, 0, 0, 0, 255, 190]);
-  const text = (sev, s) => { const b = new Array(51).fill(0); b[0] = sev; for (let i = 0; i < s.length && i < 50; i++) b[1 + i] = s.charCodeAt(i); send(253, b); };
+  const text = sim.statusTextSend = (sev, s) => { const b = new Array(51).fill(0); b[0] = sev; for (let i = 0; i < s.length && i < 50; i++) b[1 + i] = s.charCodeAt(i); send(253, b); };
 
   // MISSION_CURRENT with total (newer ArduPilot) when the scenario asks for it
   setInterval(() => { if (sim.missionCurrentTotal) send(42, [...u16(0), ...u16(sim.mission.length), 0, 0]); }, 1000);
@@ -188,6 +188,11 @@
     sim.log.push({ msg: 76, cmd, p: P });
     switch (cmd) {
       case 511: sim.intervals[P[0]] = P[1]; ack(cmd, 0); break;
+      case 400:                                         // arm / disarm; sim.armRefuse = ['PreArm: ...'] to refuse
+        if (Math.round(P[0]) === 1 && sim.armRefuse && sim.armRefuse.length && Math.round(P[1]) !== 21196) {
+          sim.armRefuse.forEach(t => text(2, t)); setTimeout(() => ack(cmd, 4), 80); break;
+        }
+        sim.armed = Math.round(P[0]) === 1; ack(cmd, 0); break;
       case 42651: sim.battReset = { mask: P[0], pct: P[1] }; ack(cmd, sim.battResetResult || 0); break;
       case 512: case 520:
         ack(cmd, 0);

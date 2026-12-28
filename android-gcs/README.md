@@ -31,6 +31,69 @@ Library versions: AppCompat 1.6.1 and Core 1.13.1 come from the APK's metadata. 
 
 The in-app updater reads releases from `github.com/Rwith/AeroNav`.
 
+## Commands that must arrive (v2026.12.28.1)
+
+- `sure.js` repeats mode changes, arm/disarm and tap-to-fly until the aircraft confirms, and warns if it doesn't. A newer command replaces an unfinished one; if the mode changes to something else meanwhile, the app gives way.
+- Tap-to-fly uses COMMAND_INT / DO_REPOSITION. ArduPlane takes only the altitude from SET_POSITION_TARGET_GLOBAL_INT.
+- A mission upload whose final MISSION_ACK is lost is read back and compared.
+- Tests: `tools/caltest/commands_test.js`.
+
+## Telemetry for 915 MHz ELRS (v2026.12.27.3)
+
+- Settings → Telemetry rate → **915 MHz** (`slim` in `telrate.js`): streams stay at 1/s, then `_trSeen` slows or stops single messages with SET_MESSAGE_INTERVAL. About 290 bytes a second instead of 700–900.
+- ArduPilot saves stream rates but not message intervals, so a restarted aircraft sends normally again and the radio's own readings never depend on the app.
+- Auto steps down to it on a struggling link. Settings shows the bytes a second arriving.
+- Tests: `tools/caltest/slimrate_test.js` (an ArduPlane-like sender behind a 435 bytes-a-second link).
+
+## Link loss (v2026.12.27.2)
+
+- Any CRC-valid message from the autopilot (same system and component id) counts as contact; RADIO_STATUS and RADIO don't.
+- Parameters and mission survive a gap. A jump in `time_boot_ms` (over 15 s) means a restart, and they're read again.
+- `UdpLink` replaces the old receive loop: a new socket after 4 s of silence, or at once when `WifiHold` sees Wi-Fi return. `WifiHold` needs `CHANGE_NETWORK_STATE`.
+- Heartbeats go straight to known aircraft; the broadcasts go out only every fifth time.
+- Tests: `tools/caltest/linkloss_test.js`.
+
+## Log downloads in the background (v2026.12.27.1)
+
+- `BgWork` holds a partial wake lock while a log downloads (`Android.keepAwake`, renewed each minute, lets go after 3) and posts the finished / stopped notification (`Android.notifyDone`).
+- `LinkService` calls the page's `bgTick()` every 2 s, because Android slows a hidden page's timers. Incoming LOG_DATA also drives the watchdog.
+- `_fclNotif()` fills the ongoing notification with the download's progress.
+- Tests: `tools/caltest/fclogs_test.js` runs two downloads with the page hidden and its timers stopped.
+
+## Antenna tracker output (v2026.12.17.1)
+- `tracker.js`: 10 Hz MAVLink v1 GLOBAL_POSITION_INT (+ HOME_POSITION every 2 s) to UDP 14560, to the
+  subnet broadcast or a typed IP (Settings → Antenna tracker, `gcs.tracker`).
+- Prediction between real fixes: turn rate = 0.6·g·tan(bank)/airspeed + 0.4·Δtrack/Δt (±1.2 rad/s), position
+  advanced along that arc at ground speed, height at the climb rate; a new fix's error is eased out over
+  ~0.3 s; hold after 2 s without a fix, stop after 10 s. GLOBAL_POSITION_INT's vx/vy/vz feed it (`trkOnFix`).
+- Native: `Bridge.trackerSend(host, port, b64)` → `TrackerOut` (own broadcast socket, NetBind to the
+  tracker's network; works with USB telemetry too).
+- Firmware for an ESP32-S3 tracker: `../antenna-tracker/`.
+- Tests: `tools/caltest/tracker_test.js` (15): orbit and S-turns-with-wind accuracy vs straight-line and none,
+  easing, hold/stop, frames, settings.
+
+## Spoken reasons when arming is refused (v2026.12.16.1)
+- `armsay.js`: an arm attempt that fails — Hold to arm, or the transmitter's switch/stick — is spoken in
+  plain words ("Can't arm: GPS not ready, and 1 more") with a toast. `armWhyWords()` maps common ArduPilot
+  PreArm/Arm texts; anything else is read as sent, cleaned up.
+- An attempt is: within 4 s of our arm command, an "Arm:" message, or a PreArm message seen again 1.5–20 s
+  after the last copy (ArduPilot only repeats them every 30 s on its own). Reasons in a 0.7 s burst are
+  gathered into one line. A refused arm command (COMMAND_ACK 400) with no fresh reason uses the latest ones.
+- Voice → Callouts → "Why it won't arm" (`armWhy`, on by default); the toast shows either way.
+- `fcsim.js`: MAV_CMD_COMPONENT_ARM_DISARM, with `sim.armRefuse` to refuse and send PreArm texts.
+- Tests: `tools/caltest/armsay_test.js` (14).
+
+## New Year's Eve theme (v2026.12.15.1)
+- `xmTheme()`: 31 Dec – 1 Jan is New Year, the rest of 1 Dec – 6 Jan is Christmas. One switch,
+  Settings → Screen & alerts → **Holiday themes** (`gcs.xmasOff`), with a 60-second **Preview** of New Year.
+- New Year: gold/silver lights on the top bar's edge (faster twinkle), a party hat on Menu, fireworks
+  (CSS bursts) and "Happy New Year YYYY" on the loading screen.
+- Midnight into 1 Jan: `xmFireworks()` draws ~7 s of fireworks on a canvas behind the map widgets
+  (z-index 590, no taps) plus a toast. Never while armed or armed in the last 10 minutes (`_xmArmed`,
+  covers a link drop mid-flight): then only a log line. Stops at once if the aircraft arms.
+- Version numbers follow the build date again: 2026.12.15.1 (versionCode 26121501, above 26121214).
+- Tests: `tools/caltest/nye_test.js` (16).
+
 ## Telemetry rate Auto: better ELRS detection, steps down on a struggling link (v2026.12.12.14)
 - `trShared()`: a link shared with the sticks is RSSI_TYPE = 5 **or** any `SERIALn_PROTOCOL` 1/2 with
   `SERIALn_BAUD` = 460 (ExpressLRS's ArduPilot setting; SiK runs at 57). Auto reads RSSI_TYPE and

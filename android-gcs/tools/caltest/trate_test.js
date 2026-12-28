@@ -26,7 +26,7 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   console.log('▶ Settings page');
   await page.evaluate(() => openPage('settings')); await sleep(150);
   const seg = await page.evaluate(() => [...document.querySelectorAll('#set-trate button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '));
-  check('Telemetry rate: Auto* Aircraft 1/s 2/s 5/s', seg === 'Auto* Aircraft 1/s 2/s 5/s', seg);
+  check('Telemetry rate: Auto* Aircraft 915 MHz 1/s 2/s 5/s', seg === 'Auto* Aircraft 915 MHz 1/s 2/s 5/s', seg);
   const fit = await page.evaluate(() => { const r = $id('set-trate').getBoundingClientRect(); return r.right <= innerWidth && r.left >= 0; });
   check('fits on a phone', fit);
 

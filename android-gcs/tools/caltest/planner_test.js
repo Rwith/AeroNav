@@ -44,7 +44,7 @@ const near = (a, b, e = 1e-5) => Math.abs(a - b) < e;
   await sleep(200);
   check('tap on map appends a waypoint', await page.evaluate(() => _plan.items.length === 5 && _plan.items[4].cmd === 16 && _plan.sel === 4));
   check('new WP takes the previous altitude', await page.evaluate(() => _plan.items[4].alt === 120));
-  check('GUIDED target not sent while planning', await page.evaluate(() => !__sim.rx.some(r => r.msg === 86)));
+  check('GUIDED target not sent while planning', await page.evaluate(() => !__sim.rx.some(r => r.msg === 75 || r.msg === 86)));
   check('status says changed', /Changed/.test(await page.textContent('#pl-status')));
   check('editor open for the new item', (await page.$$('#pl-list .pl-row.sel .pl-chips button')).length === 11);
   await page.click('#pl-list .pl-row.sel .pl-chips button:nth-child(4)');   // Loiter turns
@@ -110,8 +110,8 @@ const near = (a, b, e = 1e-5) => Math.abs(a - b) < e;
   await page.waitForFunction(() => !_up, null, { timeout: 15000 }).catch(() => {});
   check('FC error mid-upload shown', /Upload failed: error/.test(await page.textContent('#pl-status')));
   await page.evaluate(() => { __sim.rejectSeq = null; __sim.noFinalAck = true; plUpload(); });
-  await page.waitForFunction(() => !_up, null, { timeout: 15000 }).catch(() => {});
-  check('missing final ACK times out with a message', /stopped asking/.test(await page.textContent('#pl-status')));
+  await page.waitForFunction(() => !_up, null, { timeout: 40000 }).catch(() => {});
+  { const t = await page.textContent('#pl-status'); check('missing final ACK: reads the mission back and says how it went', /Uploaded|different mission|no reply when checking/.test(t) && !(await page.evaluate(() => !!_up)), t); }
   await page.evaluate(() => { __sim.noFinalAck = false; __sim.armed = true; });
   await sleep(1200);
   await page.evaluate(() => plUpload());
@@ -159,7 +159,7 @@ const near = (a, b, e = 1e-5) => Math.abs(a - b) < e;
   await page.evaluate(() => { __sim.mode = 15; }); await sleep(1100);
   await page.evaluate(() => { __sim.log.length = 0; __sim.rx.length = 0; guidedAltSet = true; });
   await page.mouse.click(430, 200); await sleep(200);
-  check('GUIDED tap works again after closing', await page.evaluate(() => __sim.rx.some(r => r.msg === 86)));
+  check('GUIDED tap works again after closing', await page.evaluate(() => __sim.rx.some(r => r.msg === 75 || r.msg === 86)));
   check('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`\n${pass}/${total} passed`);
   await b.close();
