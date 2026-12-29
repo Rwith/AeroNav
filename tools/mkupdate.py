@@ -10,7 +10,7 @@ number (PageUpdate.java, pageup.js), and older apps are sent to the full install
 Layout: "AERONAV1" · header length (4 bytes, big endian) · header (text lines) · gzip of the files, end to end ·
 256-byte RSA/SHA-256 signature of everything before it, made with the same key that signs the phone app.
 """
-import gzip, os, re, struct, sys
+import gzip, os, re, struct, subprocess, sys, tempfile
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.serialization import pkcs12
@@ -34,6 +34,19 @@ def build(files, version, key, android=NEEDS_ANDROID, pc=NEEDS_PC):
     return body + key.sign(body, padding.PKCS1v15(), hashes.SHA256())
 
 
+def check(files):
+    """A page or script that can't even be read by the browser never gets into an update."""
+    js = {n: b for n, b in files.items() if n.endswith('.js')}
+    for i, m in enumerate(re.findall(rb'<script>(.*?)</script>', files['gcs.html'], re.S)):
+        js['gcs.html script %d' % (i + 1)] = m
+    for n, b in js.items():
+        with tempfile.NamedTemporaryFile(suffix='.js') as t:
+            t.write(b); t.flush()
+            r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)
+            if r.returncode:
+                sys.exit('NOT MADE. %s is broken:\n%s' % (n, r.stderr[:600]))
+
+
 def load_key(path, pw):
     if pw.startswith('@'):
         pw = open(pw[1:]).read().strip()
@@ -42,6 +55,7 @@ def load_key(path, pw):
 
 if __name__ == '__main__':
     files = collect()
+    check(files)
     version = re.search(rb'<meta name="aeronav" content="([\d.]+)">', files['gcs.html']).group(1).decode()
     out = build(files, version, load_key(sys.argv[1], sys.argv[2]))
     open(sys.argv[3], 'wb').write(out)

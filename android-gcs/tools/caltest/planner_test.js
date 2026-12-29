@@ -100,9 +100,13 @@ const near = (a, b, e = 1e-5) => Math.abs(a - b) < e;
   await page.evaluate(() => { _plMsg = null; plRender(); });
   check('now same as aircraft', /Same as the aircraft/.test(await page.textContent('#pl-status')));
 
-  await page.evaluate(() => { __sim.oldRequests = true; _plan.items[0].alt = 77; _plChanged(); plUpload(); });
+  await page.evaluate(() => { __sim.oldRequests = true; _plan.items[0].alt = 76; _plChanged(); plUpload(); });
   await page.waitForFunction(() => !_up, null, { timeout: 15000 }).catch(() => {});
-  check('old firmware (MISSION_REQUEST) gets MISSION_ITEM', await page.evaluate(() => __sim.mission.slice(1).every(x => x.msg === 39) && Math.abs(__sim.mission[1].alt - 77) < 1e-3));
+  check('asked the old way (as ArduPilot does): exact MISSION_ITEM_INT positions', await page.evaluate(() => __sim.mission.slice(1).every(x => x.msg === 73) && __sim.mission[1].lon === Math.round(_plan.items[0].lon * 1e7) / 1e7));
+  await page.evaluate(() => { __sim.floatOnly = true; _plan.items[0].alt = 77; _plChanged(); plUpload(); });
+  await page.waitForFunction(() => !_up, null, { timeout: 40000 }).catch(() => {});
+  check('firmware that only knows MISSION_ITEM still gets it', await page.evaluate(() => __sim.mission.slice(1).every(x => x.msg === 39) && Math.abs(__sim.mission[1].alt - 77) < 1e-3));
+  await page.evaluate(() => { __sim.floatOnly = false; });
   await page.evaluate(() => { __sim.oldRequests = false; __sim.maxItems = 3; plUpload(); });
   await page.waitForFunction(() => !_up, null, { timeout: 15000 }).catch(() => {});
   check('rejection shown', /not enough space/.test(await page.textContent('#pl-status')), await page.textContent('#pl-status'));

@@ -22,7 +22,7 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   console.log('▶ menu'); await page.click('#menu-btn'); await sleep(350);
   const cut = () => page.evaluate(() => [...document.querySelectorAll('#menu-tiles .t,#menu-tiles .s')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
   const all = () => page.evaluate(() => { const t = $id('menu-tiles'); return t.scrollHeight <= t.clientHeight + 1; });
-  check('three groups, twelve tiles, all on screen at once', await page.evaluate(() => [...document.querySelectorAll('.m-g')].map(g => g.textContent).join() === 'Fly,On the aircraft,In the app' && document.querySelectorAll('.m-tile').length === 12) && await all(), JSON.stringify(await page.evaluate(() => { const t = $id('menu-tiles'); return [t.scrollHeight, t.clientHeight]; })));
+  check('three groups, thirteen tiles, all on screen at once', await page.evaluate(() => [...document.querySelectorAll('.m-g')].map(g => g.textContent).join() === 'Fly,On the aircraft,In the app' && document.querySelectorAll('#menu-tiles .m-tile').length === 13) && await all(), JSON.stringify(await page.evaluate(() => { const t = $id('menu-tiles'); return [t.scrollHeight, t.clientHeight]; })));
   let c = await cut(); check('no cut-off words', !c.length, c.join(' | ')); await shot('ez_menu');
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(300); c = await cut(); check('…upright too', !c.length && await all(), c.join(' | ')); await page.setViewportSize({ width: 1280, height: 800 }); await sleep(300); c = await cut(); check('…and on a tablet', !c.length && await all(), c.join(' | ')); await page.setViewportSize({ width: 844, height: 390 }); await sleep(300);
   console.log('▶ search');

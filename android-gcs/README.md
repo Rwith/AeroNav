@@ -31,6 +31,13 @@ Library versions: AppCompat 1.6.1 and Core 1.13.1 come from the APK's metadata. 
 
 The in-app updater reads releases from `github.com/Rwith/AeroNav`.
 
+## Aircraft setup (v2026.12.29.3 – .7)
+- **Setup pages**, laid out like Mission Planner's: Radio Calibration, Flight Modes, Servo Output, FailSafe, Battery Monitor, Motor Test, Serial Ports. Saved as they're changed, locked while armed; anything that can turn a motor asks for the propeller to come off. ArduPlane refuses motor commands while a motor test runs, so Stop switches the safety on until the test has run out.
+- **Parameter files** (`.param`): save, or load, compare and write the ticked ones. Calibration, ports and IDs start unticked.
+- **Planner**: height above the ground, fences, rally points, survey grid.
+- **Battery profiles** also hold failsafes, a watt limit, arming limits, thrust compensation, throttle, and speeds worked out from the weight.
+- **"No internet"** needs several failed map squares and two sites that don't answer; squares that failed are tried again.
+
 ## Commands that must arrive (v2026.12.28.1)
 
 - `sure.js` repeats mode changes, arm/disarm and tap-to-fly until the aircraft confirms, and warns if it doesn't. A newer command replaces an unfinished one; if the mode changes to something else meanwhile, the app gives way.

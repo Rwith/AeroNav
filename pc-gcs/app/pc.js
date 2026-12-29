@@ -20,7 +20,7 @@ function pcTab() {
   const b = document.body.classList;
   if (_pcUp('missions-drawer')) return 'plan';
   if (_pcV.view) return 'video';
-  if (_openPage === 'flights' || _openPage === 'flight' || _fl.rv) return 'flights';
+  if (_openPage === 'flights' || _openPage === 'flight' || _openPage === 'graphs' || _fl.rv) return 'flights';
   if (_openPage || _pcUp('params-drawer') || _compassCal.open || _accelCal.open || $id('cal-pick-modal').style.display === 'flex') return 'setup';
   return b.contains('planning') ? 'plan' : 'fly';
 }
@@ -89,13 +89,13 @@ function _pcReads() {
 $id('follow-btn').title = 'Keep the aircraft in the middle';
 
 // ── Setup: everything else, in two groups ──
-const PC_SETUP = [['On the aircraft', [['cal', 'Calibrate', 'Compass and level'], ['tune', 'Tuning', 'How it handles'], ['params', 'Parameters', 'Every setting on it'], ['osd', 'OSD', 'What your goggles show']]],
+const PC_SETUP = [['On the aircraft', [['cal', 'Calibrate', 'Compass and level'], ['radio', 'Radio Calibration', 'Sticks and switches'], ['fmodes', 'Flight Modes', 'What the mode switch does'], ['servos', 'Servo Output', 'Function, reverse, trim'], ['failsafe', 'FailSafe', 'Lost radio, low battery'], ['battmon', 'Battery Monitor', 'Voltage and current'], ['motors', 'Motor Test', 'Spin one at a time'], ['serial', 'Serial Ports', 'What’s plugged in where'], ['tune', 'Tuning', 'How it handles'], ['params', 'Parameters', 'Every setting on it'], ['osd', 'OSD', 'What your goggles show']]],
   ['In the app', [['conn', 'Connection'], ['aircraft', 'Aircraft', 'Names and batteries'], ['voice', 'Voice', 'What it says out loud'], ['offline', 'Offline maps', 'For flying without signal'], ['logs', 'Logs', 'Messages and downloads'], ['settings', 'Settings', 'Everything else']]]];
 $id('page-settings').insertAdjacentHTML('beforebegin', '<section class="page" id="page-setup"><div class="pg-body"><div class="su"><div class="su-h"><h1>Setup</h1><button onclick="findOpen()">Search for any setting</button></div><div id="su-l"></div><div class="su-f"><button class="pc-link" onclick="rebootFromSetup()">Restart the flight controller</button><button class="pc-link" id="su-v" onclick="openPage(\'update\')"></button></div></div></div></section>');
 function _pcSetup() {
   const by = Object.fromEntries(_menuItems().map(i => [i[0], i]));
   const u = _upd.avail && _updPrefs.skip !== _upd.ver, ue = $id('su-v'); ue.textContent = u ? 'Update ready: ' + _upd.ver : 'AeroNav for PC ' + _updCur() + ' · Updates'; ue.classList.toggle('on', u);
-  const h = PC_SETUP.map(([g, l]) => `<section style="margin-bottom:24px"><h2>${g}</h2><div class="su-g">` + l.map(([k, n, s]) => { const m = by[k], bad = m && /warn|bad/.test(m[3] || ''); const sub = k === 'conn' || bad ? m[2] : s;
+  const h = PC_SETUP.map(([g, l]) => `<section style="margin-bottom:16px"><h2>${g}</h2><div class="su-g">` + l.map(([k, n, s]) => { const m = by[k], bad = m && /warn|bad/.test(m[3] || ''); const sub = k === 'conn' || bad ? m[2] : s;
     return `<button onclick="openPage('${k}')">${_pcIcon(MENU_ICONS[k] || MENU_ICONS.settings, 28)}<span><b>${n}</b><small class="${bad ? m[3] : ''}">${_esc(sub)}</small></span></button>`; }).join('') + '</div></section>').join('');
   const e = $id('su-l'); if (e._h !== h) { e._h = h; e.innerHTML = h; }
 }
@@ -271,4 +271,10 @@ PC.on((t, ...a) => {
   else if (t === 'rec-failed') { _pcV.rec = null; showToast('The recording stopped: couldn’t write the file'); }
 });
 PC.ready(); _pcvNet(); setTimeout(_pcvScan, 800); _pcMark(); _pcvShow();
+// ── Plan: the side panel can go, for the whole width of the map ──
+{ const b = $c('button', '', ''); b.id = 'pl-hide'; $id('main').appendChild(b); let wide = false; try { wide = localStorage.getItem('pc.plWide') === '1'; } catch {}
+  const show = () => { document.body.classList.toggle('pl-wide', wide); b.textContent = wide ? '‹' : '›'; b.title = wide ? 'Show the mission' : 'Bigger map'; b.setAttribute('aria-label', b.title); setTimeout(() => map.invalidateSize(), 30); };
+  b.onclick = e => { e.stopPropagation(); wide = !wide; try { localStorage.setItem('pc.plWide', wide ? '1' : '0'); } catch {} show(); }; b.addEventListener('dblclick', e => e.stopPropagation()); show();
+  setInterval(() => document.body.classList.toggle('pc-ac', vehicles.size > 0), 500); }
+
 var _pcEnd = true;   // everything above loaded: the update check (pgup.js) looks for this

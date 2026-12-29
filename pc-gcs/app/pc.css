@@ -1,5 +1,5 @@
 /* AeroNav GCS for PC: the layout from the design. Loaded after the page's own styles. */
-:root{--rail:104px;--bar:64px;--pad:24px;--edge:24px;--hz:150px;--qb-h:64px;--vcard-w:320px;--tb-h:64px}
+:root{--rail:84px;--bar:56px;--pad:24px;--edge:24px;--hz:150px;--qb-h:64px;--vcard-w:320px;--tb-h:64px}
 html,body{background:#111418}
 body{padding-left:var(--rail);box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif}
 button,select,input{font-family:inherit}
@@ -8,14 +8,14 @@ button,select,input{font-family:inherit}
 body.xmas #menu-btn *{display:none}
 
 /* ── Menu: five buttons ── */
-#rail{position:fixed;z-index:9700;left:0;top:0;bottom:0;width:var(--rail);box-sizing:border-box;padding:16px 10px;background:#111418;display:flex;flex-direction:column;align-items:center;gap:10px}
+#rail{position:fixed;z-index:9700;left:0;top:0;bottom:0;width:var(--rail);box-sizing:border-box;padding:12px 8px;background:#111418;display:flex;flex-direction:column;align-items:center;gap:10px}
 #rail .logo{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;margin:-4px 0 10px}#rail .logo b{width:68px;height:17px;text-align:center;font-size:10px;font-weight:800;color:#e6edf3}
-#rail button{width:84px;height:76px;border:none;border-radius:16px;background:none;color:#b1bac4;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;position:relative}
+#rail button{width:68px;height:68px;border:none;border-radius:14px;background:none;color:#b1bac4;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;position:relative}
 #rail button svg{stroke:#b1bac4}
 #rail button:hover{background:#1a2029}
 #rail button.on{background:#1f2f46;color:#fff}#rail button.on svg{stroke:#58a6ff}
 #rail .end{margin-top:auto}
-#rail button.warn::after{content:"";position:absolute;right:20px;top:12px;width:9px;height:9px;border-radius:50%;background:#f0a500}
+#rail button.warn::after{content:"";position:absolute;right:13px;top:9px;width:9px;height:9px;border-radius:50%;background:#f0a500}
 @media (max-height:640px){#rail{gap:4px;padding:10px}#rail .logo{margin:-4px 0 0;gap:0}#rail .logo svg{width:32px;height:32px}#rail .logo b{height:14px}#rail button{height:64px}}
 
 /* ── Top bar ── */
@@ -95,18 +95,19 @@ body.video-full #pc-vo{display:flex}
 body.video-full.pc-novid #pc-nv{display:flex}
 
 /* ── Plan ── */
-#missions-drawer{top:var(--bar) !important;width:380px !important;background:#111418 !important;border-left:none !important;box-shadow:none !important}
-body.planning #main{margin-right:380px;border-radius:20px 20px 0 0}
+#missions-drawer{top:var(--bar) !important;width:330px !important;background:#111418 !important;border-left:none !important;box-shadow:none !important}
+body.planning #main{margin-right:330px;border-radius:20px 0 0 0}body.planning.pl-wide #main{margin-right:0}body.planning.pl-wide #missions-drawer{display:none !important}
 #missions-drawer .pg-back,#page-flights .pg-back,#page-setup .pg-back{display:none}
-#missions-title{font-size:26px !important;font-weight:800 !important;color:#e6edf3 !important}
-#pl-head{padding:14px 20px 0 !important;border-bottom:none !important}#pl-stats{font-size:14px;color:#b1bac4}
-.pl-fc-btn{height:48px !important;border-radius:14px !important;font-size:15px !important}
-#pl-list{padding:4px 14px 16px !important}
-body.planning #pl-hint{left:24px !important;top:24px !important;max-width:calc(100% - 48px) !important;padding:12px 20px !important;border-radius:14px !important;border:none !important;font-size:15px !important}
+#missions-title{font-size:22px !important;font-weight:800 !important;color:#e6edf3 !important}
+#pl-head{padding:6px 16px 0 !important;border-bottom:none !important}#pl-stats{font-size:14px;color:#b1bac4}
+.pl-fc-btn{height:42px !important;border-radius:12px !important;font-size:15px !important}
+#pl-list{padding:4px 12px 16px !important}
+body.planning #pl-hint{left:14px !important;top:20px !important;max-width:calc(100% - 28px) !important;padding:7px 13px !important;border-radius:10px !important;border:none !important;font-size:13px !important}
 body.planning #qb{display:flex !important}body.planning .qb-btn:not(.rtl){display:none !important}
-body.planning #pl-tools{left:calc(24px + 118px) !important;bottom:24px !important;gap:10px !important}
-#pl-tools button{height:64px !important;min-width:64px !important;border-radius:18px !important;font-size:16px !important;border:none !important;background:rgba(13,17,23,.92) !important}
-body.planning #pl-menu.open{left:calc(24px + 118px) !important;bottom:98px !important}
+body.planning #qb{left:14px !important;bottom:14px !important}body.planning .qb-btn.rtl{height:46px !important;border-radius:13px !important;font-size:15px !important;padding:0 20px !important}
+body.planning #pl-tools{left:14px !important;bottom:14px !important;gap:7px !important}body.planning.pc-ac #pl-tools{left:92px !important}body.planning:not(.pc-ac) #qb{display:none !important}
+#pl-tools button{height:46px !important;min-width:46px !important;border-radius:13px !important;font-size:14px !important;border:none !important;background:rgba(13,17,23,.92) !important}
+body.planning #pl-menu.open{left:14px !important;bottom:70px !important}body.planning.pc-ac #pl-menu.open{left:92px !important}
 body.planning #pc-more{display:none}
 #plp-l{scrollbar-width:thin}
 
@@ -120,13 +121,13 @@ body.planning #pc-more{display:none}
 .page .card{border:none !important;border-radius:18px !important;background:#161b22 !important}
 #page-settings .row:has(#set-lock3),#page-settings .row:has(#set-vibe){display:none !important}
 #page-setup .pg-body{display:block !important;overflow-y:auto}
-.su{max-width:1080px;margin:0 auto;padding:14px 0 0;display:flex;flex-direction:column;gap:24px}
+.su{max-width:1080px;margin:0 auto;padding:8px 0 0;display:flex;flex-direction:column;gap:16px}
 .su-h{display:flex;align-items:center;gap:24px}.su-h h1{margin:0;flex:1;font-size:34px;font-weight:800}
 .su-h button{width:380px;height:52px;border-radius:16px;border:1px solid #30363d;background:#161b22;color:#9aa4af;font-size:16px;text-align:left;padding:0 20px;cursor:text}
-.su h2{margin:0 0 14px;font-size:17px;font-weight:700;color:#b1bac4}
-.su-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.su-g button{height:84px;border:none;border-radius:18px;background:#161b22;color:#e6edf3;padding:0 24px;display:flex;align-items:center;gap:20px;text-align:left;cursor:pointer}.su-g button:hover{background:#1c2430}
-.su-g svg{flex:none}.su-g b{display:block;font-size:18px}.su-g small{display:block;margin-top:3px;font-size:15px;color:#b1bac4}.su-g small.warn{color:#f0b429}.su-g small.bad{color:#ff8a82}
+.su h2{margin:0 0 10px;font-size:17px;font-weight:700;color:#b1bac4}
+.su-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.su-g button{height:68px;border:none;border-radius:18px;background:#161b22;color:#e6edf3;padding:0 18px;display:flex;align-items:center;gap:16px;text-align:left;cursor:pointer}.su-g button:hover{background:#1c2430}
+.su-g svg{flex:none}.su-g b{display:block;font-size:17px}.su-g small{display:block;margin-top:3px;font-size:15px;color:#b1bac4}.su-g small.warn{color:#f0b429}.su-g small.bad{color:#ff8a82}
 .su-f{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#8b949e}
 
 /* ── Flights: the list beside the map ── */
@@ -165,3 +166,21 @@ body.pc-flights #arm-float,body.pc-flights #pc-vid{display:none !important}
 #upd-ready{left:50%;top:16px}
 #su-v.on{color:#3fb950;font-weight:700}
 body.video-live #hd-snow i{display:none}   /* live video gets all of the graphics */
+body.planning.pl-prof #pl-prof{left:14px;right:14px;bottom:12px;height:136px;border-radius:14px;padding:2px 6px 2px}
+body.planning.pl-prof #qb,body.planning.pl-prof #pl-tools{bottom:158px !important}body.planning.pl-prof #pl-menu.open{bottom:214px !important}
+#pr-h{height:32px;gap:12px}#pr-t{font-size:14px}#pr-h label{font-size:13px}#pr-h select,#pr-h button{height:26px;font-size:13px}body.pl-prof #pl-ground{display:none}
+#pl-ground{font-size:13px;padding:0 0 6px}.zn-card b{font-size:15px}.zn-card small{font-size:13px}.zn-add button{font-size:14px;min-height:54px}.zn-add i{font-size:13px}
+#ac-pos-card{justify-content:center;gap:40px}#ac-pos-icon svg{width:min(400px,46vh,28vw) !important;height:min(400px,46vh,28vw) !important}#ac-pos-card .ac-pos-txt{flex:0 1 400px}
+#pl-hide{display:none;position:absolute;z-index:905;right:0;top:50%;width:22px;height:64px;margin-top:-32px;border:none;border-radius:12px 0 0 12px;background:rgba(13,17,23,.92);color:#c9d1d9;font-size:15px;cursor:pointer;padding:0}#pl-hide:hover{background:#262e39;color:#fff}body.planning #pl-hide{display:block}
+/* Servo Output */
+.sv-body{padding:0 32px 28px}.sv-tb{max-width:1240px;font-size:15px}.sv-tb th{font-size:14px;padding:10px 8px;background:#0d1117}.sv-tb td{padding:5px 8px}.sv-tb td:first-child{background:#0d1117;width:34px}.sv-tb tbody tr:hover td{background:#161b22}
+.sv-pos{height:30px}.sv-tb .c{width:84px}.sv-tb select{font-size:15px;height:38px;cursor:pointer}.sv-tb input[type=number]{width:96px;height:38px;font-size:15px}#sv-state{font-size:15px;padding-right:20px}
+/* Setup pages */
+.fp-body{padding:4px 32px 28px}.fp-body h3{font-size:16px;margin-bottom:8px}.fp-body p{font-size:14px}.fp-body .card{padding:16px 20px;border-radius:16px;background:#161b22}.fp-st{font-size:15px;padding-right:20px}.fp-c{font-size:14px}
+.fp-body .row{min-height:50px}.fp-body .row .lab b{font-size:15px}.fp-body .row .lab small{font-size:13px}.fp-body select{height:40px;font-size:15px;max-width:300px;cursor:pointer}.fp-n input{width:110px !important;height:40px !important;font-size:15px !important}.fp-n i{font-size:14px;min-width:36px}
+.rc-b>span{font-size:14px;width:110px}.rc-b>div{height:26px}.rc-b b{font-size:14px}.rc-b.tall>div{width:52px;height:210px}.rc-pg,.fs,.bm,.mt{max-width:1240px;gap:16px}.rc-go p{font-size:16px}.rc-go .pg-btn{height:46px;font-size:15px !important;padding:0 22px}.rc-g{gap:10px}.rc-rep table{font-size:14px}
+.fm{max-width:980px}.fm-top{font-size:16px;padding:4px 18px 14px}.fm-r{min-height:56px;padding:4px 18px;background:#161b22}.fm-r b{font-size:16px;width:140px}.fm-r select{width:240px}.fm-r>span{font-size:15px}
+.fs-b .rc-b>span{width:80px;font-size:13px}.fs-l{font-size:15px}.bm-o{font-size:16px;padding-right:42px}.mt-r{font-size:14px;min-height:50px}.mt-l .pg-btn{height:42px}.mt-stop{height:64px;font-size:19px}
+.se td:first-child,.se th:first-child{width:160px !important}.se b{font-size:14px}.se small{font-size:13px}.se-o{font-size:14px;max-width:340px}#se-bm h3{font-size:18px}.se-l .fp-c{font-size:15px}
+.pf{max-width:900px}.pf-h{max-width:900px}.pf-h b{font-size:17px}.pf-h small{font-size:14px}.pf small{font-size:13px}#params-files .pg-btn{height:38px;flex:none;padding:0 18px}
+#page-aircraft .pg-body{align-items:start}

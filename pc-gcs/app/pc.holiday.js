@@ -9,12 +9,16 @@ const HD_TREE = '<svg viewBox="0 0 120 132" width="104" height="114"><rect x="53
   '<path d="M60 2 L63 10.4 L72 10.6 L65 16 L67.5 24.6 L60 19.6 L52.5 24.6 L55 16 L48 10.6 L57 10.4 Z" fill="#ffd23f"/>' +
   '<rect x="6" y="112" width="24" height="18" rx="2" fill="#c0303a"/><path d="M18 112 V130 M6 119 H30" stroke="#ffd23f" stroke-width="3"/><path d="M18 112 C10 102 6 110 18 112 C30 110 26 102 18 112 Z" fill="none" stroke="#ffd23f" stroke-width="2.4"/>' +
   '<rect x="84" y="108" width="30" height="22" rx="2" fill="#2f6ea6"/><path d="M99 108 V130 M84 117 H114" stroke="#f5f5f5" stroke-width="3"/><path d="M99 108 C90 97 85 106 99 108 C113 106 108 97 99 108 Z" fill="none" stroke="#f5f5f5" stroke-width="2.4"/></svg>';
-const HD_DEER = x => `<g transform="translate(${x} 0)" fill="none" stroke="#c89b6a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 25 C9 21 19 21 25 24 L30 15" stroke-width="6.5"/><path d="M30 14 L36 16" stroke-width="5"/><path d="M6 27 L0 34 M9 27 L6 36 M23 27 L29 34 M20 27 L22 36"/><path d="M30 12 L28 4 M29 8 L24 5 M31 12 L34 5 M33 8 L38 6" stroke-width="1.5"/><path d="M3 23 L0 20" stroke="#f5f5f5"/></g>`;
-const HD_SLEIGH = '<svg viewBox="0 0 236 58" width="236" height="58">' +
-  '<path d="M52 30 C84 38 118 34 150 27 S196 29 224 27" stroke="#ffd23f" stroke-width="1.3" fill="none"/>' + HD_DEER(92) + HD_DEER(140) + HD_DEER(188) + '<circle cx="225" cy="16" r="2.6" fill="#ff4d4d"/>' +
-  '<path d="M4 52 H54 Q64 52 63 43" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 45 V52 M44 45 V52" stroke="#ffd23f" stroke-width="2.4"/>' +
+// One reindeer mid-leap, 50 wide, its girth strap at x 24, y 41: the traces run from strap to strap at that height
+const HD_DEER = (x, lead) => `<g transform="translate(${x} 16)" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="#7d5532" stroke-width="3"><path d="M32 29 L40 34 L47 31"/><path d="M16 30 L10 37 L2 37"/></g>` +
+  '<g fill="none" stroke="#a87547" stroke-width="3.2"><path d="M35 27 L43 29 L49 24"/><path d="M13 28 L6 33 L-2 31"/></g><path d="M47 31 L48.6 30.3 M2 37 L.6 37 M49 24 L50.4 22.8 M-2 31 L-3.4 30.6" fill="none" stroke="#2b1d12" stroke-width="3.2"/>' +
+  '<path d="M9 23 Q3 18 3 22.500 Q4 26 10 26 Z" fill="#f3e6d4"/><path d="M8 26 C8 20 14 18 22 19 C28 19.500 32 18 34.500 14.500 L38 7 L45 13 C43 19 42 25 37.500 29 C32 33 20 32 14 32 C9 32 8 29 8 26 Z" fill="#a87547"/><path d="M12 30.500 C18 32.500 31 32.500 36.500 28.800 C39.500 26 41 22 42 18 C38 25 32 28 24 28.500 C18 29 14 29 12 30.500 Z" fill="#d9b489"/>' +
+  '<g fill="none" stroke="#6b4526" stroke-width="1.700"><path d="M41 5 C38.500 0 38 -4 40.500 -10 M39 -1 L34.500 -3.500 M39.200 -5 L36 -9.500"/><path d="M43 5 C44 0 46 -3 50 -7 M44.500 -.500 L49.500 -1 M46.600 -3.400 L47 -9"/></g><path d="M38.500 7 L33 4.500 L38 10 Z" fill="#8a5d36"/><path d="M37 9.500 C37.500 4.500 42 3 45.500 5.200 L52 9.200 Q54.500 11.600 51.800 13.400 L44 14.800 Z" fill="#a87547"/><circle cx="45.200" cy="8.300" r="1" fill="#1a120b"/>' +
+  `<circle cx="52.800" cy="11" r="${lead ? 2.7 : 1.5}" fill="${lead ? '#ff4d4d' : '#2b1d12'}"/><path d="M24 19 L24.600 32" stroke="#c0303a" stroke-width="2.600" fill="none"/><path d="M34.600 15 L42.500 20" stroke="#c0303a" stroke-width="3" fill="none"/><circle cx="41.800" cy="22.600" r="1.900" fill="#ffd23f"/><circle cx="24.300" cy="25" r="1.500" fill="#ffd23f"/></g>`;
+const HD_SLEIGH = '<span><svg viewBox="-2 0 268 66" width="187" height="46"><path d="M57 41 H234" stroke="#e0b23c" stroke-width="1.600" fill="none"/><path d="M52 36 Q80 31 106 36" stroke="#8a5a34" stroke-width="1.300" fill="none"/>' + HD_DEER(84) + HD_DEER(147) + HD_DEER(210, true) +
+  '<g transform="translate(0 11)"><path d="M4 52 H54 Q64 52 63 43" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 45 V52 M44 45 V52" stroke="#ffd23f" stroke-width="2.4"/>' +
   '<path d="M5 20 Q1 44 14 45 H46 Q58 44 58 29 Q50 35 40 34 Q32 33 30 26 Q18 27 12 18 Q7 14 5 20 Z" fill="#c0303a"/><path d="M8 13 Q15 7 21 13 L26 27 L11 25 Z" fill="#8a5a34"/>' +
-  '<path d="M30 34 Q28 17 37 17 Q46 18 45 34 Z" fill="#e5383b"/><path d="M42 24 L52 27" stroke="#e5383b" stroke-width="4.4" stroke-linecap="round"/><circle cx="38" cy="13" r="5" fill="#f2c9a5"/><path d="M33.4 14 Q34 21 38.5 21.4 Q43 20 42.8 14 Q38 17 33.4 14 Z" fill="#f5f5f5"/><path d="M32.6 10.6 Q34 2.6 42 3.4 Q41 6 43.4 10.4 Z" fill="#e5383b"/><path d="M32.4 10.8 H43.6" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="4.6" r="2" fill="#f5f5f5"/><path d="M34.4 5 L38 4" stroke="#e5383b" stroke-width="3"/></svg>';
+  '<path d="M30 34 Q28 17 37 17 Q46 18 45 34 Z" fill="#e5383b"/><path d="M42 24 L52 26" stroke="#e5383b" stroke-width="4.4" stroke-linecap="round"/><circle cx="38" cy="13" r="5" fill="#f2c9a5"/><path d="M33.4 14 Q34 21 38.5 21.4 Q43 20 42.8 14 Q38 17 33.4 14 Z" fill="#f5f5f5"/><path d="M32.6 10.6 Q34 2.6 42 3.4 Q41 6 43.4 10.4 Z" fill="#e5383b"/><path d="M32.4 10.8 H43.6" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="4.6" r="2" fill="#f5f5f5"/><path d="M34.4 5 L38 4" stroke="#e5383b" stroke-width="3"/></g></svg></span>';
 const _hdStill = matchMedia('(prefers-reduced-motion: reduce)');
 { const st = document.createElement('style'); st.textContent = `
 #rail .logo{position:relative}
@@ -26,14 +30,14 @@ const _hdStill = matchMedia('(prefers-reduced-motion: reduce)');
 @keyframes hdfall{to{transform:translate(var(--x),calc(100vh + 16px))}}
 @keyframes hdconf{to{transform:translate(var(--x),calc(100vh + 16px)) rotate(900deg)}}
 #hd-snow svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:26px}
-.hd-cap{position:absolute;left:2px;right:2px;top:-5px;height:15px;pointer-events:none}
+.hd-cap{position:absolute;left:1px;width:calc(100% - 2px);top:-5px;height:14px;pointer-events:none}
 #hd-tree{position:absolute;right:14px;bottom:14px;pointer-events:none}@media (max-width:1420px){#hd-tree{display:none}}
 #hd-tree .tw{animation:hdtw 2.2s ease-in-out infinite}
 @keyframes hdtw{0%,100%{opacity:1}50%{opacity:.35}}
-#hd-sleigh{position:absolute;left:0;top:24%;z-index:450;pointer-events:none;animation:hdfly 17s linear forwards}
-#hd-sleigh svg{animation:hdbob 2.6s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
-@keyframes hdfly{from{transform:translate(-250px,70px)}to{transform:translate(var(--w),-40px)}}
-@keyframes hdbob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-9px) rotate(-1deg)}}
+#hd-sleigh{position:absolute;top:0;bottom:0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}#hd-sleigh>span{position:absolute;left:0;top:5px;animation:hdfly var(--t) linear forwards}
+#hd-sleigh svg{display:block;animation:hdbob 2.6s ease-in-out infinite}
+@keyframes hdfly{from{transform:translate(-190px,0)}to{transform:translate(var(--w),0)}}
+@keyframes hdbob{0%,100%{transform:translateY(1.5px) rotate(-1deg)}50%{transform:translateY(-1.5px) rotate(.4deg)}}
 #hd-nv{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;display:none}body.video-full.pc-novid #hd-nv{display:block}
 @media (prefers-reduced-motion:reduce){#hd-snow i,#hd-nv,#hd-sleigh{display:none!important}#hd-tree .tw{animation:none}}`; document.head.appendChild(st); }
 
@@ -59,12 +63,18 @@ function hdRender() {
   if (th === 'xmas' && !$id('hd-tree')) { const f = $id('page-setup'); if (f) f.insertAdjacentHTML('beforeend', `<span id="hd-tree" aria-hidden="true">${HD_TREE}</span>`); }
   _hdSleigh(th); _hdDay();
 }
-// Santa crosses the empty map while you wait for the aircraft. Only then: with an aircraft on the map, nothing else moves on it.
-function _hdWaiting() { return !vehicles.size && !_openPage && !_fl.rv && pcTab() === 'fly' && !_hdStill.matches && !document.hidden; }
+// Santa crosses the top bar, in the empty stretch between "Disarmed" and the readings, and goes behind both ends of it.
+// Never while armed (hdRender takes everything away), and not over live video, which gets all of the graphics.
+const _hdSkip = () => _hdStill.matches || document.hidden || document.body.classList.contains('video-live');
+function _hdLane() {
+  const T = $id('topbar').getBoundingClientRect(), k = [...$id('topbar').children].filter(e => e.id !== 'hd-sleigh' && e.offsetWidth).map(e => [e.id, e.getBoundingClientRect()]), st = k.find(e => e[0] === 'pc-stats');
+  const b = (st ? st[1].left : T.right) - T.left - 14, a = Math.max(0, ...k.filter(e => e[0] !== 'pc-stats').map(e => e[1].right - T.left)) + 14; return [a, b - a];
+}
 function _hdSleigh(th) {
-  const e = $id('hd-sleigh'); if (e) { if (!_hdWaiting()) e.remove(); return; }
-  if (th !== 'xmas' || !_hdWaiting() || Date.now() < _hd.sleighAt) return;
-  _hd.sleighAt = Date.now() + 75000; const m = $id('main'), d = $c('div', '', HD_SLEIGH); d.id = 'hd-sleigh'; d.setAttribute('aria-hidden', 'true'); d.style.setProperty('--w', m.clientWidth + 20 + 'px'); d.addEventListener('animationend', ev => { if (ev.animationName === 'hdfly') d.remove(); }); m.appendChild(d);
+  const e = $id('hd-sleigh'), [a, w] = th === 'xmas' ? _hdLane() : [0, 0], no = th !== 'xmas' || _hdSkip() || w < 330;
+  if (e) { if (no) e.remove(); else { e.style.left = a + 'px'; e.style.width = w + 'px'; } return; }
+  if (no || Date.now() < _hd.sleighAt) return;
+  const t = Math.round((w + 190) / 65); _hd.sleighAt = Date.now() + t * 1000 + 60000; const d = $c('div', '', HD_SLEIGH); d.id = 'hd-sleigh'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = `left:${a}px;width:${w}px;--w:${w}px;--t:${t}s`; d.addEventListener('animationend', ev => { if (ev.animationName === 'hdfly') d.remove(); }); $id('topbar').appendChild(d);
 }
 function _hdDay() {
   const d = new Date(), k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); if (d.getMonth() !== 11 || (d.getDate() !== 24 && d.getDate() !== 25) || _hd.day === k) return; _hd.day = k;

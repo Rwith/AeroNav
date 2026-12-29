@@ -4,6 +4,7 @@ The Android app's page (`../android-gcs/app/src/main/assets/gcs.html`) in a PC w
 
 - `npm install`, then `npm start` runs it. `npm test` runs it against a simulated aircraft (Linux: `xvfb-run -a npm test`).
 - `npm run dist:win` makes the Windows installer (needs `makensis`), `npm run dist:linux` the AppImage.
+- `app/pc.graphs.js` log graphs (.bin) · `test/sitl.js` fences, rally points and missions against the real ArduPlane simulator · `test/sitl_servos.js`, `sitl_setup.js`, `sitl_battery.js`, `sitl_weight.js` the Setup and battery pages the same way, `sitl_motors.js` on its quadplane
 - `main.js` window and files · `link.js` Wi-Fi and USB telemetry · `vid.js` network video · `app/pc.js`, `app/pc.css` the PC layout · `app/words.js`, `app/pc.words.json` phone words swapped for PC ones · `pageup.js` updates.
 
 ## Connecting

@@ -4,7 +4,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function launch(o = {}) {
   const tmp = o.keep || fs.mkdtempSync(path.join(os.tmpdir(), 'an-')), link = Object.assign({ ip: '127.0.0.1', recv: 24550, send: 24555 }, o.link); if (!o.keep) fs.mkdirSync(tmp + '/data'); if (!o.keep) fs.writeFileSync(tmp + '/data/pc.json', JSON.stringify({ link, win: { width: 1440, height: 900 } }));
   const app = await _electron.launch({ args: [...(process.getuid() === 0 ? ['--no-sandbox'] : []), ...(o.args || []), ...(process.env.EXE ? [] : [path.join(__dirname, '..')])], executablePath: process.env.EXE || require('electron'), env: Object.assign({}, process.env, { AERONAV_DATA: tmp + '/data', AERONAV_DOCS: tmp + '/docs', AERONAV_TEST: '1', AERONAV_VPORT: '25600' }, o.env) });
-  const page = await app.firstWindow(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/net::|Failed to load/.test(m.text())) errs.push('console: ' + m.text()); });
+  const page = await app.firstWindow(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/net::|Failed to load|elevation-tiles.*CORS/.test(m.text())) errs.push('console: ' + m.text()); });
   await page.waitForFunction(() => typeof _pcV !== 'undefined', null, { timeout: 30000 }); return { app, page, errs, tmp, link };
 }
 module.exports = { launch, sleep };

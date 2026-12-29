@@ -1,0 +1,19 @@
+// "No internet" only when there really isn't, and missing map squares fill themselves in.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, total = 0; const check = (n, ok, d) => { total++; if (ok) pass++; console.log((ok ? '  PASS ' : '  FAIL ') + n + (d !== undefined ? '  — ' + JSON.stringify(d) : '')); };
+const JPG = fs.readFileSync(path.join(__dirname, 'tile_test.jpg')), html = 'file://' + (process.argv[2] || '/home/claude/AeroNav_GCS/app/src/main/assets/gcs.html');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const open = async rule => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 } }), S = { rule, n: 0, failed: 0 };
+    await ctx.route(/^https?:/, async r => { const u = r.request().url(), tile = /\/tile\//.test(u); if (tile) S.n++; if (!S.rule(u, tile, S)) { if (tile) S.failed++; return r.abort('connectionreset'); } if (tile) return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/jpeg' }, body: JPG }); return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: 'ok' }); });
+    const page = await ctx.newPage(); S.errs = []; page.on('pageerror', e => S.errs.push(e.message)); await page.addInitScript(() => { window.__t = []; }); await page.addInitScript(fs.readFileSync(path.join(__dirname, 'fcsim.js'), 'utf8')); await page.goto(html); await page.evaluate(() => { const o = showToast; showToast = (m, t) => { __t.push(m); return o(m, t); }; try { _bootHide(true); } catch {} map.setView([-26.65, 153.07], 16); });
+    S.page = page; S.ctx = ctx; S.G = (f, a) => page.evaluate(f, a); S.said = () => S.G(() => __t.filter(x => /internet|map site/i.test(x))); S.blank = () => S.G(() => _tcNet.miss.size); return S; };
+  let s = await open((u, tile, S) => !tile || S.n % 7 !== 3); await sleep(5000); check('one square in seven fails: no message', s.failed > 0 && !(await s.said()).length && !await s.G(() => _tc.offline), [s.failed, s.n, await s.said()]); await sleep(5000); check('…and they fill in by themselves', await s.blank() === 0, await s.blank()); check('no page errors', !s.errs.length, s.errs); await s.ctx.close();
+  // half of everything fails, for a while, then recovers
+  let bad = true; s = await open((u, tile, S) => !tile || !bad || S.n % 2 === 0); await sleep(6000); check('half of them fail: still no message', !(await s.said()).length, await s.said()); bad = false; await sleep(9000); check('all there once it’s better', await s.blank() === 0, await s.blank()); await s.ctx.close();
+  // nothing at all
+  let up = false; s = await open(() => up); await sleep(4000); check('really no internet: it says so, once', (await s.said()).length === 1 && /No internet/.test((await s.said())[0]) && await s.G(() => _tc.offline), await s.said()); const n0 = s.n; await sleep(6000); check('doesn’t hammer away while offline', s.n - n0 <= 14, s.n - n0); const miss = await s.blank(); up = true; await s.G(() => dispatchEvent(new Event('online'))); await sleep(6000); check('back online: the map fills in without touching it', miss > 5 && await s.blank() === 0 && !await s.G(() => _tc.offline), [miss, await s.blank()]); await s.ctx.close();
+  // the map site is down but the internet isn't
+  s = await open(u => !/arcgis/.test(u)); await sleep(5000); const a0 = s.n; await sleep(6000); check('…and goes easy on it', s.n - a0 <= 14, s.n - a0); check('only the map site is down: says that instead', (await s.said()).length === 1 && /map site isn’t answering/.test((await s.said())[0]) && !await s.G(() => _tc.offline), await s.said()); await s.ctx.close();
+  console.log(pass + '/' + total + ' passed'); await b.close(); process.exit(0);
+})();
