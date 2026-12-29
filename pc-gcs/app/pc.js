@@ -20,6 +20,7 @@ function pcTab() {
   const b = document.body.classList;
   if (_pcUp('missions-drawer')) return 'plan';
   if (_pcV.view) return 'video';
+  if (_openPage === 'weather') return 'fly';
   if (_openPage === 'flights' || _openPage === 'flight' || _openPage === 'graphs' || _fl.rv) return 'flights';
   if (_openPage || _pcUp('params-drawer') || _compassCal.open || _accelCal.open || $id('cal-pick-modal').style.display === 'flex') return 'setup';
   return b.contains('planning') ? 'plan' : 'fly';
@@ -65,6 +66,7 @@ function _pcStats() {
     if (p != null || tele.volts != null) h += `<button onclick="openPage('aircraft')" title="Batteries">` + _tx('Battery', p == null ? '' : p > 30 ? '' : p > 15 ? 'warn' : 'bad', p != null ? p + '%' : tele.volts.toFixed(1) + ' V') + '</button>';
     h += left && left !== '—' ? _tx('Time left', '', _esc(left)) : tele.armedAt ? _tx('Flying', '', _mmss(Date.now() - tele.armedAt)) : '';
   }
+  if (window.wxStat) h = wxStat() + h;
   h += `<button onclick="openPage('conn')" title="Connection">` + _tx('Link', !v ? '' : !up ? 'bad' : loss > 20 ? 'warn' : 'good', !v ? 'None yet' : !up ? 'Lost' : loss > 20 ? 'Weak' : 'Good') + '</button>';
   const e = $id('pc-stats'); if (e._h !== h) { e._h = h; e.innerHTML = h; }
   PC.linked(!!up, !!(v && v.armed && up));
@@ -140,7 +142,7 @@ const PCV_NET = [['udp', 'Network video (OpenIPC, OpenHD, Raspberry Pi)', 'Port'
   ['rtsp', 'Any RTSP address', 'Address', 'rtsp://'], ['mjpeg', 'MJPEG address', 'Address', 'http://'], ['gst', 'GStreamer pipeline', 'Pipeline, as in Mission Planner', 'udpsrc port=5600 buffer-size=90000 ! application/x-rtp ! rtph264depay ! avdec_h264 ! videoconvert ! video/x-raw,format=BGRA ! appsink name=outsink']];
 {
   const v = $c('video'); v.id = 'pc-vid'; v.muted = true; v.autoplay = true; v.playsInline = true; v.disablePictureInPicture = true; v.title = 'Make the video big'; v.onclick = () => { if (!_pcV.view) pcGo('video'); }; $id('main').insertBefore(v, $id('main').firstChild);
-  const o = $c('div', '', '<button class="pc-btn" aria-expanded="false">Video options</button><div id="pc-vp"></div>'); o.id = 'pc-vo'; $id('main').appendChild(o); o.firstChild.onclick = () => { const on = o.classList.toggle('open'); o.firstChild.setAttribute('aria-expanded', on); if (on) _pcvMenu(); };
+  const o = $c('div', '', '<button class="pc-btn" aria-expanded="false">Video options</button><div id="pc-vp"></div>'); o.id = 'pc-vo'; $id('main').appendChild(o); const rb = $c('button', 'pc-btn rec-b', '<i></i><span>Record</span>'); rb.id = 'pc-rec'; rb.onclick = recToggle; o.appendChild(rb); o.firstChild.onclick = () => { const on = o.classList.toggle('open'); o.firstChild.setAttribute('aria-expanded', on); if (on) _pcvMenu(); };
   const n = $c('div', '', '<b id="pc-nv-t">No video yet</b><span id="pc-nv-s"></span>'); n.id = 'pc-nv'; $id('main').appendChild(n);
 }
 function enterVideoFull_() { _pcV.view = true; window.onVideoMode(true, true, false); document.body.classList.add('video-ui'); _pcvShow(); }
@@ -159,7 +161,7 @@ function _pcvAttach(stream, kind) {
   if (!_pcV.view) window.onVideoMode(true, false, false); _pcvShow(); if ($id('pc-vo').classList.contains('open')) _pcvMenu();
 }
 function _pcvDrop() {                                        // stop showing what's on now
-  pcRec(false); const s = _pcV.stream; _pcV.stream = null; _pcV.kind = ''; _pcV.dev = '';
+  pcRec(false, 'The video stopped'); const s = _pcV.stream; _pcV.stream = null; _pcV.kind = ''; _pcV.dev = '';
   if (s) s.getTracks().forEach(t => { t.onended = null; t.stop(); });
   if (_pcV.dec) { try { _pcV.dec.close(); } catch {} } _pcV.dec = null; _pcV.gen = null; _pcV.w = null; _pcV.cfg = ''; _pcV.needKey = true;
   $id('pc-vid').srcObject = null; if (!_pcV.view) window.onVideoMode(false, false, false); _pcvShow();
@@ -224,21 +226,22 @@ async function _pcvMenu() {
   const opt = (v, t) => `<option value="${_plEsc(v)}"${v === sel ? ' selected' : ''}>${_esc(t)}</option>`;
   e.innerHTML = '<label>Video from<select id="pcv-s"><option value="auto"' + (sel === 'auto' ? ' selected' : '') + '>Whatever is plugged in</option>' + (l.length ? '<optgroup label="USB">' + l.map((d, i) => opt('usb:' + d.deviceId, (d.label || 'Video device ' + (i + 1)).replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i, ''))).join('') + '</optgroup>' : '') + '<optgroup label="Network">' + PCV_NET.map(x => opt(x[0], x[1])).join('') + '</optgroup></select></label>' +
     (p ? `<label>${p[2]}${sel === 'gst' ? `<textarea id="pcv-a" spellcheck="false">${_esc(_pcVs.at[sel] || p[3])}</textarea>` : `<input id="pcv-a" spellcheck="false" value="${_plEsc(_pcVs.at[sel] || p[3])}">`}</label>` + (sel === 'gst' && !PC.gst() ? '<label>This one needs GStreamer installed on the PC.</label>' : '') + '<button class="go" id="pcv-go">Connect</button>' : '') +
-    (_pcV.stream ? `<button class="it${_pcV.rec ? ' on' : ''}" onclick="pcRec(!_pcV.rec)"><i></i>${_pcV.rec ? 'Stop recording' : 'Record'}</button><button class="it" onclick="pcPop()">Move to another screen</button>` : '') + '<button class="it" onclick="PC.showFolder()">Open the recordings folder</button>';
+    (_pcV.stream ? '<button class="it" onclick="pcPop()">Move to another screen</button>' : '') + `<div class="it sw-r" onclick="recAuto()"><span>Record every flight</span><button class="sw rec-s${_rec.auto ? ' on' : ''}" aria-label="Record every flight"></button></div>` + '<button class="it" onclick="PC.showFolder()">Open the recordings folder</button>';
   $id('pcv-s').onchange = ev => { const v = ev.target.value; _pcvMenu.sel = v; if (v === 'auto') { _pcvMenu.sel = null; pcvAuto(); } else if (v.startsWith('usb:')) { _pcvMenu.sel = null; const d = l.find(x => 'usb:' + x.deviceId === v); _pcV.auto = true; _pcvUsb(d, true).then(_pcvMenu); return; } _pcvMenu(); };
   const go = $id('pcv-go'); if (go) { go.onclick = () => { _pcvMenu.sel = null; pcvStart(sel, $id('pcv-a').value); $id('pc-vo').classList.remove('open'); }; $id('pcv-a').addEventListener('keydown', k => { if (k.key === 'Enter' && sel !== 'gst') go.onclick(); }); }
 }
-function pcRec(on) {
-  if (!on) { const r = _pcV.rec; _pcV.rec = null; if (r) { try { r.stop(); } catch {} } }
-  else if (_pcV.stream && !_pcV.rec) {
-    const d = new Date(), z = n => String(n).padStart(2, '0'), name = 'video_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
-    const t = ['video/x-matroska;codecs=avc1', 'video/webm;codecs=h264', 'video/webm;codecs=vp8'].find(x => MediaRecorder.isTypeSupported(x)), f = PC.recOpen(name + (/matroska/.test(t) ? '.mkv' : '.webm'));
-    if (!f) { showToast('Couldn’t create the video file'); return; }
-    const r = _pcV.rec = new MediaRecorder(_pcV.stream, { mimeType: t, videoBitsPerSecond: 12e6 }); let q = Promise.resolve();
-    r.ondataavailable = e => { q = q.then(async () => { if (e.data.size) PC.recWrite(new Uint8Array(await e.data.arrayBuffer())); }); }; r.onstop = () => q.then(() => { PC.recClose(); showToast('Video saved in ' + Android.backupFolder()); }); r.start(1000); showToast('Recording');
-  }
-  if ($id('pc-vo').classList.contains('open')) _pcvMenu();
-}
+// Recording: rec.js decides when, this writes the stream as it comes
+recDev = { can: () => true, stop: () => pcRec(false), start: name => {
+  if (!_pcV.stream || _pcV.rec) return 'No video to record';
+  const t = ['video/x-matroska;codecs=avc1', 'video/webm;codecs=h264', 'video/webm;codecs=vp8'].find(x => MediaRecorder.isTypeSupported(x)), f = PC.recOpen(name + (/matroska/.test(t) ? '.mkv' : '.webm')); if (!f) return 'Couldn’t create the video file';
+  const set = _pcV.stream.getVideoTracks()[0].getSettings(), v = $id('pc-vid'), w = v.videoWidth || set.width || 1280, h = v.videoHeight || set.height || 720, track = _pcV.stream.getVideoTracks()[0].clone();
+  const r = _pcV.rec = new MediaRecorder(new MediaStream([track]), { mimeType: t, videoBitsPerSecond: 12e6 }); let q = Promise.resolve(); r._why = '';
+  r.ondataavailable = e => { q = q.then(async () => { if (e.data.size) PC.recWrite(new Uint8Array(await e.data.arrayBuffer())); }); };
+  r.onstop = () => { track.stop(); q.then(() => { if (r._why === 'disk') return; PC.recClose(); window.onRec('saved', Android.backupFolder() + (r._why ? '\n' + r._why : '')); }); };
+  r.onerror = () => { r._why = 'The recording stopped'; pcRec(false); };
+  r.start(1000); setTimeout(() => window.onRec('on', w + 'x' + h), 0); return '';
+} };
+function pcRec(on, why) { if (on) { recStart('hand'); return; } const r = _pcV.rec; _pcV.rec = null; if (r) { r._why = why || r._why; try { r.stop(); } catch { r.onstop(); } } }
 function pcPop() {
   if (_pcV.win && !_pcV.win.closed) { _pcV.win.focus(); return; }
   const w = _pcV.win = window.open('about:blank', 'aeronav-video'); if (!w) return;
@@ -268,7 +271,7 @@ PC.on((t, ...a) => {
   else if (t === 'upd') window.onUpdateStatus(a[0], a[1]);
   else if (t === 'upd-found') window.onUpdateAvailable(a[0], a[1]);
   else if (t === 'folder') window.onBackupFolder(a[0]);
-  else if (t === 'rec-failed') { _pcV.rec = null; showToast('The recording stopped: couldn’t write the file'); }
+  else if (t === 'rec-failed') { { const r = _pcV.rec; _pcV.rec = null; if (r) { r._why = 'disk'; try { r.stop(); } catch {} } } window.onRec('fail', 'The recording stopped: couldn’t write the file'); }
 });
 PC.ready(); _pcvNet(); setTimeout(_pcvScan, 800); _pcMark(); _pcvShow();
 // ── Plan: the side panel can go, for the whole width of the map ──

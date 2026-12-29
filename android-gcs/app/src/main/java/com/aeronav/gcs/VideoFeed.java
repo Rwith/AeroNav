@@ -316,8 +316,12 @@ public class VideoFeed {
         }
     }
 
+    /** The video library while a picture is showing, for VideoRec. */
+    ICameraHelper camera() { return this.previewing ? this.helper : null; }
+
     private void stopPreview() {
         if (this.previewing) {
+            VideoRec.stop("The video stopped");
             this.previewing = false;
             try {
                 if (this.helper != null) {

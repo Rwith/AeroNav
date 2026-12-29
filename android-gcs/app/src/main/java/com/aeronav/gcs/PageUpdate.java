@@ -22,7 +22,7 @@ import java.util.Map;
  */
 final class PageUpdate implements Runnable {
     /** What the page can ask of this app. Goes up by one when Bridge gets something a page can't do without. */
-    static final int SHELL = 1;
+    static final int SHELL = 2;
     static final int WAIT_MS = 20000;
     private static final String TAG = "AeroNavPage";
     private static volatile String run;

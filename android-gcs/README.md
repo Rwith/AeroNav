@@ -31,6 +31,12 @@ Library versions: AppCompat 1.6.1 and Core 1.13.1 come from the APK's metadata. 
 
 The in-app updater reads releases from `github.com/Rwith/AeroNav`.
 
+## Video recording (v2026.12.29.9)
+- `VideoRec` gives the UVC library a second surface, copies each picture to a MediaCodec H.264 encoder on its own thread, and `Mp4Out` writes a fragmented MP4 that becomes an ordinary one when it's closed. The live picture never waits for either.
+- `rec.js` decides when (button, every flight, again after a dropout). Page API: `recStart(name)`, `recStop()`, `onRec(what, text)`.
+- `PageUpdate.SHELL` is 2: `AeroNav.update` files from here on need this app, and older ones are offered the APK.
+- Tests: `tools/caltest/rec_test.js`. `VideoRec` has run on a stand-in Android only.
+
 ## Aircraft setup (v2026.12.29.3 – .7)
 - **Setup pages**, laid out like Mission Planner's: Radio Calibration, Flight Modes, Servo Output, FailSafe, Battery Monitor, Motor Test, Serial Ports. Saved as they're changed, locked while armed; anything that can turn a motor asks for the propeller to come off. ArduPlane refuses motor commands while a motor test runs, so Stop switches the safety on until the test has run out.
 - **Parameter files** (`.param`): save, or load, compare and write the ticked ones. Calibration, ports and IDs start unticked.

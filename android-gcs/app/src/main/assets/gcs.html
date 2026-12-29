@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="aeronav" content="2026.12.29.7">
+<meta name="aeronav" content="2026.12.29.9">
 <title>AeroNav GCS</title>
 <link rel="stylesheet" href="leaflet.min.css">
 <script src="qrcode.js"></script>
@@ -1185,6 +1185,11 @@ body.planning.pl-prof #pl-menu.open{bottom:calc(208px + env(safe-area-inset-bott
 .zn-x{width:36px;height:36px;border:none;background:none;color:var(--c-muted);font-size:15px;cursor:pointer}
 body.pl-zone #pl-menu button:not(#pl-clear){display:none}
 #pl-tabs button{padding:0 2px}
+.rec-b{height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(48,54,61,.8);background:rgba(13,17,23,.72);color:var(--c-text);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rec-b i{width:12px;height:12px;border-radius:50%;background:#f85149;flex:none}.rec-b.on i{border-radius:3px}.rec-b.on{border-color:#f85149}
+#rec-dot{position:absolute;z-index:630;display:none;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(13,17,23,.8);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;right:var(--pad);bottom:calc(var(--vcard-w) * .5625 + 24px)}
+#rec-dot i{width:9px;height:9px;border-radius:50%;background:#f85149;animation:recb 1.6s infinite}@keyframes recb{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#rec-dot i{animation:none}}
+body.recording.video-live:not(.planning) #rec-dot{display:flex}body.recording.video-full #rec-dot{bottom:auto;top:12px}body.recording.video-ui.video-full #rec-dot{display:none !important}
 
 #params-close-btn,#missions-close-btn{display:none !important}
 
@@ -1814,6 +1819,8 @@ body.planning #ar-btn,body.planning #follow-btn{display:none !important}
 .pk-row select{height:36px;max-width:190px;min-width:0;border-radius:8px;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font:600 13px/1 inherit;font-family:inherit;padding:0 6px;color-scheme:dark}.pk-row .fp-n input{color-scheme:dark}
 #ask-b{max-height:46vh;overflow-y:auto}
 .pk-spd{margin:6px 0;padding:9px 12px;border-radius:10px;background:#12261a;border:1px solid rgba(63,185,80,.45)}.pk-spd b{display:block;font-size:13.5px}.pk-spd small{font-size:12px;color:#b1bac4}.pk-hint.warn{color:var(--c-amber)}.pk-b{display:flex;gap:8px;flex-wrap:wrap}
+.fm-h{margin-top:18px !important}.ax select{width:250px;max-width:60%}.ax:not(.use){opacity:.82}.ax-p{display:flex;gap:4px}.ax-p i{font-style:normal;font-size:11.5px;font-weight:700;color:#6e7681;background:#21262d;border-radius:6px;padding:5px 9px}.ax-p i.lit{background:#1f6feb;color:#fff}.ax.on .ax-p i.lit{background:#3fb950;color:#04260f}
+.fm-c{margin-bottom:14px}.fm-c button{height:36px;padding:0 14px;border:0;border-radius:9px;background:#21262d;color:#e6edf3;font-size:13px;font-weight:600;cursor:pointer}.fm-c>span{color:#b1bac4}@media (max-width:640px){.ax select{width:190px}}
 
 /* Logs page: Messages | Aircraft logs (.bin download) */
 #logs-tabs button.on{background:#13233a;color:var(--c-text);box-shadow:inset 0 -2px 0 var(--c-blue)}
@@ -2146,6 +2153,8 @@ body.xmas #menu-btn{position:relative;overflow:visible}
 
   <button id="sheet-handle" onclick="toggleSheet()" aria-label="Show telemetry"><span></span>Telemetry</button>
 
+  <div id="rec-dot"><i></i><span id="rec-dot-t"></span></div>
+
   <!-- Full-screen video overlay (the native video sits underneath the page) -->
   <div id="vid-ovl">
     <div id="vid-tap" onclick="videoTap()"></div>
@@ -2154,6 +2163,7 @@ body.xmas #menu-btn{position:relative;overflow:visible}
     <span id="vid-hint">Tap anywhere for controls</span>
     <div id="vid-top">
       <span class="vid-pill"><i></i><span id="vid-pill-t">LIVE</span></span>
+      <button class="rec-b" id="rec-btn" onclick="recToggle()"><i></i><span>Record</span></button>
       <button id="vid-exit" onclick="exitVideoFull()">⇄ Map</button>
     </div>
   </div>
@@ -2507,6 +2517,10 @@ body.xmas #menu-btn{position:relative;overflow:visible}
       <div class="row"><span class="lab"><b>Send position to a tracker</b><small>10 a second over Wi-Fi, smoothed between updates</small></span><button class="sw" id="set-trk" onclick="trkToggle()" aria-label="Send position to a tracker"></button></div>
       <div class="row"><span class="lab"><b>Tracker address</b><small>Leave blank to reach it anywhere on this Wi-Fi</small></span><input id="set-trk-host" class="trk-inp" inputmode="decimal" placeholder="e.g. 10.0.0.20" onchange="trkSetHost(this.value)"></div>
       <div class="set-note" id="set-trk-sub"></div>
+    </section>
+    <section class="card">
+      <div class="card-t">VIDEO</div>
+      <div class="row"><span class="lab"><b>Record every flight</b><small>From arming until 10 s after disarming</small></span><button class="sw rec-s" onclick="recAuto()" aria-label="Record every flight"></button></div>
     </section>
     <section class="card">
       <div class="card-t">SCREEN &amp; ALERTS</div>
@@ -14892,18 +14906,47 @@ function _rcSave() {
 
 // ── Flight Modes ──
 const FM_PWM = ['0 - 1230', '1231 - 1360', '1361 - 1490', '1491 - 1620', '1621 - 1749', '1750 +'], _fmPos = v => v <= 1230 ? 1 : v <= 1360 ? 2 : v <= 1490 ? 3 : v <= 1620 ? 4 : v <= 1749 ? 5 : 6;
+// The other switches: RCn_OPTION puts a mode or anything else on a channel. High (over 1800) turns it on, low (under 1200) turns it off;
+// a mode goes back to the main switch's when it's let go (RC_Channel.cpp).
+const _axPos = (c, v) => { if (!(v > 800 && v < 2200)) return -1; const p = v < 1200 ? 0 : v > 1800 ? 2 : 1, rev = _fpVal('RC' + c + '_REVERSED') === 1 && ((_fpVal('RC_OPTIONS') || 0) & 128); return rev ? 2 - p : p; };
+const _axChs = () => { const skip = [..._rcMap(), Math.round(_fpVal(_fmCh()) || 0)]; return Array.from({ length: 16 }, (_, i) => i + 1).filter(c => _fpHas('RC' + c + '_OPTION') && (!skip.includes(c) || _fpVal('RC' + c + '_OPTION') > 0)); };
+const _axIsMode = t => /^(RTL|AUTO RTL)$|\bmode$/i.test(t) && !/simple|taildragger|standby|turtle/i.test(t), _axName = v => (_fpMeta('RC7_OPTION') || {})[v] || 'Function ' + v;
+const _AX_CARE = /arm|emergency|parachute|inverted|kill|gps disable|reverse throttle|termin|force|calibrat|chirp|generator|icengine|relay/i;
+function _axRow(c) {
+  const m = Object.entries(_fpMeta('RC' + c + '_OPTION') || _fpMeta('RC7_OPTION') || {}).filter(x => +x[0]).sort((a, b) => a[1].localeCompare(b[1])), o = l => l.map(([v, t]) => `<option value="${v}">${_esc(t)}</option>`).join('');
+  return `<div class="fm-r ax" data-c="${c}"><b>Channel ${c}</b><select data-p="RC${c}_OPTION" aria-label="Channel ${c} does" onchange="fpSet(this)"><option value="0">Do Nothing</option><optgroup label="Flight modes">${o(m.filter(x => _axIsMode(x[1])))}</optgroup><optgroup label="Everything else">${o(m.filter(x => !_axIsMode(x[1])))}</optgroup></select><span class="ax-p"><i>Low</i><i>Middle</i><i>High</i></span></div>`;
+}
 const _fmN = i => _fpFirst('FLTMODE' + i, 'MODE' + i) || 'FLTMODE' + i, _fmCh = () => _fpFirst('FLTMODE_CH', 'MODE_CH');
+// Which channel the main mode switch is on: pick it, or flip the switch and the channel that moved is offered.
+const _fmF = { base: null, t: 0, say: '' };
+const _fmOpts = () => { const cur = Math.round(_fpVal(_fmCh()) || 0), st = _rcMap(); return [[0, 'Disabled'], ...Array.from({ length: 16 }, (_, i) => i + 1).filter(c => c === cur || !st.includes(c)).map(c => [c, 'Channel ' + c])]; };
+function fmFind() {
+  if (_fmF.base) { _fmF.base = null; _fmF.say = ''; } else if (_svLocked()) return; else if (!_rcFresh()) _fmF.say = 'No radio signal. Turn your transmitter on first.'; else Object.assign(_fmF, { base: tele.rcAll.slice(), t: Date.now(), say: 'Flip your mode switch now…' });
+}
+function _fmLook() {
+  if (!_fmF.base) return; if (_svLocked() || !_rcFresh() || Date.now() - _fmF.t > 20000) { _fmF.base = null; _fmF.say = 'No switch moved. Check it’s set up in your transmitter, then try again.'; return; }
+  const st = _rcMap(), ok = v => v > 800 && v < 2200; let c = 0, d = 150; for (let i = 1; i <= 16; i++) { const a = _fmF.base[i - 1], v = _rcv(i); if (!st.includes(i) && ok(a) && ok(v) && Math.abs(v - a) > d) { d = Math.abs(v - a); c = i; } } if (!c) return;
+  _fmF.base = null; const n = _fmCh(); if (Math.round(_fpVal(n) || 0) === c) { _fmF.say = 'That’s channel ' + c + ', and it’s already set.'; return; }
+  _fmF.say = 'Channel ' + c + ' moved.'; const o = _fpVal('RC' + c + '_OPTION') || 0;
+  _fpAsk('Use channel ' + c + ' for flight modes?', 'That’s the switch you just flipped.' + (o ? ' It does “' + _axName(o) + '” now, which will be turned off.' : '') + ' The flight mode may change straight away.', 'Use it', () => { if (o) fpPut('RC' + c + '_OPTION', 0); fpPut(n, c); _fmF.say = ''; });
+}
 FP.fmodes = {
-  title: 'Flight Modes', want: [[65, 4]], need: () => _fpHas(_fmN(1)) ? '' : 'This aircraft doesn’t list any flight modes.',
+  title: 'Flight Modes', want: [[65, 4]], enter() { _fmF.base = null; _fmF.say = ''; }, leave() { _fmF.base = null; }, sig: () => _axChs().join() + !!_fpMeta('RC7_OPTION') + _fmOpts().length, need: () => _fpHas(_fmN(1)) ? '' : 'This aircraft doesn’t list any flight modes.',
   build() {
     const cp = _kind() === 'copter', ch = _fmCh();
-    return `<div class="fm"><div class="fm-top"><span>Current Mode: <b id="fm-m">—</b></span><span>Current PWM: <b id="fm-p">—</b></span>${ch ? `<label>Channel ${fpSel(ch, 'Mode channel', _fpMeta(ch) ? null : { opts: Array.from({ length: 17 }, (_, i) => [i, i ? 'Channel ' + i : 'Disabled']) })}</label>` : ''}</div>` +
+    return `<div class="fm"><div class="fm-top"><span>Current Mode: <b id="fm-m">—</b></span><span>Current PWM: <b id="fm-p">—</b></span></div>` + (ch ? `<div class="fm-r fm-c"><b>Mode channel</b>${fpSel(ch, 'Mode channel', { opts: _fmOpts() })}<button id="fm-find" onclick="fmFind()">Find my switch</button><span id="fm-fs"></span></div>` : '') +
       [1, 2, 3, 4, 5, 6].map(i => { const n = _fmN(i), k = _kind(), o = _fpMeta(n) || _fpMeta('FLTMODE1') || MODE_NAMES[k]; return `<div class="fm-r" data-i="${i}"><b>Flight Mode ${i}</b>${fpSel(n, 'Flight Mode ' + i, { opts: Object.entries(o).map(([v, t]) => [+v, t]) })}${cp ? `<label class="fp-c">${fpBit('SIMPLE', i - 1, 'Simple Mode ' + i)}Simple Mode</label><label class="fp-c">${fpBit('SUPER_SIMPLE', i - 1, 'Super Simple Mode ' + i)}Super Simple Mode</label>` : ''}<span>PWM ${FM_PWM[i - 1]}</span></div>`; }).join('') +
-      '<p id="fm-say"></p></div>';
+      '<p id="fm-say"></p>' + (_axChs().length ? `<h3 class="fm-h">Modes and functions on other switches</h3><p>High turns it on. A mode goes back to your main mode switch when you flip it off.</p><p class="fs-w" id="ax-say"></p>${_axChs().map(_axRow).join('')}` : '') + '</div>';
+  },
+  check(n, v) {
+    const m = n.match(/^RC(\d+)_OPTION$/); if (!m || !v) return; const t = _axName(v), p = _axPos(+m[1], _rcv(+m[1])); if (_AX_CARE.test(t)) return ['Put “' + t + '” on channel ' + m[1] + '?', 'Make sure you know which switch that is, and take the propeller off while you test it.' + (p > 0 ? ' The switch isn’t low now, so it may act straight away.' : ''), 'Set it'];
   },
   live(b) {
-    const c = Math.round(_fpVal(_fmCh()) || 0), v = c ? _rcv(c) : 0, on = v > 900 && v < 2200 ? _fmPos(v) : 0, set = (i, t) => { const e = $id(i); if (e && e.textContent !== t) e.textContent = t; };
-    set('fm-m', _linkUp() ? _modeName(tele.customMode) : '—'); set('fm-p', v ? c + ': ' + v : '—'); b.querySelectorAll('.fm-r').forEach(r => r.classList.toggle('on', +r.dataset.i === on));
+    _fmLook(); const c = Math.round(_fpVal(_fmCh()) || 0), v = c ? _rcv(c) : 0, on = v > 900 && v < 2200 ? _fmPos(v) : 0, set = (i, t) => { const e = $id(i); if (e && e.textContent !== t) e.textContent = t; };
+    set('fm-m', _linkUp() ? _modeName(tele.customMode) : '—'); set('fm-p', v ? c + ': ' + v : '—'); b.querySelectorAll('.fm-r[data-i]').forEach(r => r.classList.toggle('on', +r.dataset.i === on));
+    set('fm-fs', _fmF.say); set('fm-find', _fmF.base ? 'Cancel' : 'Find my switch');
+    const seen = {}, dup = []; if (c && _fpVal('RC' + c + '_OPTION') > 0) dup.push('Channel ' + c + ' is your mode switch, so it can’t also do “' + _axName(_fpVal('RC' + c + '_OPTION')) + '”. It won’t arm like that'); b.querySelectorAll('.ax').forEach(r => { const q = +r.dataset.c, o = _fpVal('RC' + q + '_OPTION') || 0, p = _axPos(q, _rcv(q)); r.classList.toggle('on', o > 0 && p === 2); r.classList.toggle('use', o > 0); r.querySelectorAll('i').forEach((x, i) => x.classList.toggle('lit', i === p)); if (o > 0) { if (seen[o]) dup.push(_axName(o) + ' is on channels ' + seen[o] + ' and ' + q + '. It won’t arm with the same one twice'); else seen[o] = q; } });
+    set('ax-say', dup.length ? dup[0] + '.' : '');
     set('fm-say', !c ? 'No mode channel is set, so the switch does nothing.' : !_rcFresh() || !v ? 'No radio signal, so the switch position can’t be shown.' : 'Flip your mode switch: the row it’s on turns green. A new mode starts the next time you flip to it.');
   },
 };
@@ -15064,7 +15107,7 @@ for (const k in FP) _fpPage(k);
 Object.assign(MENU_ICONS, { radio: 'M4 9 H16 V17 H4 Z M6 9 L12 3 M8 13 H8.1 M12 13 H12.1', fmodes: 'M4 5 H16 M4 10 H16 M4 15 H16 M7 3 V7 M13 8 V12 M9 13 V17', failsafe: 'M10 2.5 L17 5.5 V10 C17 14 14 16.5 10 18 C6 16.5 3 14 3 10 V5.5 Z M10 7 V11 M10 14 V14.1', battmon: 'M3 6.5 H15 V13.5 H3 Z M15 9 H17.5 V11 H15 M6 9 V11 M9 9 V11', motors: 'M10 10 L10 3 M10 10 L16 13.5 M10 10 L4 13.5 M8.5 10 A1.5 1.5 0 1 0 11.5 10 A1.5 1.5 0 1 0 8.5 10', serial: 'M3 6 H17 L15 14 H5 Z M7 9 V9.1 M10 9 V9.1 M13 9 V9.1 M8.5 11.7 V11.8 M11.5 11.7 V11.8', fcset: 'M4 16 L11 9 M9 5 A4 4 0 0 1 15 11 A4 4 0 0 1 11 9.5 L9.5 9 A4 4 0 0 1 9 5 M13 5 L11.5 7 L13 8.5 L15 7' });
 const FC_PAGES = [['radio', 'Radio Calibration', 'Sticks and switches'], ['fmodes', 'Flight Modes', 'What the mode switch does'], ['servos', 'Servo Output', 'Function, reverse, trim'], ['failsafe', 'FailSafe', 'Lost radio, low battery'], ['battmon', 'Battery Monitor', 'Voltage and current sensor'], ['motors', 'Motor Test', 'Spin one at a time'], ['serial', 'Serial Ports', 'What’s plugged in where']];
 FC_PAGES.forEach(([k, n]) => { _NAV_NAMES[k] = n; }); _NAV_NAMES.servos = 'Servos'; _NAV_NAMES.fcset = 'Setup'; Object.assign(HINT_PAGES, { Battery: 'battmon' });
-Object.assign(FND_WORDS, { radio: 'rc transmitter receiver calibrate sticks channels min max reverse', fmodes: 'mode switch fltmode fbwa rtl simple', failsafe: 'failsafe lost signal radio battery low critical gcs rth', battmon: 'voltage current sensor power module calibrate multiplier divider amps', motors: 'motor order direction spin vtol lift', serial: 'uart port baud gps telemetry protocol crsf elrs', fcset: 'setup mandatory hardware' });
+Object.assign(FND_WORDS, { radio: 'rc transmitter receiver calibrate sticks channels min max reverse', fmodes: 'mode switch channel fltmode_ch fltmode fbwa rtl simple aux option rc channel function arm switch', failsafe: 'failsafe lost signal radio battery low critical gcs rth', battmon: 'voltage current sensor power module calibrate multiplier divider amps', motors: 'motor order direction spin vtol lift', serial: 'uart port baud gps telemetry protocol crsf elrs', fcset: 'setup mandatory hardware' });
 // On the phone they sit behind one Setup tile; on the PC they're on its Setup page
 $id('page-settings').insertAdjacentHTML('beforebegin', `<section class="page" id="page-fcset"><div class="pg-head"><button class="pg-back" onclick="pgBack()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button><span class="pg-title">Setup</span></div><div class="fc-g">${FC_PAGES.map(([k, n, s]) => `<button class="m-tile" onclick="openPage('${k}')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="${MENU_ICONS[k]}" stroke="#58a6ff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="display:block;width:100%;min-width:0"><span class="t">${n}</span><span class="s">${s}</span></span></button>`).join('')}</div></section>`);
 { const g = MENU_GROUPS[1][1]; g[g.indexOf('servos')] = 'fcset'; const o = _menuItems; _menuItems = function () { return o.apply(this, arguments).map(x => x[0] === 'servos' ? ['fcset', 'Setup', 'Radio · servos', ''] : x); }; }
@@ -15670,6 +15713,58 @@ function _sgMap() {
   const t = plTab; plTab = function () { _sg.on = false; _sg.pts = []; return t.apply(this, arguments); }; const m = closeMissions; closeMissions = function () { _sg.on = false; _sg.pts = []; m.apply(this, arguments); _sgMap(); document.body.classList.remove('pl-sg'); };
   const f = plFit; plFit = function () { if (!_sg.on || _sg.pts.length < 2) return f.apply(this, arguments); map.fitBounds(_sg.pts, { paddingTopLeft: [40, 90], paddingBottomRight: [_plDrawerW() + 40, _plPadB()], maxZoom: 18 }); };
   const n = plUpload; plUpload = function () { if (_sg.on && !_up) { showToast('Add the survey to the mission first, or cancel it', 3500); return; } return n.apply(this, arguments); }; }
+
+// ── Recording the video (2026.12.29.9) ───────────────────────────────────────
+// Saves what the receiver sends, as it comes. The phone app (VideoRec.java) or the PC (pc.js) writes the file; this
+// decides when, and shows it.
+const _rec = Object.assign({ auto: false }, (() => { try { return JSON.parse(localStorage.getItem('gcs.rec')) || {}; } catch { return {}; } })(),
+  { st: '', want: false, by: '', t0: 0, tryAt: 0, off: 0, dis: 0 });                                    // st: '' | 'start' | 'on' | 'end'
+let recDev = {                                             // the phone's recorder; pc.js puts its own here
+  can: () => !!(window.Android && Android.recStart), start: n => Android.recStart(n), stop: () => Android.recStop(),
+};
+const _recLive = () => document.body.classList.contains('video-live') && (!document.body.classList.contains('pc') || !!_pcV.stream);
+
+const _recArmed = () => { const v = vehicles.get(activeSysId); return !!(v && v.armed); };
+function recToggle() { if (_rec.st || _rec.want) recStop('hand'); else recStart('hand'); }
+function recStart(by) {
+  if (_rec.st) return;
+  if (!recDev.can()) { if (by !== 'hand') { _rec.off = 1; return; } askConfirm('Recording needs the new app', 'This phone has the new screens but an older AeroNav app underneath. Install the latest AeroNav app once, then Record works.', 'Updates', () => { exitVideoFull(); openPage('update'); }, true); return; }
+  if (!_recLive()) { if (by === 'hand') showToast('No video to record yet'); return; }
+  const d = new Date(), z = n => String(n).padStart(2, '0'), name = 'video_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+  Object.assign(_rec, { st: 'start', want: true, by: by === 'again' ? _rec.by : by, tryAt: Date.now() });
+  const e = recDev.start(name); if (e) window.onRec('fail', e); _recUi();
+}
+function recStop(by) { _rec.want = false; if (by === 'hand') _rec.off = +_recArmed(); if (_rec.st === 'on' || _rec.st === 'start') { _rec.st = 'end'; _rec.endAt = Date.now(); recDev.stop(); } _recUi(); }
+window.onRec = function (what, x) {
+  x = String(x || '');
+  if (what === 'on') { if (_rec.st === 'end') return; _rec.st = 'on'; _rec.t0 = Date.now(); showToast('Recording'); }
+  else {
+    const [where, why] = x.split('\n'), gone = what === 'saved' && why === 'The video stopped'; _rec.st = '';
+    if (what === 'fail') { _rec.want = false; _rec.off = +_recArmed(); showToast(x || 'The recording didn’t start', 6000); addLog('Recording: ' + x, 4); }
+    else { if (why && !gone) { _rec.want = false; _rec.off = +_recArmed(); } showToast((why ? why + '. ' : '') + 'Video saved in ' + where, 5000); addLog('Video saved in ' + where, 6); }
+  }
+  _recUi();
+};
+function _recUi() {
+  const on = _rec.st === 'on', t = on ? _mmss(Date.now() - _rec.t0) : '', b = document.body.classList; b.toggle('recording', on);
+  for (const e of document.querySelectorAll('.rec-b')) { const l = on ? 'Stop ' + t : _rec.st === 'start' ? 'Starting…' : _rec.st === 'end' ? 'Saving…' : 'Record'; if (e.lastChild.textContent !== l) e.lastChild.textContent = l; e.classList.toggle('on', on); }
+  _txt('rec-dot-t', t);
+}
+// By itself: from arming to 10 s after disarming. Also starts a new file when the video comes back after dropping out.
+setInterval(() => {
+  const now = Date.now(), armed = _recArmed(), live = _recLive();
+  if (armed) _rec.dis = 0; else if (!_rec.dis) _rec.dis = now;
+  if (!armed && now - _rec.dis > 3000) _rec.off = 0;                                   // stopped by hand: not again until the next flight
+  if (_rec.auto && armed && live && !_rec.st && !_rec.want && !_rec.off) recStart('auto');
+  else if (_rec.want && !_rec.st && live && now - _rec.tryAt > 3000) recStart('again');
+  if (_rec.want && _rec.by === 'auto' && !armed && now - _rec.dis > 10000) recStop('auto');
+  if (_rec.st === 'end' && now - _rec.endAt > 8000) _rec.st = '';                      // never stuck on Saving
+  _recUi();
+}, 1000);
+
+function recAuto() { _rec.auto = !_rec.auto; try { localStorage.setItem('gcs.rec', JSON.stringify({ auto: _rec.auto })); } catch {} _recSets(); }
+function _recSets() { document.querySelectorAll('.rec-s').forEach(e => e.classList.toggle('on', _rec.auto)); }
+_recSets();
 // ── AeroNav.update: one file for the phone and the PC ─────────────────────────
 // The app itself checks the file's signature, unpacks it and swaps this page for the new one (PageUpdate.java, pageup.js).
 // The new page has to call Android.pageReady once it runs, or the app puts the old one back. This is the last thing on

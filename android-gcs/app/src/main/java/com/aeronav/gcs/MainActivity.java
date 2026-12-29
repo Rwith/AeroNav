@@ -906,6 +906,13 @@ public class MainActivity extends Activity {
             runOnUiThread(new FileIO(MainActivity.this, 2, ""));
         }
 
+        /** Video recording (VideoRec): "" = starting, otherwise why it can't. onRec() says how it goes. */
+        @JavascriptInterface
+        public String recStart(String name) { return VideoRec.start(MainActivity.this, name); }
+
+        @JavascriptInterface
+        public void recStop() { VideoRec.stop(""); }
+
         /** Page asks to enter (true) or leave (false) full-screen video. Ignored if no video is live. */
         @JavascriptInterface
         public void setVideoFull(final boolean full) {

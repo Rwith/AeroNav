@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.serialization import pkcs12
 
-NEEDS_ANDROID, NEEDS_PC = 1, 1
+NEEDS_ANDROID, NEEDS_PC = 2, 1     # android 2: video recording (VideoRec.java)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 

@@ -184,3 +184,8 @@ body.planning.pl-prof #qb,body.planning.pl-prof #pl-tools{bottom:158px !importan
 .se td:first-child,.se th:first-child{width:160px !important}.se b{font-size:14px}.se small{font-size:13px}.se-o{font-size:14px;max-width:340px}#se-bm h3{font-size:18px}.se-l .fp-c{font-size:15px}
 .pf{max-width:900px}.pf-h{max-width:900px}.pf-h b{font-size:17px}.pf-h small{font-size:14px}.pf small{font-size:13px}#params-files .pg-btn{height:38px;flex:none;padding:0 18px}
 #page-aircraft .pg-body{align-items:start}
+.ax select{width:320px}.ax-p i{font-size:13px;padding:6px 12px}
+.fm-c button{height:40px;font-size:15px;padding:0 18px}
+#pc-rec{position:absolute;right:156px;top:0;height:48px;padding:0 20px;font-size:15px;font-weight:700;border-radius:14px;border:none;background:rgba(13,17,23,.88)}#pc-rec.on{box-shadow:inset 0 0 0 2px #f85149}body.pc-novid #pc-rec{display:none}
+#pc-vp .sw-r{justify-content:space-between}
+#rec-dot{height:32px;font-size:15px;bottom:216px}body.video-full #rec-dot{display:none !important}
