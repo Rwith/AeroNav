@@ -2,7 +2,7 @@
 // Replaces window.Android; GCS frames arrive via Android.sendBroadcast and
 // replies go back through window.onUdpData — the same path the real app uses.
 (() => {
-  const EXTRA = { 118: 56, 120: 134, 148: 178, 74: 20, 147: 154, 168: 1, 0: 50, 1: 124, 22: 220, 24: 24, 33: 104, 39: 254, 40: 230, 42: 28, 44: 221, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 191: 92, 192: 36, 253: 83 };
+  const EXTRA = { 118: 56, 120: 134, 148: 178, 74: 20, 147: 154, 168: 1, 0: 50, 1: 124, 22: 220, 24: 24, 33: 104, 39: 254, 40: 230, 42: 28, 44: 221, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 191: 92, 192: 36, 253: 83, 30: 39 };
   // CRC_EXTRA for what the GCS sends us (from pymavlink) — like ArduPilot, frames that
   // fail CRC are dropped silently.
   const RX_EXTRA = { 117: 128, 119: 116, 121: 237, 122: 203, 256: 71, 0: 50, 11: 89, 20: 214, 21: 159, 23: 168, 39: 254, 40: 230, 43: 132, 44: 221, 47: 153, 51: 196, 73: 38, 66: 148, 76: 152, 86: 5 };
@@ -88,7 +88,30 @@
     else send(51, [...u16(u.next), 255, 190, 0]);
     u.timer = setTimeout(upRequest, 300);
   }
+  // sim.ap = { up, down (ms), loss (0..1), bps } — ArduPilot 4.6's MissionItemProtocol behind a slow, lossy radio:
+  // every MISSION_COUNT starts again from item 0, an item it isn't waiting for gets INVALID_SEQUENCE, it asks again
+  // each second and gives up 8 s after the last item it liked. The mission is replaced item by item, as it arrives.
+  const A = { u: null, busy: [0, 0] };
+  const air = (dir, bytes, fn) => { const L = sim.ap; if (Math.random() < (L.loss || 0)) return; const now = Date.now(), t0 = Math.max(now, A.busy[dir]), dt = bytes / (L.bps || 1e9) * 1000; A.busy[dir] = t0 + dt; setTimeout(fn, t0 + dt - now + (dir ? L.down : L.up)); };
+  const apSend = (id, pl) => { sim.apTx = (sim.apTx || 0) + 1; air(1, pl.length + 12, () => send(id, pl)); };
+  const apAsk = () => { A.u.asked = Date.now(); apSend(sim.oldRequests ? 40 : 51, [...u16(A.u.next), 255, 190, 0]); };
+  setInterval(() => { const u = A.u; if (!sim.ap || !u) return;
+    if (Date.now() - u.got > 8000) { A.u = null; sim.apTimeouts = (sim.apTimeouts || 0) + 1; apSend(47, [255, 190, 15, 0]); return; }
+    if (Date.now() - u.asked > 1000) apAsk(); }, 50);
+  function apUpload(msgId, p) {
+    const q = new Uint8Array(38); q.set(p.slice(0, 38)); const dv = new DataView(q.buffer);
+    if (msgId === 44) { sim.apCounts = (sim.apCounts || 0) + 1; const count = q[0] | (q[1] << 8); if (sim.mission.length > count) sim.mission.length = count;
+      if (!count) { apSend(47, [255, 190, 0, 0]); return; } A.u = { count, next: 0, got: Date.now(), asked: 0 }; apAsk(); return; }
+    const u = A.u; if (!u) return;
+    const seq = dv.getUint16(28, true);
+    if (seq !== u.next) { sim.apBadSeq = (sim.apBadSeq || 0) + 1; apSend(47, [255, 190, 13, 0]); return; }
+    sim.mission[seq] = { lat: dv.getInt32(16, true) / 1e7, lon: dv.getInt32(20, true) / 1e7, alt: dv.getFloat32(24, true), cmd: dv.getUint16(30, true), frame: q[34], p: [0, 4, 8, 12].map(o => dv.getFloat32(o, true)), msg: msgId };
+    u.next++; u.got = Date.now();
+    if (u.next < u.count) { apAsk(); return; }
+    A.u = null; sim.apDone = (sim.apDone || 0) + 1; if (sim.noFinalAck) return; apSend(47, [255, 190, 0, 0]);
+  }
   function onUpload(msgId, p) {
+    if (sim.ap) { air(0, p.length + 12, () => apUpload(msgId, p)); return; }
     const q = new Uint8Array(38); q.set(p.slice(0, 38));
     const dv = new DataView(q.buffer);
     if (msgId === 44) {
@@ -301,6 +324,7 @@
     else if (msgId === 20 || msgId === 21 || msgId === 23) onParamMsg(msgId, p);
     else if (msgId >= 117 && msgId <= 122) onLogMsg(msgId, p);
     else if (msgId === 44 || msgId === 73 || msgId === 39) onUpload(msgId, p);
+    else if (sim.ap && (msgId === 43 || msgId === 51 || msgId === 40)) air(0, p.length + 12, () => { if (A.u) { apSend(47, [255, 190, 14, 0]); return; } if (msgId === 43) { apSend(44, [...u16(sim.mission.length), 255, 190, 0]); return; } const q = new Uint8Array(5); q.set(p); const seq = q[0] | (q[1] << 8); if (seq < sim.mission.length) air(1, 50, () => missionItem(seq, true)); });
     else if (msgId === 43) send(44, [...u16(sim.mission.length), 255, 190, 0]);
     else if (msgId === 51) { const q = new Uint8Array(5); q.set(p); const seq = q[0] | (q[1] << 8); if (seq < sim.mission.length) missionItem(seq, true); }
     else if (msgId === 40) { const seq = p[0] | (p[1] << 8); if (seq < sim.mission.length) missionItem(seq, false); }

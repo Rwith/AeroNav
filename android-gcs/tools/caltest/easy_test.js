@@ -1,0 +1,46 @@
+// Finding your way: menu groups, search, tappable hints, help before anything is connected, nothing cut off.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const html = process.argv[2] || '/home/claude/AeroNav_GCS/app/src/main/assets/gcs.html';
+const sim = fs.readFileSync(path.join(__dirname, 'fcsim.js'), 'utf8');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, total = 0;
+const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? '  PASS ' : '  FAIL ') + n + (d ? '  — ' + d : '')); };
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const page = await b.newPage({ viewport: { width: 844, height: 390 } }); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/^https?:/, r => r.abort()); await page.addInitScript(sim); await page.addInitScript(() => { const t = setInterval(() => { if (window.__sim) { __sim.silent = true; clearInterval(t); } }, 1); });
+  await page.goto('file://' + html); await page.evaluate(() => { __sim.silent = true; try { _bootHide(true); } catch {} }); const shot = n => page.screenshot({ path: path.join(__dirname, n + '.png') });
+  console.log('▶ nothing connected'); await sleep(5200);
+  check('says what to do', await page.evaluate(() => $id('hello') && $id('hello').classList.contains('show') && /Join the radio’s Wi-Fi/.test($id('hello').textContent) && /Nothing heard yet/.test($id('hello').textContent)));
+  check('no made-up mode; arm and mode buttons are off', await page.evaluate(() => $id('mode-badge').textContent === '—' && getComputedStyle($id('arm-float')).pointerEvents === 'none' && +getComputedStyle($id('qb')).opacity < 0.5));
+  await shot('ez_hello'); await page.evaluate(() => { _anyRxAt = Date.now() + 2000; }); await sleep(600); check('radio heard but no aircraft: says so', /radio is talking/.test(await page.textContent('#hello')));
+  await page.click('#hello .primary'); await sleep(200); check('button opens Connection', await page.evaluate(() => _openPage === 'conn')); await page.click('#page-conn .pg-back'); await sleep(700);
+  check('back again after leaving the page', await page.evaluate(() => $id('hello').classList.contains('show')));
+  await page.evaluate(() => { __sim.silent = false; __sim.mode = 5; window.onGCSReady('10.0.0.1', 14550, 14555, true); }); await page.waitForFunction(() => tele && tele.fcSysId === 1 && _param.store.size > 70, null, { timeout: 30000 }); await sleep(900);
+  check('gone, and the buttons work, once it connects', await page.evaluate(() => !$id('hello').classList.contains('show') && getComputedStyle($id('arm-float')).pointerEvents !== 'none' && $id('mode-badge').textContent !== '—'));
+  console.log('▶ menu'); await page.click('#menu-btn'); await sleep(350);
+  const cut = () => page.evaluate(() => [...document.querySelectorAll('#menu-tiles .t,#menu-tiles .s')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+  const all = () => page.evaluate(() => { const t = $id('menu-tiles'); return t.scrollHeight <= t.clientHeight + 1; });
+  check('three groups, twelve tiles, all on screen at once', await page.evaluate(() => [...document.querySelectorAll('.m-g')].map(g => g.textContent).join() === 'Fly,On the aircraft,In the app' && document.querySelectorAll('.m-tile').length === 12) && await all(), JSON.stringify(await page.evaluate(() => { const t = $id('menu-tiles'); return [t.scrollHeight, t.clientHeight]; })));
+  let c = await cut(); check('no cut-off words', !c.length, c.join(' | ')); await shot('ez_menu');
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(300); c = await cut(); check('…upright too', !c.length && await all(), c.join(' | ')); await page.setViewportSize({ width: 1280, height: 800 }); await sleep(300); c = await cut(); check('…and on a tablet', !c.length && await all(), c.join(' | ')); await page.setViewportSize({ width: 844, height: 390 }); await sleep(300);
+  console.log('▶ search');
+  const find = async q => { await page.evaluate(() => { closePage(); closeParams(); }); if (!(await page.evaluate(() => $id('fnd') && $id('fnd').classList.contains('open')))) { if (!(await page.evaluate(() => document.body.classList.contains('menu-open')))) await page.click('#menu-btn'); await sleep(300); await page.click('#menu-find'); } await page.fill('#fnd-q', q); return page.evaluate(() => [...document.querySelectorAll('.fnd-r')].map(r => r.querySelector('b').textContent + ' / ' + r.querySelector('small').textContent)); };
+  let r = await find('glide'); check('finds a setting', r[0] && /^Glide/.test(r[0]) && r.some(x => /Glide ratio \/ Settings/.test(x)), r.join(' | ')); await shot('ez_find');
+  await page.click('.fnd-r:has-text("Glide range ring")'); await sleep(300); check('goes there and shows which one', await page.evaluate(() => _openPage === 'settings' && /Glide range ring/.test((document.querySelector('.fnd-hit') || {}).textContent)));
+  r = await find('wifi'); check('everyday words find the page', /^Connection/.test(r[0] || ''), r.slice(0, 3).join(' | ')); r = await find('battery'); check('batteries', r.some(x => /Aircraft/.test(x)) && r.some(x => /BATT|Battery/.test(x)), r.slice(0, 6).join(' | '));
+  r = await find('batt_cap'); await page.click('.fnd-r'); await sleep(300); check('a parameter opens in Parameters, already filtered', /BATT_CAPACITY/.test(r[0]) && await page.evaluate(() => $id('params-drawer').classList.contains('open') && $id('params-search').value === 'BATT_CAPACITY' && /BATT_CAPACITY/.test($id('params-drawer').textContent) && !/ARSPD_FBW_MAX/.test($id('params-drawer').textContent)));
+  await page.evaluate(() => { closeParams(); $id('params-search').value = ''; $id('params-search').dispatchEvent(new Event('input', { bubbles: true })); }); r = await find('zzzz'); check('nothing found: says so; back closes it', /Nothing found/.test(await page.textContent('#fnd-l')) && await page.evaluate(() => window.onBack() && !$id('fnd').classList.contains('open')));
+  await page.evaluate(() => closeMenu()); await sleep(300);
+  console.log('▶ hints'); await page.evaluate(() => showToast('New aircraft — Menu → Aircraft to set it up', 5000)); await sleep(350); await page.click('#toast'); await sleep(200); check('tap “Menu → Aircraft” to go there', await page.evaluate(() => _openPage === 'aircraft')); await page.evaluate(() => { closePage(); showToast('Saved', 4000); });
+  check('ordinary messages don’t catch taps', await page.evaluate(() => getComputedStyle($id('toast')).pointerEvents === 'none'));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => showToast('⚠ Upload failed: no answer from the aircraft. Download the mission to check it before using AUTO. On a 900 MHz radio, set Settings → Telemetry rate to 915 MHz', 6000)); await sleep(300);
+  check('a long message fits a phone', await page.evaluate(() => { const q = $id('toast').getBoundingClientRect(); return q.left >= 8 && q.right <= innerWidth - 8 && q.bottom <= innerHeight; }));
+  await page.evaluate(() => { __sim.armed = true; }); await sleep(900); check('battery and satellites aren’t squeezed off the top bar, upright and armed', await page.evaluate(() => { const s = $id('tb-stats'), q = s.getBoundingClientRect(); return ['tb-batt', 'tb-sats'].every(i => { const e = $id(i).getBoundingClientRect(); return e.left >= q.left - 1 && e.right <= q.right + 1; }) && s.scrollWidth <= s.clientWidth + 1; }), JSON.stringify(await page.evaluate(() => [$id('tb-stats').scrollWidth, $id('tb-stats').clientWidth]))); await shot('ez_up');
+  await page.evaluate(() => { __sim.armed = false; }); await page.setViewportSize({ width: 844, height: 390 });
+  const over = []; for (const n of ['settings', 'conn', 'flights', 'voice', 'offline', 'aircraft', 'signing']) { await page.evaluate(n => openPage(n), n); await sleep(200); over.push(...await page.evaluate(n => [...document.querySelectorAll('.page.open .row .lab small')].filter(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)).map(e => n + ': ' + e.textContent), n)); if (n === 'settings' || n === 'conn') await shot('ez_' + n); }
+  check('small print is shown in full on every page', !over.length, over.join(' | '));
+  check('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(`\n${pass}/${total} passed`); await b.close(); process.exit(pass === total ? 0 : 1);
+})();

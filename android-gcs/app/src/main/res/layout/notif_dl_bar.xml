@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Log download bar. The arrow is always 17dp long: the layout places it (weightSum set from DlNotif),
+     so nothing is stretched whatever the notification's width. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="17dp"
+    android:clipChildren="false"
+    android:layoutDirection="ltr">
+
+    <ImageView
+        android:id="@+id/dl_track"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/notif_dl_track"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/dl_rest_row"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:weightSum="2">
+
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/notif_dl_rest" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/dl_done_row"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:gravity="start|center_vertical"
+        android:orientation="horizontal"
+        android:weightSum="2">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clipChildren="false">
+
+            <ImageView
+                android:id="@+id/dl_trail"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="12.5dp"
+                android:scaleType="fitXY" />
+
+            <ImageView
+                android:id="@+id/dl_arrow"
+                android:layout_width="17dp"
+                android:layout_height="14dp"
+                android:layout_gravity="end|center_vertical"
+                android:scaleType="fitCenter"
+                android:tint="@color/notif_dl_arrow" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/dl_start"
+        android:layout_width="17dp"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/dl_start_arrow"
+            android:layout_width="17dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center_vertical"
+            android:scaleType="fitCenter"
+            android:tint="@color/notif_dl_arrow" />
+    </FrameLayout>
+</FrameLayout>

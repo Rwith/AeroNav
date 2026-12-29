@@ -23,23 +23,22 @@ async function open(b, when, app) {
   const th = await page.evaluate(() => [new Date(2026, 11, 30), new Date(2026, 11, 31), new Date(2027, 0, 1, 23), new Date(2027, 0, 2), new Date(2027, 0, 7)].map(d => xmTheme(d)));
   check('30 Dec Christmas, 31 Dec–1 Jan New Year, 2–6 Jan Christmas, then off', JSON.stringify(th) === '["xmas","nye","nye","xmas",null]', JSON.stringify(th));
 
-  console.log('▶ preview from Settings');
+  console.log('▶ on the day');
   await page.evaluate(() => openPage('settings')); await sleep(150);
-  check('Settings: Holiday themes switch and a New Year preview', await page.evaluate(() => /Holiday themes/.test(document.body.innerText) && $id('set-nye-row').style.display !== 'none'));
-  await page.evaluate(() => [...document.querySelectorAll('#set-nye-row button')][0].click()); await sleep(700);
+  check('Settings: Holiday themes switch, no preview', await page.evaluate(() => /Holiday themes/.test(document.body.innerText) && !$id('set-nye-row') && typeof xmPreviewNye === 'undefined'));
+  await page.evaluate(() => { closePage(); window.__th = xmTheme; xmTheme = () => 'nye'; xmRender(); xmFireworks(6000); }); await sleep(700);
   const pv = await page.evaluate(() => ({ page: _openPage, lights: $id('xmas').dataset.theme, gold: document.querySelector('#xmas .xb ellipse:not(.glow)').getAttribute('fill'), hat: $id('xmas-hat').dataset.theme, cv: !!$id('xfw-cv'), toast: /Happy New Year/.test(document.body.innerText) }));
   check('back on the map with gold lights and a party hat', !pv.page && pv.lights === 'nye' && pv.gold === '#ffd23f' && pv.hat === 'nye', JSON.stringify(pv));
-  check('fireworks and a toast', pv.cv && pv.toast, JSON.stringify(pv));
+  check('fireworks', pv.cv, JSON.stringify(pv));
   const cvs = await page.evaluate(() => { const c = $id('xfw-cv'); const r = getComputedStyle(c); return { pe: r.pointerEvents, z: +r.zIndex, wz: +getComputedStyle($id('hz-wrap') || document.body).zIndex || 600 }; });
   check('fireworks sit behind the widgets and take no taps', cvs.pe === 'none' && cvs.z < cvs.wz, JSON.stringify(cvs));
   await sleep(1500); await page.screenshot({ path: '/tmp/nye_map.png' });
   await page.evaluate(() => { tele.armed = true; }); await sleep(200);
   check('armed → fireworks stop at once', await page.evaluate(() => !$id('xfw-cv')));
   check('armed → no new fireworks', await page.evaluate(() => xmFireworks() === false && !$id('xfw-cv')));
-  await page.evaluate(() => { tele.armed = false; _xmArmedAt = 0; _xmPrev.until = 0; xmRender(); });
-  check('after the preview: Christmas again', await page.evaluate(() => $id('xmas').dataset.theme === 'xmas' && $id('xmas-hat').dataset.theme === 'xmas'));
+  await page.evaluate(() => { tele.armed = false; _xmArmedAt = 0; xmTheme = __th; xmRender(); });
+  check('the day after: Christmas again', await page.evaluate(() => $id('xmas').dataset.theme === 'xmas' && $id('xmas-hat').dataset.theme === 'xmas'));
   await page.evaluate(() => xmToggle());
-  check('switching themes off also hides the preview row', await page.evaluate(() => (openPage('settings'), $id('set-nye-row').style.display === 'none')));
   await page.evaluate(() => xmToggle());
   check('no page errors', !errs.length, errs.join(' | ')); await page.close();
 

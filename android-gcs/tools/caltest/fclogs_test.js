@@ -117,7 +117,7 @@ const seedLogs = `(() => { const mk = (n, s) => { const a = new Uint8Array(n); l
   await page.evaluate(() => { openPage('settings'); __hide(true); __stopTimers(); window.__svc = setInterval(() => window.bgTick && bgTick(), 2000); });
   await sleep(1500);
   const n1 = await page.evaluate(() => __notif[__notif.length - 1]);
-  check('notification shows the progress', n1 && n1.length === 12 && /^Downloading log 3 · \d+%$/.test(n1[0]) && / of 177 KB/.test(n1[1]) && /1 more/.test(n1[2]) && /^\d+%$/.test(n1[3]) && n1[5] === '1' && +n1[6] <= 100, JSON.stringify(n1 && n1.slice(0, 7)));
+  check('notification shows the progress', n1 && n1.length === 14 && n1[12] === '0' && Math.floor(+n1[13] / 10) === parseInt(n1[4]) && /^Downloading log 3 · \d+%$/.test(n1[0]) && / of 177 KB/.test(n1[1]) && /1 more/.test(n1[2]) && /^\d+%$/.test(n1[3]) && n1[5] === '1' && +n1[6] <= 100, JSON.stringify(n1 && n1.slice(0, 7)));
   await page.waitForFunction(() => { if (_fcl.timer !== 1 && _fcl.dl) __stopTimers(); return !_fcl.dl && !_fcl.q.length; }, null, { timeout: 60000 }).catch(() => {});
   const bg = await page.evaluate(() => ({ ok: [[0, 2], [1, 0]].every(([f, l]) => { const a = __files[f], b = __sim.logs[l].data; return a && a.closed === 'kept' && a.bytes.length === b.length && a.bytes.every((x, i) => x === b[i]); }), awake: __awake.slice(), told: __told.slice() }));
   check('both logs finish and match, with no page timers', bg.ok);

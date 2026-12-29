@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
                 MainActivity.this.webView.postDelayed(() -> MainActivity.this.startUpdateCheck(true), 4000L);
             }
         });
-        this.webView.loadUrl("file:///android_asset/gcs.html");
+        PageUpdate.load(this);   // the newest update file, or the page in the APK
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService("wifi");
         this.multicastLock = wm.createMulticastLock("aeronav_gcs");
         this.multicastLock.setReferenceCounted(true);
@@ -227,9 +227,7 @@ public class MainActivity extends Activity {
         this.usbLink = new UsbLink(this, new UsbLink.Listener() {
             @Override
             public void onUsbData(byte[] data, int offset, int length) {
-                if (MainActivity.this.feedLinkParser(data, offset, length)) MainActivity.this.promoteUsb();
-                String b64 = Base64.encodeToString(data, offset, length, 2);
-                MainActivity.this.jsCall("window.onUdpData&&window.onUdpData('" + b64 + "','usb')");
+                UsbWatch.data(MainActivity.this, data, offset, length);
             }
 
             @Override
@@ -256,6 +254,17 @@ public class MainActivity extends Activity {
             this.usbLink.tryConnect();
         }
         startUdp();
+        UsbWatch.start(this);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+        return UsbWatch.stick(e.getSource()) || super.dispatchGenericMotionEvent(e);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        return android.view.KeyEvent.isGamepadButton(e.getKeyCode()) || super.dispatchKeyEvent(e);
     }
 
     @Override
@@ -526,10 +535,8 @@ public class MainActivity extends Activity {
                 msgId = d[i2 + 5] & 0xFF;
                 po = i2 + 6;
             } else if (b != 253) {
-                end = end2;
-                i = i2;
-                i2 = i + 1;
-                end2 = end;
+                i2++;
+                continue;
             } else {
                 if (i2 + 10 >= end2) {
                     break;
@@ -661,8 +668,8 @@ public class MainActivity extends Activity {
         if (this.updater == null) {
             return;
         }
-        final String current = BuildConfig.VERSION_NAME;
-        this.updater.checkAsync(BuildConfig.VERSION_NAME, new UpdateChecker.Callback() {
+        final String current = PageUpdate.running(this);
+        this.updater.checkAsync(current, new UpdateChecker.Callback() {
             @Override
             public void onResult(boolean updateAvailable, String latestVersion, String notes) {
                 if (updateAvailable) {
@@ -685,6 +692,7 @@ public class MainActivity extends Activity {
     }
 
     void startUpdateDownload() {
+        if (PageUpdate.start(this)) return;   // an update file: no install screen
         if (this.updater == null || this.updater.latestApkUrl == null) {
             jsCall("window.onUpdateStatus&&window.onUpdateStatus('error','No APK URL')");
         } else {
@@ -793,6 +801,7 @@ public class MainActivity extends Activity {
         public void sendBytes(final String b64) {
             MainActivity.this.exec.submit(() -> {
                 byte[] data = Base64.decode(b64, 2);
+                UsbWatch.both(MainActivity.this, data);
                 if (!MainActivity.this.usbActive) {
                     MainActivity.this.udpSend(data, MainActivity.this.fcIp, MainActivity.this.sendPort);
                 } else {
@@ -916,6 +925,7 @@ public class MainActivity extends Activity {
         public void sendToVehicles(final String b64) {
             MainActivity.this.exec.submit(() -> {
                 byte[] data = Base64.decode(b64, Base64.NO_WRAP);
+                UsbWatch.both(MainActivity.this, data);
                 if (MainActivity.this.usbActive) {
                     MainActivity.this.usbLink.send(data);
                     return;
@@ -940,6 +950,7 @@ public class MainActivity extends Activity {
         public void sendBroadcast(final String b64) {
             MainActivity.this.exec.submit(() -> {
                 byte[] data = Base64.decode(b64, 2);
+                UsbWatch.both(MainActivity.this, data);
                 if (MainActivity.this.usbActive) {
                     MainActivity.this.usbLink.send(data);
                     return;
@@ -1040,8 +1051,33 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return BuildConfig.VERSION_NAME;
+            return PageUpdate.running(MainActivity.this);
         }
+
+        /** Update files (PageUpdate): what's running, and whether the update found is a file ("page") or an APK ("app"). */
+        @JavascriptInterface
+        public String pageInfo() {
+            UpdateChecker u = MainActivity.this.updater;
+            return PageUpdate.info(MainActivity.this, u != null && u.latestPageUrl != null ? "page" : "app");
+        }
+
+        /** An AeroNav.update the person picked (base64). Returns "" when it's checked and ready, or what's wrong. */
+        @JavascriptInterface
+        public String pageInstall(String b64) {
+            try {
+                return PageUpdate.install(MainActivity.this, PageFile.decode(b64));
+            } catch (Exception e) {
+                return "The update file is damaged";
+            }
+        }
+
+        /** Switches to the update that is ready. False while armed. */
+        @JavascriptInterface
+        public boolean pageGo() { return PageUpdate.go(MainActivity.this); }
+
+        /** The page has started properly. */
+        @JavascriptInterface
+        public void pageReady(String v) { PageUpdate.ready(MainActivity.this, v == null ? "" : v); }
 
         @JavascriptInterface
         public void setLinkState(boolean connected) {

@@ -21,10 +21,10 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   await sleep(500);
   const st = await page.evaluate(async i => { const d = _flLoad(i), det = await flDetailGet(i); return { light: d.samples.length, lstep: d.step, det: det && det.samples.length, dstep: det && det.step, w: det && det.samples[1000].length, row: det && det.samples[1000].slice(25) }; }, id);
   check('light track once a second, detail 5 a second in IndexedDB', Math.abs(st.light - 506) <= 3 && Math.abs(st.det - 2526) <= 12 && st.dstep === 0.2 && st.lstep === 1, JSON.stringify({ l: st.light, d: st.det, s: st.dstep }));
-  check('46 fields per sample, extras filled from CTUN/NTUN/RCOU/BCL/ESC', st.w === 46 && st.row[1] != null && st.row[4] != null && st.row[5] != null && st.row[8] != null && st.row[9] != null && st.row[13] > 1000, JSON.stringify(st.row));
+  check('46 fields per sample + 3 ESC lists, extras filled from CTUN/NTUN/RCOU/BCL/ESC', st.w === 49 && st.row[1] != null && st.row[4] != null && st.row[5] != null && st.row[8] != null && st.row[9] != null && st.row[13] > 1000, JSON.stringify(st.row));
   await page.evaluate(i => flOpenReport(i), id);
   await page.waitForFunction(() => _fr.d && _fr.d.detail, null, { timeout: 8000 }).catch(() => {});
-  const rp = await page.evaluate(() => ({ det: !!_fr.d.detail, n: _fr.d.samples.length, tune: $id('fr-tune').textContent, show: $id('fr-tune-card').style.display !== 'none', batt: $id('fr-batt').textContent, nav: $id('fr-nav').textContent,
+  const rp = await page.evaluate(() => ({ det: !!_fr.d.detail, n: _fr.d.samples.length, tune: $id('fr-tune').textContent, show: $id('fr-tune-card').style.display !== 'none', batt: $id('fr-batt').textContent, mot: $id('fr-mot').textContent, nav: $id('fr-nav').textContent,
     charts: [...document.querySelectorAll('#fr-charts .fr-ch b')].map(b => b.textContent), a: { roll: _fr.a.tune.roll, alt: _fr.a.tune.alt, as: _fr.a.tune.as, sv: _fr.a.tune.servos } }));
   check('report switches to the 5 Hz detail', rp.det && rp.n > 2000, rp.n);
   check('tuning card: roll/pitch/airspeed/height vs target', rp.show && /Roll vs target±\d/.test(rp.tune) && /Airspeed vs target±/.test(rp.tune) && /Height vs target±/.test(rp.tune), rp.tune.slice(0, 220));
@@ -32,7 +32,7 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('airspeed ±1.06 m/s (1.5 m/s sine round 28)', rp.a.as && Math.abs(rp.a.as.rms - 1.06) < 0.15, rp.a.as && rp.a.as.rms.toFixed(2));
   check('roll: 0.3 s lag shows as a few degrees, worst near the hard bank', rp.a.roll && rp.a.roll.rms > 0.5 && rp.a.roll.rms < 6 && rp.a.roll.worst > 10, rp.a.roll && JSON.stringify([rp.a.roll.rms.toFixed(2), rp.a.roll.worst.toFixed(1), rp.a.roll.worstT]));
   check('servo channels that moved are listed', rp.a.sv.length >= 2 && rp.a.sv[0].ch === 1 && rp.a.sv[0].hi === 1900, JSON.stringify(rp.a.sv.map(x => [x.ch, x.lo, x.hi, Math.round(x.sat * 1000) / 10])));
-  check('power: lowest cell, hottest ESC, RPM', /Lowest cell3\.\d\d V/.test(rp.batt) && /Hottest ESC7\d °C/.test(rp.batt) && /Motor RPM in flight/.test(rp.batt), rp.batt.slice(-220));
+  check('power: lowest cell, hottest ESC, RPM', /Lowest cell3\.\d\d V/.test(rp.batt) && /Motor11,\d{3}12,5007\d35\.0/.test(rp.mot), rp.batt.slice(-120) + ' ' + rp.mot);
   check('charts: roll/pitch/airspeed/height targets, servos, cell, ESC, RPM', ['Roll: target vs actual', 'Pitch: target vs actual', 'Airspeed: target vs actual', 'Height: target vs actual', 'Servo outputs', 'Lowest cell', 'ESC temperature', 'Motor RPM'].every(t => rp.charts.includes(t)), rp.charts.join(', '));
   check('samples row says 5 per second', /Samples\d+ · 5 per second/.test(rp.nav), rp.nav.slice(-60));
   await page.evaluate(() => { const ch = [...document.querySelectorAll('#fr-charts .fr-chart')].find(c => /Roll: target/.test(c.textContent)); ch.scrollIntoView({ block: 'start' }); frZoomTo(280, 320); frCursor(300); });
@@ -86,7 +86,7 @@ print(n['NAV_CONTROLLER_OUTPUT'], n['SERVO_OUTPUT_RAW'], n['BAD_DATA'], round(as
       tele.servos = [0, 1500 + i, 1400, 1700, 1500, 0, 0, 0, 0];
       const bp = new Uint8Array(41); const bv = new DataView(bp.buffer); [4100, 4080, 4105, 4110].forEach((mv, k) => bv.setUint16(10 + k * 2, mv, true)); for (let k = 4; k < 10; k++) bv.setUint16(10 + k * 2, 65535, true);
       _flBattCells(tele, bp);
-      tele.escTemps = [60 + i / 10, 58]; tele.escRpms = [10000, 10200];
+      tele.escs = [{ at: Date.now(), rpm: 10000, temp: 60 + i / 10 }, { at: Date.now(), rpm: 10200, temp: 58 }];
       r.start -= 200; r.lastT -= 200;
       _flSample(r);
     }

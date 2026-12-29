@@ -68,8 +68,8 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('cleared once armed', await page.evaluate(() => !$id('prearm').classList.contains('show')));
   console.log('▶ menu and pages');
   await page.click('#menu-btn');
-  check('menu opens with 13 tiles and a Settings gear', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 13 && !!document.getElementById('menu-settings')));
-  await page.click('#menu-tiles .m-tile:nth-child(8)');
+  check('menu opens with 12 tiles in 3 groups and a Settings gear', await page.evaluate(() => document.body.classList.contains('menu-open') && document.querySelectorAll('#menu-tiles .m-tile').length === 12 && document.querySelectorAll('#menu-tiles .m-g').length === 3 && !!document.getElementById('menu-settings')));
+  await page.click('#menu-tiles .m-tile[onclick*="conn"]');
   check('Connection page opens, menu closes', await page.evaluate(() => $id('page-conn').classList.contains('open') && !document.body.classList.contains('menu-open')));
   check('connection shows live link', await page.evaluate(() => $id('cn-state').textContent === 'Connected'));
   await page.evaluate(() => closePage());
@@ -102,7 +102,7 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
     tele.missionItems = [{ seq: 1, lat: -26.646, lon: 153.063, alt: 60 }, { seq: 2, lat: -26.643, lon: 153.07, alt: 120 }, { seq: 3, lat: -26.647, lon: 153.075, alt: 120 }, { seq: 4, lat: -26.651, lon: 153.07, alt: 100 }];
     tele.wpCur = 2; _pushNotif(true); });
   let n = await page.evaluate(() => window.__notif.at(-1));
-  check('pushed 12 fields to the native side', n && n.length === 12, n && n.length);
+  check('pushed 14 fields to the native side: armed, and no log downloading', n && n.length === 14 && n[12] === (await page.evaluate(() => tele.armed ? '1' : '0')) && n[13] === '-1', n && n.slice(12).join());
   const mets = n[10].split('\u001e').map(e => e.split('\u001d'));
   check('Android 17 metrics: height, speed, battery (safe)', JSON.stringify(mets) === JSON.stringify([['Height', 'i', '120', 'm', '0'], ['Speed', 'i', '61', 'km/h', '0'], ['Battery', 'i', '64', '%', '2']]) && n[11] === '0', JSON.stringify(mets));
   check('title: mode, armed, height, speed', n[0] === 'AUTO · Armed · 120 m · 61 km/h', n[0]);

@@ -95,7 +95,7 @@ const plane = () => {
   console.log('▶ mission upload where only the last reply is lost');
   await G(() => { __p.mode = 0; __p.hb(); _plan.items = [{ cmd: 22, p: [15, 0, 0, 0], lat: 0, lon: 0, alt: 50, frame: 3 }, { cmd: 16, p: [0, 0, 0, 0], lat: -26.65, lon: 153.07, alt: 80, frame: 3 }, { cmd: 16, p: [0, 0, 0, 0], lat: -26.66, lon: 153.08, alt: 90, frame: 3 }]; _plan.dirty = true; __p.dropAck = 1; plUpload(); });
   await sleep(9000); let m = await G(() => ({ msg: _plMsg, dirty: _plan.dirty, busy: !!_up })); check('checks the aircraft and reports success', m.msg && m.msg[0] === 'good' && !m.dirty && !m.busy, JSON.stringify(m));
-  await G(() => { _plan.items[1].alt = 100; _plan.dirty = true; __p.dropAck = 1; plUpload(); const was = __p.mis, t = setInterval(() => { if (__p.mis !== was && __p.mis.items.length === 4) { clearInterval(t); __p.mis.items[2] = [...__p.mis.items[1]]; __p.mis.items[2][28] = 2; } }, 20); }); await sleep(9000);
+  await G(() => { _plan.items[1].alt = 100; _plan.dirty = true; __p.dropAck = 1; plUpload(); let was = __p.mis; const t = setInterval(() => { __p.dropAck = 1; if (__p.mis !== was && __p.mis.items.length === 4) { was = __p.mis; __p.mis.items[2] = [...__p.mis.items[1]]; __p.mis.items[2][28] = 2; } }, 20); setTimeout(() => clearInterval(t), 40000); }); await page.waitForFunction(() => !_up, null, { timeout: 45000 }).catch(() => {}); await sleep(500);
   m = await G(() => ({ msg: _plMsg, dirty: _plan.dirty })); check('a mission that differs is reported as failed', m.msg && m.msg[0] === 'bad' && m.dirty, JSON.stringify(m));
   check('no page errors', !errs.length, errs.join(' | '));
   console.log(`\n${pass}/${total} passed`); await b.close(); process.exit(pass === total ? 0 : 1);

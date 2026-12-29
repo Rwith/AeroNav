@@ -119,16 +119,47 @@ const utc0 = Date.UTC(2026, 11, 12, 0, 0, 0) / 1000 - 600;   // synthetic log's 
   await page.waitForFunction(n0 => _flIndex().length > n0 && !_flo.busy, before, { timeout: 90000 }).catch(() => {});
   n = await newest();
   const fz = await page.evaluate(() => __files.map(f => ({ name: f.name, closed: f.closed, len: f.bytes.length })));
-  check('downloaded, .bin saved, flight added from "aircraft log 1"', fz.length === 1 && fz[0].closed === 'kept' && fz[0].len === fs.statSync(path.join(S, 'synthetic.bin')).size && n && n.d.src === 'aircraft log 1' && n.f.dur > 500, JSON.stringify(fz) + ' ' + (n && n.d.src));
+  const reqs = () => page.evaluate(() => __sim.logReq.filter(r => r.msg === 119).length);
+  const file = i => page.evaluate(i => { const f = __files[i]; if (!f) return null; let s = ''; for (let k = 0; k < f.bytes.length; k += 8192) s += String.fromCharCode.apply(null, f.bytes.subarray(k, k + 8192)); return { name: f.name, closed: f.closed, b64: btoa(s) }; }, i);
+  const row = () => page.evaluate(() => [...document.querySelectorAll('#fl-fc-list .fcl-row .pg-btn')].map(b => b.textContent).join());
+  const tap = x => page.evaluate(x => [...document.querySelectorAll('#fl-fc-list .fcl-row .pg-btn')].find(b => b.textContent.includes(x)).click(), x);
+  const back = async () => { await page.evaluate(() => { _flo.note = ''; openPage('flights'); }); await page.waitForSelector('#fl-fc-list .fcl-row .pg-btn', { state: 'visible', timeout: 8000 }); await sleep(300); };
+  check('one download: .bin and .tlog saved, flight added from "aircraft log 1"', fz.length === 2 && fz.every(f => f.closed === 'kept') && fz[0].len === fs.statSync(path.join(S, 'synthetic.bin')).size && n && n.d.src === 'aircraft log 1' && n.f.dur > 500, JSON.stringify(fz) + ' ' + (n && n.d.src));
   check('…and its report opens', await page.evaluate(() => _openPage === 'flight'));
-  await page.evaluate(() => { _flo.note = ''; openPage('flights'); });
-  await page.waitForSelector('#fl-fc-list .fcl-row .pg-btn:has-text(".tlog")', { state: 'visible', timeout: 8000 });
-  await page.click('#fl-fc-list .fcl-row .pg-btn:has-text(".tlog")');
-  await page.waitForFunction(() => __files.length === 3 && __files[2].closed && !_flo.busy, null, { timeout: 90000 }).catch(() => {});
-  const tl = await page.evaluate(() => { const f = __files[2]; if (!f) return null; let s = ''; for (let i = 0; i < f.bytes.length; i += 8192) s += String.fromCharCode.apply(null, f.bytes.subarray(i, i + 8192)); return { name: f.name, closed: f.closed, b64: btoa(s), bin: __files[1].closed }; });
-  t = tl && tlogCheck(tl.b64, 'fc.tlog');
-  check('aircraft log → .bin and .tlog both saved; .tlog valid', tl && tl.bin === 'kept' && tl.closed === 'kept' && /_log1.*\.tlog$/.test(tl.name) && t.bad === 0 && t.count.ATTITUDE >= 5000, tl && (tl.name + ' bad ' + t.bad));
-  check('note says where', /Saved .*\.tlog to Download\/AeroNav/.test(await page.evaluate(() => _flo.note)), await page.evaluate(() => _flo.note));
+  let f1 = await file(1); t = f1 && tlogCheck(f1.b64, 'fc.tlog');
+  check('that .tlog is full rate and valid', t && /_log1.*\.tlog$/.test(f1.name) && t.bad === 0 && t.count.ATTITUDE >= 5000, f1 && f1.name + ' ' + JSON.stringify(t).slice(0, 120));
+  check('note says both', await page.evaluate(() => /^Added .*Also saved .*\.tlog to Download\/AeroNav\.$/.test(_flo.note)), await page.evaluate(() => _flo.note));
+  await back();
+  check('row now says Open and ✓ .tlog', (await row()) === 'Open,✓ .tlog', await row());
+  let q0 = await reqs(), c0 = await page.evaluate(() => _flIndex().length);
+  await tap('Open'); await sleep(200);
+  check('Open goes straight to the report: no download, no second copy', await page.evaluate(() => _openPage === 'flight' && !_fcl.dl) && (await reqs()) === q0 && (await page.evaluate(() => _flIndex().length)) === c0);
+  await back(); await tap('.tlog'); await sleep(200);
+  check('.tlog tells you where it is instead of downloading', await page.evaluate(() => !_fcl.dl && __files.length === 2 && /Already saved: Download\/AeroNav\/.*\.tlog/.test(document.body.textContent)) && (await reqs()) === q0);
+  await tap('.tlog'); await page.waitForFunction(() => __files.length === 4 && __files[3].closed && !_flo.busy, null, { timeout: 90000 }).catch(() => {});
+  let f3 = await file(3);
+  check('a second tap makes a new one, the same as the first', f3 && f3.closed === 'kept' && f3.b64 === f1.b64);
+  await page.evaluate(() => { window.flDelete = id => { _flDrop(id); _flSetIndex(_flIndex().filter(x => x.id !== id)); renderFlights(); }; });   // no 'Delete?' question
+  // the flight deleted and the app's note of it with it; .tlog first, then Review
+  await page.evaluate(() => { flDelete(_flo.lastId); _fcl.done = {}; _flo.recs.clear(); __files.length = 0; }); await sleep(300);
+  await page.evaluate(() => { const id = _flo.lastId; if (_flIndex().some(f => f.id === id)) flDelete(id); _floRender(); });
+  await tap('.tlog'); await page.waitForFunction(() => __files.length === 2 && __files[1].closed && !_flo.busy, null, { timeout: 90000 }).catch(() => {});
+  check('.tlog first: saved, no flight added unasked', await page.evaluate(() => /Saved .*\.tlog to Download\/AeroNav.*Review will open without/.test(_flo.note)) && (await page.evaluate(() => _flIndex().length)) === c0 - 1, await page.evaluate(() => _flo.note + ' ' + _flIndex().length) + ' ' + c0);
+  q0 = await reqs(); await tap('Review'); await sleep(300);
+  check('then Review opens without another download', await page.evaluate(() => _openPage === 'flight' && !_fcl.dl && __files.length === 2) && (await reqs()) === q0 && (await page.evaluate(() => _flIndex().length)) === c0);
+  // storage fills up while the .tlog is written, and when it can't even be created
+  for (const how of ['full', 'nofile']) {
+    await back();
+    await page.evaluate(h => { flDelete(_flIndex().find(f => f.id === _flo.lastId || /aircraft log/.test((_flLoad(f.id) || {}).src || '')).id); }, how); await sleep(200);
+    await page.evaluate(h => { const f = _flIndex().find(f => /aircraft log/.test((_flLoad(f.id) || {}).src || '')); if (f) flDelete(f.id); _fcl.done = {}; _flo.recs.clear(); __files.length = 0; _floRender();
+      window.__w = window.__w || Android.logWrite; window.__o = window.__o || Android.logOpen; let tl = false;
+      Android.logOpen = n => { tl = /\.tlog$/.test(n); return tl && h === 'nofile' ? '' : __o(n); }; Android.logWrite = (o, s) => tl && o > 300000 ? false : __w(o, s); }, how);
+    const c = await page.evaluate(() => _flIndex().length);
+    await tap('Review'); await page.waitForFunction(c => _flIndex().length > c && !_flo.busy, c, { timeout: 90000 }).catch(() => {});
+    const g = await page.evaluate(c => ({ added: _flIndex().length === c + 1, op: _openPage, note: _flo.note, err: _flo.err, files: __files.map(f => f.name.slice(-5) + f.closed).join() }), c);
+    check(how === 'full' ? 'storage full part-way: the review still opens, the half .tlog is removed' : '.tlog can’t be created: the review still opens', g.added && g.op === 'flight' && !g.err && /couldn’t be saved/.test(g.note) && (how === 'full' ? /\.tlogdeleted$|tlogdeleted/.test(g.files) : !/tlog/.test(g.files)), JSON.stringify(g));
+    await back(); check('  …and the .tlog isn’t marked as saved', (await row()) === 'Open,.tlog', await row());
+  }
   check('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`\n${pass}/${total} passed`);
   await b.close();

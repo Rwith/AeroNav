@@ -17,6 +17,7 @@ import com.hoho.android.usbserial.driver.Ch34xSerialDriver;
 import com.hoho.android.usbserial.driver.Cp21xxSerialDriver;
 import com.hoho.android.usbserial.driver.FtdiSerialDriver;
 import com.hoho.android.usbserial.driver.ProlificSerialDriver;
+import com.hoho.android.usbserial.driver.SerialTimeoutException;
 import com.hoho.android.usbserial.driver.UsbSerialDriver;
 import com.hoho.android.usbserial.driver.UsbSerialPort;
 import com.hoho.android.usbserial.driver.UsbSerialProber;
@@ -40,7 +41,8 @@ public class UsbLink {
     private SerialInputOutputManager ioManager;
     private final Listener listener;
     private BroadcastReceiver permissionReceiver;
-    private UsbSerialPort port;
+    private volatile UsbSerialPort port;
+    private int slow;
     private final UsbManager usbManager;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService ioExec = Executors.newSingleThreadExecutor();
@@ -137,13 +139,23 @@ public class UsbLink {
         CrsfCodec c = this.crsf;
         final byte[] out = c != null ? c.transmit(data) : data;
         this.ioExec.submit(() -> {
+            if (this.port != p) return;           // it was meant for a connection that has gone
             try {
-                p.write(out, 2000);
+                p.write(out, 1000);
+                this.slow = 0;
+            } catch (SerialTimeoutException e) {
+                Log.w(TAG, "USB write too slow: " + e.getMessage());
+                if (++this.slow >= 3) failed(p);  // one busy moment isn't a lost link
             } catch (IOException e) {
                 Log.w(TAG, "USB write failed: " + e.getMessage());
-                shutdown(true);
+                failed(p);
             }
         });
+    }
+
+    /** Closes the link only if it's still the one that failed: an old one's error can arrive late. */
+    synchronized void failed(UsbSerialPort p) {
+        if (p != null && this.port == p) shutdown(true);
     }
 
     public synchronized void shutdown(boolean notify) {
@@ -194,6 +206,7 @@ public class UsbLink {
             } catch (Exception e) {
             }
             this.port = p;
+            this.slow = 0;
             this.crsf = new CrsfCodec();
             this.crsfAnnounced = false;
             this.connDesc = describe(driver);
@@ -217,7 +230,7 @@ public class UsbLink {
                 @Override
                 public void onRunError(Exception e) {
                     Log.w(UsbLink.TAG, "USB read pump error: " + e.getMessage());
-                    UsbLink.this.shutdown(true);
+                    UsbLink.this.failed(p);
                 }
             });
             this.ioManager.start();
@@ -234,6 +247,7 @@ public class UsbLink {
     }
 
     private void requestPermission(UsbDevice dev) {
+        if (!UsbWatch.mayAsk(dev)) return;
         if (this.permissionReceiver == null) {
             this.permissionReceiver = new BroadcastReceiver() {
                 @Override

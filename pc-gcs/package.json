@@ -1,0 +1,77 @@
+{
+  "name": "aeronav",
+  "productName": "AeroNav",
+  "version": "0.2.0",
+  "description": "AeroNav for PC: the same app page as on Android, with a PC layout",
+  "author": {
+    "name": "AeroNav",
+    "email": "aeronav@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "sync": "node tools/sync.js",
+    "start": "node tools/sync.js && electron .",
+    "dist:win": "node tools/win.js",
+    "dist:linux": "node tools/linux.js",
+    "test": "node tools/sync.js && node test/test.js"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/Rwith/AeroNav",
+  "build": {
+    "appId": "com.aeronav.gcs.pc",
+    "productName": "AeroNav",
+    "npmRebuild": false,
+    "asar": true,
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "link.js",
+      "mav.js",
+      "files.js",
+      "vid.js",
+      "pageup.js",
+      "app/**/*",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!node_modules/**/test/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "dir",
+      "icon": "app/icon.ico",
+      "files": [
+        "!node_modules/@serialport/bindings-cpp/prebuilds/{android,darwin,linux,win32-arm64,win32-ia32}*/**"
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "app/icon.png",
+      "category": "Utility",
+      "artifactName": "AeroNav_Linux.${ext}",
+      "files": [
+        "!node_modules/@serialport/bindings-cpp/prebuilds/{android,darwin,win32}*/**"
+      ]
+    },
+    "publish": null
+  }
+}

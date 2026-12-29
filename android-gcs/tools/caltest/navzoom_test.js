@@ -37,11 +37,13 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('× closes to the live map', !w.page && !w.rv, JSON.stringify(w));
 
   console.log('▶ Android back gesture (window.onBack)');
+  await page.evaluate(() => { openMenu(); openPage('flights'); });          // the way in for a person: menu → Flights → a flight
   await page.evaluate(i => flOpenReport(i), id); await sleep(200);
   await page.click('#page-flight .pg-btn.primary'); await sleep(300);
   check('back in replay → report', await page.evaluate(() => window.onBack()) && (await where()).page === 'flight' && !(await where()).rv);
   check('back in report → flight list', await page.evaluate(() => window.onBack()) && (await where()).page === 'flights');
-  check('back in a page → map', await page.evaluate(() => window.onBack()) && !(await where()).page);
+  check('back in a page opened from the menu → menu', await page.evaluate(() => window.onBack()) && !(await where()).page && (await where()).menu);
+  await page.evaluate(() => window.onBack());
   check('back on the bare map → not handled (app goes to background)', (await page.evaluate(() => window.onBack())) === false);
   await page.evaluate(() => openMenu());
   check('back closes the menu', await page.evaluate(() => window.onBack()) && !(await where()).menu);

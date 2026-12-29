@@ -154,6 +154,15 @@ public class LinkService extends Service {
         b.setVisibility(Notification.VISIBILITY_PUBLIC);
         b.setShowWhen(false);
         b.setContentIntent(contentIntent());
+        // A log downloading (0–1000): its own layout, which Android won't pin as a Live Update
+        if (f.length >= 14 && toInt(f[13]) >= 0 && DlNotif.apply(this, b, f[0], f[1], f[2], toInt(f[13]))) {
+            if (isArmed()) {
+                b.addAction(rtlAction("RTL"));
+            }
+            b.addAction(openAction());
+            updateWarn(f);
+            return b.build();
+        }
         if (f[2].length() > 0) {
             b.setStyle(new Notification.BigTextStyle().bigText(f[2]));
         }
@@ -161,7 +170,9 @@ public class LinkService extends Service {
         if (Build.VERSION.SDK_INT < 36 && (batt = toInt(f[4])) >= 0) {
             b.setProgress(100, batt, false);          // battery bar
         }
-        b.addAction(rtlAction("RTL"));
+        if (isArmed()) {
+            b.addAction(rtlAction("RTL"));
+        }
         b.addAction(openAction());
         Bundle ex = new Bundle();
         ex.putBoolean("android.requestPromotedOngoing", true);   // Notification.EXTRA_REQUEST_PROMOTED_ONGOING
@@ -175,6 +186,12 @@ public class LinkService extends Service {
         }
         updateWarn(f);
         return b.build();
+    }
+
+    /** RTL is only offered while armed. The page's word first: it knows a gimbal's heartbeat from the aircraft's. */
+    static boolean isArmed() {
+        String[] f = jsFields();
+        return f != null && f.length >= 13 ? "1".equals(f[12]) : Tele.armed;
     }
 
     static String[] jsFields() {
@@ -259,7 +276,9 @@ public class LinkService extends Service {
         b.setAutoCancel(true);
         b.setVisibility(Notification.VISIBILITY_PUBLIC);
         b.setContentIntent(contentIntent());
-        b.addAction(rtlAction("RTL now"));
+        if (isArmed()) {
+            b.addAction(rtlAction("RTL now"));
+        }
         b.addAction(openAction());
         this.warnConfirm = System.currentTimeMillis() < this.rtlConfirmUntil;
         nm().notify(44, b.build());
@@ -277,7 +296,9 @@ public class LinkService extends Service {
     /** RTL button: the second tap within 5 s asks the page to send RTL (so it is signed if signing is on). */
     private void onRtl() {
         long now = System.currentTimeMillis();
-        if (now < this.rtlConfirmUntil) {
+        if (!isArmed()) {
+            this.rtlConfirmUntil = 0;                 // a button left over from before it disarmed
+        } else if (now < this.rtlConfirmUntil) {
             this.rtlConfirmUntil = 0;
             MainActivity a = MainActivity.instance;
             if (a != null) {

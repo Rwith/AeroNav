@@ -46,15 +46,15 @@ const near = (a, b, e = 1e-5) => Math.abs(a - b) < e;
   check('new WP takes the previous altitude', await page.evaluate(() => _plan.items[4].alt === 120));
   check('GUIDED target not sent while planning', await page.evaluate(() => !__sim.rx.some(r => r.msg === 75 || r.msg === 86)));
   check('status says changed', /Changed/.test(await page.textContent('#pl-status')));
-  check('editor open for the new item', (await page.$$('#pl-list .pl-row.sel .pl-chips button')).length === 11);
-  await page.click('#pl-list .pl-row.sel .pl-chips button:nth-child(4)');   // Loiter turns
+  check('editor open for the new item', (await page.$$('#pl-list .pl-row.sel .pl-type')).length === 1);
+  await page.click('#pl-list .pl-row.sel .pl-type'); await page.fill('#plp-q', 'loiter turns'); await page.click('#plp .plp-r'); await sleep(150);
   check('type changed to loiter turns', await page.evaluate(() => _plan.items[4].cmd === 18 && _plan.items[4].p[0] === 1));
   await page.click('#pl-list .pl-row.sel .pl-step button:nth-child(6)');     // +10 alt
   check('+10 altitude', await page.evaluate(() => _plan.items[4].alt === 130));
   await page.fill('#pl-list .pl-row.sel .pl-f input >> nth=0', '87.5'); await page.press('#pl-list .pl-row.sel .pl-f input >> nth=0', 'Enter');
   await page.evaluate(() => document.activeElement.blur()); await sleep(100);
   check('typed altitude', await page.evaluate(() => _plan.items[4].alt === 87.5), await page.evaluate(() => _plan.items[4].alt));
-  await page.evaluate(() => plParam(0, 1));
+  await page.evaluate(() => plSet(0, null, 1));
   check('turns +1', await page.evaluate(() => _plan.items[4].p[0] === 2));
   await page.evaluate(() => plUndo());
   check('undo', await page.evaluate(() => _plan.items[4].p[0] === 1));

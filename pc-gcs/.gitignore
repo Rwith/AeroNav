@@ -1,0 +1,10 @@
+node_modules/
+dist/
+app/web/
+__pycache__/
+
+# signing keys
+*.p12
+*.keystore
+*.jks
+*.pfx

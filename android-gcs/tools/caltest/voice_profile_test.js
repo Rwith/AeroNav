@@ -32,8 +32,8 @@ const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? ' 
   check('board ID read from AUTOPILOT_VERSION', await page.evaluate(() => tele.fcUid === '3f2a91075c11e042'));
   check('firmware version read', await page.evaluate(() => tele.fwVersion === '4.5.7'), await page.evaluate(() => tele.fwVersion));
   check('no profile yet', await page.evaluate(() => activeProfile() === null));
-  check('menu tile says new aircraft', await page.evaluate(() => { openMenu(); return /New · tap to name it/.test(document.getElementById('menu-tiles').textContent); }));
-  check('menu has 13 tiles (OSD, Offline maps; Settings is the header gear)', (await page.$$('#menu-tiles .m-tile')).length === 13 && !!(await page.$('#menu-settings')));
+  check('menu tile says new aircraft', await page.evaluate(() => { openMenu(); return /New: name it/.test(document.getElementById('menu-tiles').textContent); }));
+  check('menu has 12 tiles (OSD, Offline maps; Settings is the header gear)', (await page.$$('#menu-tiles .m-tile')).length === 12 && !!(await page.$('#menu-settings')));
   await page.evaluate(() => openPage('aircraft'));
   check('aircraft page shows the unsaved board', /isn't saved yet/.test(await page.textContent('#pf-conn')) && /ArduPilot 4\.5\.7/.test(await page.textContent('#pf-conn')));
   await page.click('#pf-conn button.primary');

@@ -1,0 +1,13 @@
+[
+  ["Join the radio’s Wi-Fi in the phone’s settings, or plug it in by USB.","Join the radio’s Wi-Fi on this PC, or plug the aircraft in by USB."],
+  ["The radio is talking to the phone, but","The radio is talking to this PC, but"],
+  ["is too big to open on this phone (","is too big to open here ("],
+  [" on this phone. Recorded"," on this PC. Recorded"],
+  ["the one plugged into your phone, hearing","the one at this PC, hearing"],
+  ["Phone's default voice","PC's default voice"],
+  ["Set in Android Settings → Text-to-speech","Set in Windows Settings → Speech"],
+  ["<b>From the phone</b>","<b>From this PC</b>"],
+  ["Menu → ","Setup → "],
+  ["(?:Menu|set) → ","(?:Menu|Setup|set) → "],
+  ["THIS PHONE","THIS PC"]
+]

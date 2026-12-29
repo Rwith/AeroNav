@@ -32,6 +32,8 @@ public class UpdateChecker {
     private final Activity activity;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     public volatile String latestApkUrl;
+    /** Set when the update found is an AeroNav.update file (no install needed), null when it's an APK. */
+    public volatile String latestPageUrl;
     public volatile String latestJson;
     /** Set by Android.cancelUpdate(); the download loop stops with "Cancelled". */
     static volatile boolean cancel;
@@ -84,6 +86,10 @@ public class UpdateChecker {
                 // The repo also holds desktop releases (and "latest" belongs to the desktop updater),
                 // so pick the newest non-draft release that has an .apk attached.
                 JSONObject root = pickRelease(body);
+                this.latestPageUrl = null;
+                if (page(body, currentVersion, cb)) {
+                    return;
+                }
                 if (root == null) {
                     cb.onResult(false, null, null);
                     return;
@@ -96,7 +102,7 @@ public class UpdateChecker {
                 this.latestNotes = notes;
                 this.latestApkUrl = apkUrl;
                 this.latestJson = root.toString();   // release name, date, size and link for the Updates page
-                boolean newer = isNewer(latest, currentVersion);
+                boolean newer = isNewer(latest, currentVersion) && isNewer(latest, PageUpdate.built());
                 Log.i(TAG, "Latest=" + latest + " current=" + currentVersion + " newer=" + newer + " apk=" + apkUrl);
                 cb.onResult(newer && apkUrl != null, latest, notes);
             } catch (Exception e) {
@@ -108,6 +114,31 @@ public class UpdateChecker {
                 }
             }
         });
+    }
+
+    /** The newest AeroNav.update: true (and reported) when it's newer than the running page and this app can use it. */
+    private boolean page(String body, String running, Callback cb) {
+        try {
+            JSONObject r = pick(body, ".update");
+            if (r == null || !isNewer(stripV(r.optString("tag_name", "")), running)) {
+                return false;
+            }
+            String url = pickAsset(r.optJSONArray("assets"), ".update");
+            PageFile f = PageFile.head(PageUpdate.fetch(url, null));
+            if (f.android > PageUpdate.SHELL || !isNewer(f.version, running)
+                    || f.version.equals(PageUpdate.prefs(this.activity).getString("bad", ""))) {
+                return false;
+            }
+            this.latestVersion = f.version;
+            this.latestNotes = r.optString("body", "");
+            this.latestJson = r.toString();
+            this.latestPageUrl = url;
+            cb.onResult(true, f.version, this.latestNotes);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "update file: " + e.getMessage());
+            return false;
+        }
     }
 
     public void downloadAndInstall(final String apkUrl, final ProgressCallback progress) {
@@ -205,6 +236,10 @@ public class UpdateChecker {
     }
 
     private static String pickApkAsset(JSONArray assets) {
+        return pickAsset(assets, ".apk");
+    }
+
+    static String pickAsset(JSONArray assets, String ext) {
         if (assets == null) {
             return null;
         }
@@ -212,7 +247,7 @@ public class UpdateChecker {
             JSONObject a = assets.optJSONObject(i);
             if (a != null) {
                 String name = a.optString("name", "");
-                if (name.toLowerCase().endsWith(".apk")) {
+                if (name.toLowerCase().endsWith(ext)) {
                     String u = a.optString("browser_download_url", "");
                     if (!u.isEmpty()) {
                         return u;
@@ -227,13 +262,17 @@ public class UpdateChecker {
 
     /** Newest non-draft, non-prerelease release with an .apk asset, by version number in its tag. */
     static JSONObject pickRelease(String body) throws Exception {
+        return pick(body, ".apk");
+    }
+
+    static JSONObject pick(String body, String ext) throws Exception {
         JSONArray arr = new JSONArray(body);
         JSONObject best = null;
         String bestV = "";
         for (int i = 0; i < arr.length(); i++) {
             JSONObject r = arr.optJSONObject(i);
             if (r == null || r.optBoolean("draft") || r.optBoolean("prerelease")
-                    || pickApkAsset(r.optJSONArray("assets")) == null) {
+                    || pickAsset(r.optJSONArray("assets"), ext) == null) {
                 continue;
             }
             String v = stripV(r.optString("tag_name", ""));

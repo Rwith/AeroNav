@@ -1,0 +1,117 @@
+// ‹ Back returns to the menu (or page) it was opened from; Jump / repeat items in the mission planner.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const html = process.argv[2] || '/home/claude/AeroNav_GCS/app/src/main/assets/gcs.html';
+const sim = fs.readFileSync(path.join(__dirname, 'fcsim.js'), 'utf8');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, total = 0;
+const check = (n, ok, d = '') => { total++; if (ok) pass++; console.log((ok ? '  PASS ' : '  FAIL ') + n + (d ? '  — ' + d : '')); };
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const page = await b.newPage({ viewport: { width: 844, height: 390 } });
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/^https?:/, r => r.abort());
+  await page.addInitScript(sim);
+  await page.goto('file://' + html);
+  await page.addStyleTag({ content: '#toast,.toast{display:none!important}' });
+  await page.evaluate(() => { try { _bootHide(true); } catch {} });
+  await sleep(300);
+  const at = () => page.evaluate(() => { const vis = id => { const e = $id(id); return e && e.classList.contains('open'); };
+    return document.body.classList.contains('menu-open') ? 'menu' : _openPage || (vis('missions-drawer') ? 'mission' : vis('params-drawer') ? 'params' : $id('cal-pick-modal').style.display === 'flex' ? 'calpick' : _accelCal.open ? 'accel' : _compassCal.open ? 'compass' : _fl.rv ? 'replay' : 'map'); });
+  const menu = async () => { await page.click('#menu-btn'); await sleep(260); };
+  const back = async () => { await page.click('.page.open .pg-back'); await sleep(260); };
+  const lab = s => page.evaluate(s => document.querySelector(s).textContent.trim(), s || '.page.open .pg-back');
+
+  console.log('▶ back to the menu');
+  await menu();
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('#menu-tiles .m-tile')].map(t => t.getAttribute('onclick').match(/'(\w+)'/)[1]));
+  const sel = { mission: '#missions-drawer .pg-back', tune: '#params-drawer .pg-back', params: '#params-drawer .pg-back', cal: '#cal-pick-modal .pg-back' };
+  const out = [], sys = [];
+  for (const t of tiles.filter(t => t !== 'video')) {
+    if ((await at()) !== 'menu') await menu();
+    await page.evaluate(t => document.querySelector(`#menu-tiles .m-tile[onclick*="'${t}'"]`).click(), t); await sleep(120);
+    const inn = await at(), l = await lab(sel[t]); await page.click(sel[t] || '.page.open .pg-back'); await sleep(260);
+    out.push([t, inn !== 'menu' && inn !== 'map', l, await at()]);
+    await page.evaluate(t => document.querySelector(`#menu-tiles .m-tile[onclick*="'${t}'"]`).click(), t); await sleep(120);
+    sys.push([t, await page.evaluate(() => window.onBack()), await at()]);
+  }
+  check('every page in the menu: ‹ says Menu and goes there', out.length >= 8 && out.every(o => o[1] && o[2] === 'Menu' && o[3] === 'menu'), JSON.stringify(out));
+  check('the phone’s back gesture does the same', sys.every(o => o[1] === true && o[2] === 'menu'), JSON.stringify(sys));
+  check('leaving the planner by gesture restores the map', await page.evaluate(() => !document.body.classList.contains('planning') && !_plActive));
+  await page.mouse.click(150, 200); await sleep(260); check('a tap on the map closes the menu', (await at()) === 'map');
+  await menu(); await page.click('#menu-head .x-btn[aria-label="Close menu"]'); await sleep(260); check('so does the X', (await at()) === 'map');
+  check('and back on the map leaves the app alone', (await page.evaluate(() => window.onBack())) === false);
+  await page.evaluate(() => openPage('conn')); check('opened from the map: ‹ says Map and goes there', (await lab()) === 'Map' && (await back(), await at()) === 'map');
+  await menu(); await page.click('#menu-settings'); await sleep(150); await back(); check('Settings (gear) → menu', (await at()) === 'menu');
+  await page.evaluate(() => { openPage('flights'); openPage('settings'); }); const l2 = await lab(); await back(); const p2 = await at(); await back();
+  check('a page opened from a page goes back to it, then the menu', l2 === 'Flights' && p2 === 'flights' && (await at()) === 'menu', l2 + ' ' + p2);
+  const id = await page.evaluate(() => { const s = [], t0 = Date.now() - 9e5; for (let t = 0; t < 120; t++) s.push([t, Math.round((-26.65 + t * 2e-5) * 1e6), 153060000, 300, 150, 150, 1600, 80, 10, 0, 0, 0, 0, 90, 12, 1, 30, 0, 0, 0]); const d = { id: 'tt1', start: t0, name: 'T', kind: 'plane', home: [-26.65, 153.06], modes: ['AUTO'], samples: s, ev: [] }; _flSave(d); return 'tt1'; });
+  await page.evaluate(() => openPage('flights')); await page.evaluate(i => flOpenReport(i), id); await sleep(150); await page.click('#page-flight .pg-btn.primary'); await sleep(300);
+  const seq = [await at()]; for (let k = 0; k < 4; k++) { await page.evaluate(() => window.onBack()); await sleep(200); seq.push(await at()); }
+  check('replay → report → flights → menu → map', seq.join() === 'replay,flight,flights,menu,map', seq.join());
+  await page.evaluate(() => openMissions()); await page.click(sel.mission); await sleep(150); check('planner opened directly: back to the map', (await at()) === 'map');
+  await menu(); await page.evaluate(() => { openPage('cal'); }); await sleep(100); await page.evaluate(() => pickCalibration('level')); await sleep(300); const c1 = await at(); await page.evaluate(() => window.onBack()); await sleep(200);
+  check('a calibration screen: back to the menu (it used to leave the app)', c1 === 'accel' && (await at()) === 'menu', c1);
+  await page.evaluate(() => closeMenu());
+
+  console.log('▶ jump / repeat');
+  await page.evaluate(() => { __sim.mode = 5; __sim.mission = [{ lat: -26.65, lon: 153.06, alt: 0 }]; window.onGCSReady('192.168.4.1', 14550, 14555, true); });
+  await page.waitForFunction(() => tele && tele.fcSysId === 1);
+  await page.evaluate(() => Object.assign(tele, { homeLat: -26.65, homeLon: 153.06, lat: -26.65, lon: 153.06 })); await sleep(300);
+  await page.evaluate(() => { openPage('mission'); clearTimeout(tele.missionDl.timer); tele.missionDl.active = false; _plWantDl = false;
+    _plan.items = [_plNewItem(22, -26.65, 153.06, 50), _plNewItem(16, -26.645, 153.06, 80), _plNewItem(16, -26.645, 153.068, 90), _plNewItem(16, -26.651, 153.068, 100)]; _plan.sel = -1; _plan.dirty = true; plRender(); plFit(true); });
+  await sleep(200);
+  const end = () => page.evaluate(() => (document.querySelector('.pl-end') || {}).textContent || '');
+  const J = () => page.evaluate(() => _plan.items.map(i => i.cmd === 177 ? 'J' + i.p[0] + '/' + i.p[1] : i.cmd).join());
+  const kind = await page.evaluate(() => vehicleKind(tele.mavType));
+  check('says what happens after the last waypoint', /After the last waypoint/.test(await end()) && new RegExp(kind === 'copter' ? 'holds there' : 'flies home').test(await end()), kind + ': ' + (await end()));
+  await page.evaluate(() => document.querySelector('.pl-end').scrollIntoView({ block: 'end' })); await page.screenshot({ path: path.join(__dirname, 'jump_end.png') });
+  await page.click('.pl-end button'); await sleep(150);
+  check('“Fly it again” adds a jump to the first waypoint, once', (await J()) === '22,16,16,16,J2/1');
+  const ed = () => page.evaluate(() => document.querySelector('.pl-row.sel .pl-note').textContent);
+  check('explained in plain words', /It flies 2 to 4 again once, then carries on from here\./.test(await ed()), await ed());
+  await page.click('.pl-row.sel button[aria-label="More"]'); await page.click('.pl-row.sel button[aria-label="Next item"]');
+  check('steppers change times and target', (await J()) === '22,16,16,16,J3/2', await J());
+  await page.click('.pl-row.sel button[aria-label="Next item"]'); await page.click('.pl-row.sel button[aria-label="Next item"]');
+  check('can’t point at itself or past the end', (await J()) === '22,16,16,16,J4/2', await J());
+  await page.evaluate(() => { plUndo(); }); await page.click('.pl-row.sel .pl-ever');
+  check('For ever', (await J()) === '22,16,16,16,J3/-1' && /never ends by itself/.test(await ed()) && !(await end()), await J());
+  await page.evaluate(() => document.querySelector('.pl-row.sel').scrollIntoView({ block: 'end' })); await sleep(150); await page.screenshot({ path: path.join(__dirname, 'jump_ed.png') });
+  const fit = await page.evaluate(() => { const l = $id('pl-list'); return [l.scrollWidth, l.clientWidth, [...document.querySelectorAll('.pl-row.sel .pl-f')].every(f => f.scrollWidth <= f.clientWidth + 1)]; });
+  check('fits the drawer', fit[0] <= fit[1] && fit[2] && await page.evaluate(() => $id('pl-stats').scrollWidth <= $id('pl-stats').clientWidth), JSON.stringify(fit));
+  check('the editor names the type', await page.evaluate(() => document.querySelector('.pl-row.sel .pl-type span').textContent === 'Jump / repeat'));
+  check('map draws where it goes; stats say it repeats', await page.evaluate(() => { let n = 0; _plLayer.eachLayer(l => { if (l.options && l.options.dashArray === '7,7') n++; }); return n === 1 && /^4 WP ↻ · /.test($id('pl-stats').textContent); }));
+
+  console.log('▶ stays on the right waypoint');
+  await page.evaluate(() => plInsertAfter(0)); check('one added before it', (await J()) === '22,16,16,16,16,J4/-1', await J());
+  await page.evaluate(() => { _plan.sel = 3; plMove(-1); }); check('its waypoint moved', (await J()) === '22,16,16,16,16,J3/-1', await J());
+  await page.evaluate(() => plDelete(1)); check('one deleted before it', (await J()) === '22,16,16,16,J2/-1', await J());
+  await page.evaluate(() => plDelete(1)); check('its own waypoint deleted: takes the next one', (await J()) === '22,16,16,J2/-1', await J());
+  await page.evaluate(() => plUndo()); check('undo brings the number back too', (await J()) === '22,16,16,16,J2/-1', await J());
+  await page.evaluate(() => plReverse()); check('reverse keeps the jump last, repeating the same stretch', (await J()) === '22,16,16,16,J2/-1', await J());
+
+  console.log('▶ upload and files');
+  const up = async () => { await page.evaluate(() => plUpload()); await page.waitForFunction(() => !_up, null, { timeout: 20000 }).catch(() => {}); return page.evaluate(() => ({ m: __sim.mission, s: $id('pl-status').textContent })); };
+  let u = await up(), j = u.m[u.m.length - 1];
+  check('reaches the aircraft as MAV_CMD_DO_JUMP', j.cmd === 177 && j.p[0] === 2 && j.p[1] === -1 && !j.lat && !j.lon && /Uploaded 5/.test(u.s), JSON.stringify(j) + u.s);
+  await page.evaluate(() => { _plan.dirty = false; plDownload(); }); await page.waitForFunction(() => /Downloaded/.test($id('pl-status').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('and comes back the same', (await J()) === '22,16,16,16,J2/-1', await J());
+  await page.evaluate(() => { _plMsg = null; plRender(); }); check('“Same as the aircraft”', /Same as the aircraft/.test(await page.textContent('#pl-status')));
+  check('read-back check notices a different jump', await page.evaluate(() => { const a = _plClone(_plan.items), c = _plClone(a); c[4].p[1] = 3; return _upSame(a, _plClone(a)) && !_upSame(a, c); }));
+  check('.waypoints round trip', await page.evaluate(() => { const r = plParseWaypoints(plToWaypoints()); return r[4].cmd === 177 && r[4].p[0] === 2 && r[4].p[1] === -1 && r.length === 5; }));
+
+  console.log('▶ warnings and type changes');
+  await page.evaluate(() => { _plan.items.splice(4, 0, _plNewItem(20, null, null, 0)); _plan.sel = 5; plRender(); });
+  check('after RTL: says it’s never reached', /Never reached: the mission stays at item 5 \(RTL\)/.test(await ed()), await ed());
+  await page.evaluate(() => { _plan.items.splice(4, 2); _plan.sel = 3; plSetType(177); });
+  check('waypoint → jump with the chip', (await J()) === '22,16,16,J2/1', await J());
+  await page.evaluate(() => plSetType(16));
+  check('jump → waypoint gets a place near the last one, not 0,0', await page.evaluate(() => { const i = _plan.items[3]; return i.cmd === 16 && Math.abs(i.lat + 26.645) < 0.01 && i.alt > 0 && i.frame === 3 && i.p.every(x => !x); }), JSON.stringify(await page.evaluate(() => _plan.items[3])));
+  await page.evaluate(() => { _plan.items = [_plNewItem(16, -26.645, 153.06, 80)]; _plan.sel = 0; plSetType(177); }); check('a single waypoint can’t become a jump', (await J()) === '16');
+  await page.evaluate(() => { _plan.items = [_plNewItem(16, -26.645, 153.06, 80), { cmd: 178, p: [0, 20, 0, 0], lat: null, lon: null, alt: 0, frame: 3 }, { cmd: 177, p: [2, 3, 0, 0], lat: null, lon: null, alt: 0, frame: 0 }]; _plan.sel = 2; plRender(); });
+  check('a loop with no waypoint in it is caught', /ends the mission/.test(await ed()), await ed());
+  check('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(`\n${pass}/${total} passed`);
+  await b.close();
+  process.exit(pass === total ? 0 : 1);
+})();
