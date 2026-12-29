@@ -81,7 +81,7 @@ const st = p => p.evaluate(() => { const e = document.getElementById('boot'); re
   await sleep(2000); check('no answer → map after ~3 s', (await st(page)).includes('gone'));
   check('no page errors', !errs.length, errs.join(' | ')); await page.close();
   ({ page, errs } = await open(b, { reply: 'none' }));
-  await sleep(300); await page.evaluate(() => { tele.armed = true; }); await sleep(400);
+  await page.evaluate(() => { __sim.armed = true; }); await page.waitForFunction(() => tele.armed, null, { timeout: 2500, polling: 20 }).catch(() => {}); await sleep(260);
   check('armed (app restarted mid-flight) → out of the way at once', (await st(page)).includes('gone') || (await st(page)).includes('off'));
   await page.close();
 
