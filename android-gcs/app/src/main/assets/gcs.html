@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="aeronav" content="2026.12.29.11">
+<meta name="aeronav" content="2026.12.30.3">
 <title>AeroNav GCS</title>
 <link rel="stylesheet" href="leaflet.min.css">
 <script src="qrcode.js"></script>
@@ -1191,7 +1191,7 @@ body.pl-zone #pl-menu button:not(#pl-clear){display:none}
 #rec-dot i{width:9px;height:9px;border-radius:50%;background:#f85149;animation:recb 1.6s infinite}@keyframes recb{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#rec-dot i{animation:none}}
 body.recording.video-live:not(.planning) #rec-dot{display:flex}body.recording.video-full #rec-dot{bottom:auto;top:12px}body.recording.video-ui.video-full #rec-dot{display:none !important}
 .ae-a{background:#161b22;border-radius:18px;padding:18px 22px;margin-top:16px}.ae-a h2{font-size:16px;margin:0}.ae-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.ae-d{display:flex;gap:8px;align-items:center}.ae-d button{height:34px;padding:0 18px;border:none;border-radius:17px;background:#0d1117;color:#c9d1d9;font:700 14px Inter,sans-serif;cursor:pointer}.ae-d button:hover{background:#1f2630}.ae-d button.on{background:#1f2f46;color:#fff}
-.ae-ab{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:26px}.ae-lg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13.5px;color:#c9d1d9;padding-left:8%}.ae-lg span{display:flex;align-items:center;gap:8px}.ae-lg i{width:20px;height:0;border-top:4px solid #ef4444;border-radius:2px}.ae-lg i.d{border-color:#22d63a}.ae-lg i.p{border-color:#1e9bff}
+.ae-ab{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:26px}.ae-lg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13.5px;color:#c9d1d9;padding-left:8%}.ae-lg span{display:flex;align-items:center;gap:8px}.ae-lg i{width:20px;height:0;border-top:4px solid #ef4444;border-radius:2px}.ae-lg i.d{border-color:#22d63a}.ae-lg i.p{border-color:#1e9bff}
 #ae-sk{width:100%;height:auto;display:block}#ae-sk text{fill:#a3b1bf;font:14px Inter,sans-serif}#ae-sk path{fill:none}#ae-sk .iso{stroke:#3b4552;stroke-width:1.3}#ae-sk .iso.z{stroke:#66727f}#ae-sk .lev{stroke:#3b4552;stroke-width:1;stroke-dasharray:14 12}#ae-sk .fr{stroke:#3b4552;stroke-width:1.3}
 #ae-sk .ln{stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round}#ae-sk .ln.t{stroke:#ef4444}#ae-sk .ln.d{stroke:#22d63a}#ae-sk .ln.p{stroke:#1e9bff}#ae-sk .t circle,#ae-sk circle.t{fill:#ef4444}#ae-sk .d circle,#ae-sk circle.d{fill:#22d63a}#ae-sk .p circle,#ae-sk circle.p{fill:#1e9bff}#ae-ch circle{stroke:#fff;stroke-width:2}
 #ae-sk .cb{stroke:#c9d1d9;stroke-width:1.2;stroke-dasharray:2 5}#ae-sk .cbt{fill:#c9d1d9}#ae-sk .bb{stroke:#e6edf3;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#ae-sk .bf{fill:#e6edf3}#ae-sk .b1{fill:#e6edf3}#ae-sk .b0{fill:none;stroke:#e6edf3;stroke-width:1.6}#ae-sk .ch{stroke:#e6edf3;stroke-width:1;opacity:.6}
@@ -1203,14 +1203,18 @@ body.recording.video-live:not(.planning) #rec-dot{display:flex}body.recording.vi
 .ae-ag{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:#0d1117;margin-bottom:14px}.ae-ag>i{width:30px;height:30px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 15px Inter,sans-serif;background:#30363d;color:#c9d1d9}.ae-ag.good>i{background:#1a4427;color:#7ee787}.ae-ag.warn>i{background:#4a3608;color:#f8d06b}.ae-ag.bad>i{background:#56201d;color:#ffb3ad}
 .ae-ag>div{flex:1;min-width:0}.ae-ag b{display:block;font-size:16px;color:#e6edf3}.ae-ag span{font-size:14px;line-height:1.45;color:#b1bac4}.ae-ag button{flex:none;height:38px;padding:0 14px;border:none;border-radius:10px;background:#21262d;color:#e6edf3;font:700 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}.ae-ag button.on{background:#1f2f46}
 #ae-sk .ln.gh{stroke-width:2;stroke-dasharray:3 6;opacity:.75}.ae-lg i.o{border-top-style:dotted;border-color:#c9d1d9}
+#ae-sk .cape{fill:#ff9f1c;fill-opacity:.26}#ae-sk .cb.se{stroke:#ffb347}#ae-sk .cbt{paint-order:stroke;stroke:#161b22;stroke-width:5px;stroke-linejoin:round}#ae-sk .cbt.se{fill:#ffc26b}.ae-lg i.c{height:12px;border:0;border-radius:3px;background:rgba(255,159,28,.45)}.ae-as b.c{color:#ffb347;font-size:inherit}
+.ae-as td{white-space:nowrap;vertical-align:top}.ae-as td small{display:block;font-size:12px;color:#9aa4af;margin:0}
 /* phone */
 #ae-p{padding-bottom:12px;font-variant-numeric:tabular-nums}#ae-p .ae-w{font-size:12.5px;color:#8b949e;padding:0 4px 8px;line-height:1.45}#ae-p .ae-w button{all:unset;color:#79c0ff;font-weight:700;cursor:pointer;padding:6px 4px}
 #ae-p .ae-a{margin:0;padding:12px 10px;border-radius:14px;background:var(--c-panel)}#ae-p .ae-d{gap:5px;width:100%}#ae-p .ae-d button{height:38px;padding:0 4px;flex:1 1 auto;font-size:13px;white-space:nowrap}#ae-p .ae-sp{width:4px}#ae-p .ae-h{gap:8px;margin-bottom:8px}#ae-p .ae-a h2{font-size:15px;padding-left:4px}
 #ae-p .ae-ab{grid-template-columns:minmax(0,1fr);gap:8px}#ae-p .ae-lg{font-size:12.5px;gap:4px 14px;padding-left:4px}#ae-p #ae-sk text{font-size:11.5px}#ae-p #ae-sk .ln{stroke-width:2.6}#ae-p #ae-sk .lev{stroke-dasharray:8 7}#ae-p .ae-gr{flex-direction:column;gap:5px;margin:8px 4px 2px}#ae-p .ae-gr>div{width:100%}#ae-p .ae-gr small{display:inline;margin-left:6px}#ae-p .ae-gr .n{font-size:9.5px}#ae-p .ae-cl{font-size:16px;gap:18px;margin-top:6px}#ae-p #ae-ro{font-size:12.5px;line-height:1.4;min-height:36px}
 #ae-p .ae-hs{margin-top:10px;padding-top:10px;gap:14px;scrollbar-width:none}#ae-p .ae-hs>div+div{padding-left:14px}#ae-p .ae-hs button{width:44px;height:44px}#ae-p .ae-as{padding:0 4px}
-@media (min-width:700px){body:not(.pc) #ae-p .ae-ab{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}body:not(.pc) #ae-p .ae-d{width:auto}body:not(.pc) #ae-p .ae-d button{padding:0 13px}}
+@media (min-width:700px){body:not(.pc) .page:not(.upr) #ae-p .ae-ab{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}body:not(.pc) .page:not(.upr) #ae-p .ae-d{width:auto}body:not(.pc) .page:not(.upr) #ae-p .ae-d button{padding:0 13px}}
 .ae-0{display:flex;flex-direction:column;align-items:center;gap:12px;padding:60px 20px;text-align:center}.ae-0 b{font-size:20px}.ae-0 span{font-size:14px;color:#b1bac4;max-width:420px;line-height:1.5}.ae-0 .pg-btn{height:44px;padding:0 18px}
 #ae-p .ae-ag{padding:9px 10px;gap:10px;margin-bottom:10px}#ae-p .ae-ag b{font-size:14px}#ae-p .ae-ag span{font-size:12.5px;line-height:1.4;display:block}#ae-p .ae-ag>i{width:26px;height:26px;font-size:13px}#ae-p .ae-ag button{height:40px;padding:0 10px;font-size:12.5px}
+#page-aero.upr{position:fixed;inset:auto;left:0;top:0;transform-origin:0 0;box-sizing:border-box;padding:var(--sa-l,0px) 0 var(--sa-r,0px)}#page-aero.upr2{padding:var(--sa-r,0px) 0 var(--sa-l,0px)}#page-aero.upr .pg-head{padding:0 8px 0 6px}#page-aero.upr .pg-body{padding:10px}#page-aero.upr #ae-hit{touch-action:auto}
+body:has(#page-aero.upr.open) #toast{left:calc(100% - 60px) !important;top:50% !important;right:auto !important;bottom:auto !important;transform:translate(-50%,-50%) rotate(-90deg) !important;max-width:86vh;white-space:normal;width:max-content}body:has(#page-aero.upr2.open) #toast{left:60px !important;transform:translate(-50%,-50%) rotate(90deg) !important}
 
 #params-close-btn,#missions-close-btn{display:none !important}
 
@@ -15788,7 +15792,7 @@ function recAuto() { _rec.auto = !_rec.auto; try { localStorage.setItem('gcs.rec
 function _recSets() { document.querySelectorAll('.rec-s').forEach(e => e.classList.toggle('on', _rec.auto)); }
 _recSets();
 
-// ── Aerological diagram, skew-T (2026.12.29.11) ──────────────────────────────
+// ── Aerological diagram, skew-T (2026.12.30.3) ──────────────────────────────
 // Temperature, dew point and a rising parcel by height. Used by the phone's own page and by the PC's weather page.
 // Everything in it, the ground included, comes from one model: DWD's ICON, or NOAA's GFS when ICON doesn't answer.
 // Open-Meteo's default picks the best model for each value separately, which put one model's ground under another's air
@@ -15853,7 +15857,7 @@ _recSets();
   // about 1° a 100 m turns over by itself; air that gets warmer with height (an inversion) holds everything below it.
   const GRAD = [[-3, '#ff0f6b'], [-2.5, '#f71f3f'], [-2, '#ff4a1c'], [-1.5, '#ff7a0d'], [-1, '#ffa51f'], [-.8, '#f7e948'], [-.6, '#c0ef4d'], [-.4, '#6dbf35'], [-.2, '#1fa63f'], [0, '#1fae8c'], [.2, '#25d3d6'], [.4, '#27c0ec'], [.6, '#2aa9f5'], [.8, '#2a8ff5'], [99, '#2f74f0']];
   const grad = (u, q) => (q.t - u.t) / Math.max(1, q.z - u.z) * 100, gcol = x => GRAD.find(c => x <= c[0] + 1e-9)[1], gword = x => x < -1.05 ? 'unstable' : x < -.6 ? 'lively' : x <= 0 ? 'stable' : 'inversion, very stable';
-  function skew(a, P, b2) {
+  function skew(a, P, b2, storm) {
     const { w, h, l, r, t, b, sx, sw, tx, bs, ty } = aeSk(), W = w - l - r, H = h - t - b, pt = Math.max(250, atZ(a, _ae.top)), p0 = a[0].p, [span, sl, step, zs] = VIEW[_ae.top], T0 = Math.floor((a[0].t - span * .7) / 5) * 5;
     const Y = p => t + H * Math.log(p / pt) / Math.log(p0 / pt), X = (c, p) => l + W * (c - T0 + sl * (1 - (Y(p) - t) / H)) / span, F = n => n.toFixed(1); let g = '', lab = '', ax = '';
     for (let c = Math.ceil((T0 - sl) / step) * step; c <= T0 + span; c += step) { g += `<path d="M${F(X(c, p0))} ${h - b}L${F(X(c, pt))} ${t}" class="iso${c === 0 ? ' z' : ''}"/>`; const x = X(c, p0); if (x >= l - 1 && x <= l + W - 14) lab += `<text x="${x.toFixed(0)}" y="${h - b + ty}" text-anchor="middle">${c}</text>`; }
@@ -15867,13 +15871,23 @@ _recSets();
     const strip = pts.slice(1).map((q, n) => { const u = pts[n]; return `<rect x="${l - sx}" y="${F(Y(q.p))}" width="${sw}" height="${F(Y(u.p) - Y(q.p) - 1)}" fill="${gcol(grad(u, q))}"><title>${grad(u, q).toFixed(2)}° per 100 m: ${gword(grad(u, q))}</title></rect>`; }).join('');
     let ly = 1e9; const wd = seen.map(q => { const y = Math.min(h - b - 2, Math.max(t + 20, Y(q.p))); if (q.v == null || q.dir == null || ly - y < 46 * bs) return ''; ly = y; return barb(l + W + 44 * bs, F(y), q.dir, q.v, bs); }).join('');
     const cb = P.base && P.base >= pt ? `<path d="M${l} ${F(Y(P.base))}H${l + W}" class="cb"/><text x="${l + 8}" y="${F(Y(P.base) - 7)}" class="cbt">LCL, cloud base</text>` : '';
+    // Storm energy: a line where it starts and ends, and the area between the two curves
+    let se = ''; if (storm) {
+      const p1 = atZ(a, storm.up), p2 = Math.max(pt, storm.end != null ? atZ(a, storm.end) : 0), y1 = Y(p1), ly = P.base ? Y(P.base) : 1e9, small = !pc();
+      if (p1 > pt) {
+        const ps = [...new Set([p1, ...P.o.map(q => q.p).filter(p => p < p1 && p > p2), p2])], A = ps.map(p => [X(pAt(p), p), Y(p)]), B = ps.map(p => [X(atP(a, p).t, p), Y(p)]).reverse(); se = `<path d="M${[...A, ...B].map(q => F(q[0]) + ' ' + F(q[1])).join('L')}Z" class="cape"/>`;
+        const row = (y, x, under) => `<path d="M${l} ${F(y)}H${l + W}" class="cb se"/><text x="${l + 8}" y="${F(y + (under ? small ? 13 : 17 : -7))}" class="cbt se">${x}</text>`;
+        se += row(y1, 'Storm energy starts', ly > y1 - 2 && ly - y1 < 20 ? false : Math.abs(ly - y1) < 20); if (storm.end != null && p2 > pt) se += row(Y(p2), 'Storm energy ends', Y(p2) - t < 18);
+      }
+    }
+    const T2 = /<text.*?<\/text>/g, tags = ((se + cb).match(T2) || []).join('');
     skew.geo = { Y, X, pt, p0, a, pAt };
-    return `<svg id="ae-sk" viewBox="0 0 ${w} ${h}" role="img" aria-label="Aerological diagram: temperature, dew point and rising air by height"><defs><clipPath id="aec"><rect x="${l}" y="${t}" width="${W}" height="${H + 1}"/></clipPath></defs>${ax}<path d="M${l} ${t}V${h - b}H${l + W}V${t}" class="fr"/>${strip}<g clip-path="url(#aec)">${g}${cb}${ghost}<path d="${path('d')}" class="ln d"/><path d="${path('t')}" class="ln t"/><path d="${par}" class="ln p"/></g>${lab}<g class="d">${dots(q => q.d)}</g><g class="t">${dots(q => q.t)}</g><g class="p">${dots(q => pAt(q.p))}</g>${wd}<g id="ae-ch" style="display:none"><path class="ch"/><circle r="6" class="t"/><circle r="6" class="d"/><circle r="6" class="p"/></g><rect x="${l}" y="${t}" width="${W}" height="${H}" fill="transparent" id="ae-hit"/></svg>`;
+    return `<svg id="ae-sk" viewBox="0 0 ${w} ${h}" role="img" aria-label="Aerological diagram: temperature, dew point and rising air by height"><defs><clipPath id="aec"><rect x="${l}" y="${t}" width="${W}" height="${H + 1}"/></clipPath></defs>${ax}<path d="M${l} ${t}V${h - b}H${l + W}V${t}" class="fr"/>${strip}<g clip-path="url(#aec)">${g}${(se + cb).replace(T2, '')}${ghost}<path d="${path('d')}" class="ln d"/><path d="${path('t')}" class="ln t"/><path d="${par}" class="ln p"/></g>${tags}${lab}<g class="d">${dots(q => q.d)}</g><g class="t">${dots(q => q.t)}</g><g class="p">${dots(q => pAt(q.p))}</g>${wd}<g id="ae-ch" style="display:none"><path class="ch"/><circle r="6" class="t"/><circle r="6" class="d"/><circle r="6" class="p"/></g><rect x="${l}" y="${t}" width="${W}" height="${H}" fill="transparent" id="ae-hit"/></svg>`;
   }
   const atZ = (a, z) => { if (z <= a[0].z) return a[0].p; for (let k = 1; k < a.length; k++) if (a[k].z >= z) return a[k - 1].p * (a[k].p / a[k - 1].p) ** ((z - a[k - 1].z) / (a[k].z - a[k - 1].z)); return a[a.length - 1].p; };
   function aeHover(e) {
     const hit = e.target.closest && e.target.closest('#ae-hit'), c = $id('ae-ch'), ro = $id('ae-ro'); if (!c) return; if (!hit) { if (c.style.display !== 'none') { c.style.display = 'none'; ro.textContent = aeHint(); } return; }
-    const S = aeSk(), G = skew.geo, bx = $id('ae-sk').getBoundingClientRect(), y = Math.max(S.t, Math.min(S.h - S.b, (e.clientY - bx.top) * S.h / bx.height)), p = Math.min(G.p0, Math.max(G.pt, G.pt * (G.p0 / G.pt) ** ((y - S.t) / (S.h - S.t - S.b)))), q = p >= G.p0 ? G.a[0] : atP(G.a, p), k = G.a.findIndex(x => x.p <= p), u = G.a[Math.max(0, k - 1)], w = G.a[k < 0 ? G.a.length - 1 : k], near = Math.abs(u.p - p) < Math.abs(w.p - p) ? u : w;
+    const S = aeSk(), G = skew.geo, bx = $id('ae-sk').getBoundingClientRect(), y = Math.max(S.t, Math.min(S.h - S.b, (turn === 90 ? (e.clientX - bx.left) / bx.width : turn === 270 ? (bx.right - e.clientX) / bx.width : (e.clientY - bx.top) / bx.height) * S.h)), p = Math.min(G.p0, Math.max(G.pt, G.pt * (G.p0 / G.pt) ** ((y - S.t) / (S.h - S.t - S.b)))), q = p >= G.p0 ? G.a[0] : atP(G.a, p), k = G.a.findIndex(x => x.p <= p), u = G.a[Math.max(0, k - 1)], w = G.a[k < 0 ? G.a.length - 1 : k], near = Math.abs(u.p - p) < Math.abs(w.p - p) ? u : w;
     c.style.display = ''; c.children[0].setAttribute('d', `M${S.l} ${y}H${S.w - S.r}`); [[q.t, 1], [q.d, 2], [G.pAt(p), 3]].forEach(([v, m]) => { c.children[m].setAttribute('cx', G.X(v, p)); c.children[m].setAttribute('cy', y); });
     ro.innerHTML = `<b>${hU(q.z)} ${uU()}</b> · ${q.t.toFixed(0)}° · dew point ${q.d.toFixed(0)}°${near.v != null ? ` · wind about ${Math.round(near.v)} km/h (${Math.round(near.v / 1.852)} kt) from ${faCompass(near.dir)}` : ''}${k > 0 ? ` · ${grad(G.a[k - 1], G.a[k]).toFixed(1)}° per 100 m` : ''} · ${Math.round(p)} mbar`;
   }
@@ -15882,17 +15896,19 @@ _recSets();
   // In words. Never "smooth" on the strength of the lowest layer alone: by day a ground colder than the air just above it is
   // unusual, and with storm energy higher up a quiet start doesn't last.
   function say(M, a, i) {
-    const s = M.s, P = parcel(a), out = [], cb = P.base ? atP(a, P.base).z : null, cp = num((s.cape || [])[i]), day = num((s.is_day || [])[i]) === 1; let th = 0, fr = null, up = null; const inv = [], top = a[a.length - 1].z;
+    const s = M.s, P = parcel(a), out = [], cb = P.base ? atP(a, P.base).z : null, cp = num((s.cape || [])[i]), day = num((s.is_day || [])[i]) === 1; let th = 0, fr = null, up = null, end = null; const inv = [], top = a[a.length - 1].z;
     for (const x of P.o) { const e = atP(a, x.p); if (P.base && x.p < P.base || x.t < e.t - .05 && e.z > 15) break; th = e.z; }
     for (const x of P.o) { const e = atP(a, x.p); if (e.z > Math.max(th, 60) && (!P.base || x.p <= P.base) && x.t > e.t + .1) { up = e.z; break; } }
+    if (up != null) for (const x of P.o) { const e = atP(a, x.p); if (e.z > up + 100 && x.t < e.t) { end = e.z; break; } }          // storm energy: from up (LFC) to end (EL), or past the top of the forecast
+    const storm = up != null && cp >= 100 ? { up, end } : null;
     for (let k = 1; k < a.length; k++) { const u = a[k - 1], w = a[k]; if (fr == null && u.t > 0 && w.t <= 0) fr = mix(u.z, w.z, u.t / (u.t - w.t)); if (w.t > u.t + .3 && u.z < 3000) { const l = inv[inv.length - 1]; if (l && l[1] === u.z) { l[1] = w.z; l[2] += w.t - u.t; } else inv.push([u.z, w.z, w.t - u.t]); } }
     const odd = day && inv.length && inv[0][0] < 40 && inv[0][1] < 400 && inv[0][2] > 1;
     out.push(['Cloud base', cb != null && cb < 6000 ? 'about ' + r50(Math.max(50, cb)) : 'no low cloud from here', cb != null && cb < 300 ? 'Low. Expect mist or very low cloud.' : 'If cumulus clouds form, this is roughly where they start.']);
     out.push(th > 200 ? ['Rising air', 'up to about ' + r50(th), 'The air mixes this high, so expect thermals and bumps below it.'] : odd ? ['Rising air', 'hard to say', 'The forecast has the ground cooler than the air just above it, which is unusual by day. A sea breeze can do it. Don’t count on smooth air.'] : cp >= 300 ? ['Rising air', 'little near the ground', 'There’s storm energy higher up though, so don’t count on it staying smooth.'] : ['Rising air', 'very little', 'The air near the ground is stable, so it should be fairly smooth.']);
-    if (up != null && cp >= 100) out.push(['Climbs by itself', 'above about ' + r50(up), 'Where blue crosses to the right of red. Air pushed up this far keeps going.']);
+    if (storm) out.push(['Storm energy starts', 'about ' + r50(up), 'Where blue crosses to the right of red (LFC). Air pushed up this far keeps climbing by itself' + (end != null ? ', to about ' + r50(end) + '.' : ', past the top of this forecast.')]);
     if (inv.length) { const v = inv[0]; out.push(['Inversion', v[0] < 40 ? `from the ground to ${r50(v[1])}` : `${r50(v[0])} to ${r50(v[1])}`, `${v[2].toFixed(0) === '0' ? 'Slightly' : v[2].toFixed(0) + '°'} warmer at the top. It holds haze down, and the wind can be quite different just above it.`]); }
     if (cp != null) out.push(['Storm energy (CAPE)', cp < 1 ? 'none, stable' : cp < 1000 ? 'marginally unstable' : cp < 2500 ? 'moderately unstable' : cp < 3500 ? 'very unstable' : 'extremely unstable', cp >= 1000 ? 'Storms can build quickly. Watch the sky and the rain chance.' : '']);
-    out.push(['Freezing level', a[0].t <= 0 ? 'at the ground' : fr != null ? 'about ' + r50(fr) : 'above ' + r50(top), '']); return { out, P, cb, cape: cp, th };
+    out.push(['Freezing level', a[0].t <= 0 ? 'at the ground' : fr != null ? 'about ' + r50(fr) : 'above ' + r50(top), '']); return { out, P, cb, cape: cp, th, storm };
   }
   // How well the two models agree about this hour, up to 3 km. The limits are rules of thumb: past them the difference would
   // change what you'd expect in the air.
@@ -15911,7 +15927,7 @@ _recSets();
     const w = agree(a, s, b, say(N, b, N.time.indexOf(s.time))), k = w.length ? w.length < 2 ? 1 : 2 : 0, A = MODELS[M.m].n + ' and ' + MODELS[N.m].n;
     return `<div class="ae-ag ${['good', 'warn', 'bad'][k]}"><i>${['✓', '!', '✕'][k]}</i><div><b>${['The models agree', 'The models mostly agree', 'The models disagree, be careful'][k]}</b><span>${k ? A + (k > 1 ? ' see different air: ' : ', but ') + list(w) + '.' : A + ' show much the same air, so you can trust this more.'}</span></div><button class="${_ae.cmp ? 'on' : ''}" aria-pressed="${_ae.cmp}" onclick="aeCmp()">${_ae.cmp ? 'Hide ' : 'Show '}${MODELS[N.m].n}</button></div>`;
   }
-  const READ = `<details><summary>What the lines mean</summary><ul><li><b class="t">Red</b> and <b class="d">green</b> close together: damp air, so cloud is likely at that height. Close at the ground: mist or fog.</li><li>Red and green far apart: dry air and clear sky there.</li><li><b class="p">Blue</b> left of red: rising air is colder than what’s around it, so it sinks back. Stable.</li><li>Blue right of red: it’s warmer, so it keeps climbing. Thermals, building cloud or storms. The further right, the stronger.</li><li>The strip on the left: yellow to pink air turns over easily, blue is a lid that holds it down.</li></ul></details>`;
+  const READ = `<details><summary>What the lines mean</summary><ul><li><b class="t">Red</b> and <b class="d">green</b> close together: damp air, so cloud is likely at that height. Close at the ground: mist or fog.</li><li>Red and green far apart: dry air and clear sky there.</li><li><b class="p">Blue</b> left of red: rising air is colder than what’s around it, so it sinks back. Stable.</li><li>Blue right of red: it’s warmer, so it keeps climbing. Thermals, building cloud or storms. The further right, the stronger.</li><li><b class="c">Orange</b> area: storm energy. The bigger it is, the harder air can climb once something pushes it up to the line where it starts.</li><li>The strip on the left: yellow to pink air turns over easily, blue is a lid that holds it down.</li></ul></details>`;
 
   // The diagram for the hour t (now, if that hour isn't there)
   window.aeHtml = t => {
@@ -15919,12 +15935,12 @@ _recSets();
     const n = nowI(), T = D.time; let i = t == null ? n : T.indexOf(t); if (i < 0) i = n; const M = D.M[0], N = D.M[1], a = sound(M, i), b = N && N.time.includes(T[i]) ? sound(N, N.time.indexOf(T[i])) : null, when = i === n ? 'now' : dayN(dayOf(T[i])).replace(/^To/, 'to') + ' ' + hr(T[i]); if (!a) return wait('There’s no upper air forecast for ' + when + '.'); const s = say(M, a, i); s.time = T[i]; const B = (k, v, x, f) => `<button class="${k === v ? 'on' : ''}" aria-pressed="${k === v}" onclick="${f}">${x}</button>`;
     return `<section class="ae-a"><div class="ae-h"><h2>${pc() ? 'Aerological diagram, ' + when : when[0].toUpperCase() + when.slice(1)}</h2><div class="ae-d">${[[2000, '2 km'], [4000, '4 km'], [10000, '10 km']].map(([z, x]) => B(z, _ae.top, x, `aeTop(${z})`)).join('')}<i class="ae-sp"></i>${[['m', 'm'], ['ft', 'ft'], ['hPa', 'mbar']].map(([k, x]) => B(k, _ae.un, x, `aeUn('${k}')`)).join('')}</div></div>
       ${agHtml(M, a, s, N, b)}
-      <div class="ae-ab"><div><div class="ae-lg"><span><i class="t"></i>Temperature</span><span><i class="d"></i>Dew point</span><span><i class="p"></i>Rising air</span>${_ae.cmp && b ? `<span><i class="o"></i>${MODELS[N.m].n}</span>` : ''}</div>${skew(a, s.P, _ae.cmp && b)}<div id="ae-ro">${aeHint()}</div>
+      <div class="ae-ab"><div><div class="ae-lg"><span><i class="t"></i>Temperature</span><span><i class="d"></i>Dew point</span><span><i class="p"></i>Rising air</span>${s.storm ? '<span><i class="c"></i>Storm energy</span>' : ''}${_ae.cmp && b ? `<span><i class="o"></i>${MODELS[N.m].n}</span>` : ''}</div>${skew(a, s.P, _ae.cmp && b, s.storm)}<div id="ae-ro">${aeHint()}</div>
       <div class="ae-gr"><b>Temperature gradient<small>°C per 100 m</small></b><div><div class="g">${GRAD.map(c => `<i style="background:${c[1]}"></i>`).join('')}</div><div class="n">${GRAD.slice(0, -1).map(c => `<span>${c[0]}</span>`).join('')}</div><div class="w"><span>← Unstable</span><span>Stable →</span></div></div></div>
       <div class="ae-cl"><span>CAPE <b>${s.cape != null ? Math.round(s.cape) + ' J/kg' : '—'}</b></span><span>LCL <b>${s.cb != null ? hU(s.cb) + ' ' + uU() : '—'}</b></span></div>
       <div class="ae-hs">${[0, 1, 2].map(k => { const dd = dayOf(T[n]) + k, l = T.filter(x => dayOf(x) === dd && local(x).getUTCHours() % 3 === 1); return l.length ? `<div><p>${dayN(dd)}</p>${l.map(x => `<button class="${x === T[i] ? 'on' : ''}" aria-label="${dayN(dd)} ${hr(x)}" onclick="aePick(${x},${k})">${String(local(x).getUTCHours()).padStart(2, '0')}</button>`).join('')}</div>` : ''; }).join('')}</div></div>
       <div class="ae-as">${s.out.map(([x, v, y]) => `<div><span>${x}</span><b>${v}</b>${y ? `<small>${y}</small>` : ''}</div>`).join('')}<p>From ${MODELS[M.m].by}, worked out for this spot. Treat the heights as rough.</p>${READ}
-      <details><summary>Show the numbers</summary><table><tr><th>Height</th><th>mbar</th><th>Temp</th><th>Dew pt</th><th>Wind</th></tr>${a.map(q => `<tr><td>${hU(q.z)} ${uU()}</td><td>${Math.round(q.p)}</td><td>${q.t.toFixed(1)}°</td><td>${q.d.toFixed(1)}°</td><td>${q.v != null ? Math.round(q.v) + ' ' + faCompass(q.dir) : '—'}</td></tr>`).join('')}</table></details></div></div></section>`;
+      <details><summary>Show the numbers</summary><table><tr><th>Height</th><th>mbar</th><th>Temp</th><th>Dew pt</th><th>Wind</th></tr>${a.map(q => `<tr><td>${hU(q.z)} ${uU()}</td><td>${Math.round(q.p)}</td><td>${q.t.toFixed(1)}°</td><td>${q.d.toFixed(1)}°</td><td>${q.v != null ? Math.round(q.v) + ' km/h ' + faCompass(q.dir) + '<small>' + Math.round(q.v / 1.852) + ' kt</small>' : '—'}</td></tr>`).join('')}</table></details></div></div></section>`;
   };
   window.aeCmp = () => { _ae.cmp = !_ae.cmp; _ae.draw(true); };
   window.aeTop = z => { _ae.top = z; _ae.draw(true); }; window.aeUn = k => { _ae.un = k; try { localStorage.setItem('gcs.aero.un', JSON.stringify(k)); } catch {} _ae.draw(true); };
@@ -15935,6 +15951,14 @@ _recSets();
   window.aePut = (e, h) => { const op = [...e.querySelectorAll('details')].map(x => x.open), hs = e.querySelector('.ae-hs'), x = hs ? hs.scrollLeft : -1; e.innerHTML = h; e.querySelectorAll('details').forEach((d, k) => { if (op[k]) d.open = true; }); const n = e.querySelector('.ae-hs'), on = n && n.querySelector('.on'); if (n) { if (x >= 0) n.scrollLeft = x; if (on && (on.offsetLeft - n.offsetLeft < n.scrollLeft || on.offsetLeft - n.offsetLeft + 44 > n.scrollLeft + n.clientWidth)) n.scrollLeft = on.offsetLeft - n.offsetLeft - 60; } };
 
   // ── The phone's page ──
+  // The app is locked sideways, but this page is tall: on a phone it's turned a quarter so it reads with the phone held
+  // upright. 90: the top of the phone is on the left of the screen, 270: on the right. Tablets have the room sideways.
+  let turn = 0;
+  function upright() {
+    const e = $id('page-aero'), W = innerWidth, H = innerHeight, a = (screen.orientation && screen.orientation.angle) || 0; turn = !pc() && W > H && H < 560 ? a === 270 ? 270 : 90 : 0;
+    e.classList.toggle('upr', !!turn); e.classList.toggle('upr2', turn === 270); e.style.cssText = turn ? `width:${H}px;height:${W}px;transform:${turn === 90 ? `translateY(${H}px) rotate(-90deg)` : `translateX(${W}px) rotate(90deg)`}` : '';
+  }
+  addEventListener('resize', upright); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', upright);
   $id('page-settings').insertAdjacentHTML('beforebegin', `<section class="page" id="page-aero"><div class="pg-head"><button class="pg-back" onclick="pgBack()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" stroke="#58a6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map</button><span class="pg-title">Aerological diagram</span></div><div class="pg-body"><div id="ae-p"></div></div></section>`);
   let shown = '';
   function draw(all) {
@@ -15945,7 +15969,7 @@ _recSets();
   }
   MENU_ICONS.aero = 'M4 2 V17 H18 M7 14 L9 10 L8 7 L11 3 M12 14 L15 9 L13 6 L16 3'; _NAV_NAMES.aero = 'Diagram';
   { const g = MENU_GROUPS[0][1]; g.push('aero'); }
-  { const o = openPage; openPage = function (n) { const r = o.apply(this, arguments); if (n === 'aero') { shown = ''; _ae.t = null; _ae.draw = draw; draw(true); aeLoad(); } return r; }; }
+  { const o = openPage; openPage = function (n) { const r = o.apply(this, arguments); if (n === 'aero') { shown = ''; _ae.t = null; upright(); _ae.draw = draw; draw(true); aeLoad(); } return r; }; }
   setInterval(() => { if (_openPage === 'aero') { aeLoad(); draw(); } }, 5000);
 }
 // ── AeroNav.update: one file for the phone and the PC ─────────────────────────
