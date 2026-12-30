@@ -11,7 +11,7 @@ async function open(b, P) {
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/^https?:/, r => r.abort());
   await page.addInitScript(sim);
-  await page.addInitScript(P => { const add = () => { if (!window.__sim) return setTimeout(add, 5); __sim.params.push(...P); }; add();
+  await page.addInitScript(P => { const add = () => { if (!window.__sim) return setTimeout(add, 5); for (const p of P) { const o = __sim.params.find(x => x[0] === p[0]); if (o) o[1] = p[1]; else __sim.params.push(p); } }; add();
     window.__req = []; const hook = () => { if (typeof buildFrame !== 'function') return setTimeout(hook, 5); const o = buildFrame;
       buildFrame = function (id, pl) { if (id === 66) __req.push([pl[4], pl[0] | (pl[1] << 8)]); return o.apply(this, arguments); }; }; hook(); }, P);
   await page.goto('file://' + html);

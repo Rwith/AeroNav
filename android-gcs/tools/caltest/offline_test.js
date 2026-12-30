@@ -46,6 +46,7 @@ const CENTER = [-26.65, 153.07];          // somewhere on the Sunshine Coast
   check('place names are saved too', hasL);
   const blobs = await page.evaluate(() => [...document.querySelectorAll('#map .leaflet-tile')].filter(i => i.complete && i.naturalWidth).length);
   check('tiles show on the map', blobs > 4, blobs);
+  for (let n = -1, same = 0, k = 0; same < 4 && k < 40; k++) { const c = await page.evaluate(() => _tc.count); same = c === n ? same + 1 : 0; n = c; await sleep(300); }      // until the last tiles are in
   await sleep(500); s1.count = await page.evaluate(async () => { _tc.dirty = true; await _tcFlushSum(); return _tc.count; }); await sleep(200);
 
   console.log('No signal');
