@@ -57,6 +57,7 @@ body.xmas #menu-btn *{display:none}
 .qb-btn:hover{background:#262e39 !important}
 .qb-btn.rtl{background:#f0a500 !important;color:#111 !important;font-size:19px !important;font-weight:800 !important;padding:0 32px !important}.qb-btn.rtl:hover{background:#ffb71a !important}
 .qb-btn.active{box-shadow:0 0 0 3px #58a6ff !important}
+.qb-btn.land{background:#238636 !important;color:#fff !important;font-weight:800 !important}.qb-btn.land:hover{background:#2ea043 !important}
 #arm-float{left:50% !important;right:auto !important;bottom:24px !important;transform:translateX(-50%);height:64px !important;border-radius:18px !important;padding:0 26px 0 18px !important;font-size:16px !important}
 #guided-alt-row{left:var(--pad);bottom:100px}
 #map-btns{right:var(--pad) !important;bottom:24px !important}

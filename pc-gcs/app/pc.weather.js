@@ -103,7 +103,7 @@
   }
   window.wxLoad = () => { tried = 0; load(true); aeLoad(true); };
   window.wxDay = k => { day = k; pick = null; if (k) { const d = dayOf(fc.h.time[Math.max(0, nowI())]) + k, l = fc.h.time.map((t, i) => i).filter(i => dayOf(fc.h.time[i]) === d), g = l.find(i => { const x = judge(i); return !x.dark && !x.s; }); pick = g != null ? g : l.find(i => !judge(i).dark) ?? l[0]; } render(); };
-  window.wxWindLimit = () => limits().wind;
+  window.wxWindLimit = () => limits().wind; window.wxGustLimit = () => limits().gust;
   window.wxLim = (k, v) => { if (k === 'reset') lim.wind = lim.gust = 0; else { const x = Math.round(+v); if (!(x > 0)) { document.activeElement.blur(); shown = ''; render(); return; } lim[k] = k === 'h' ? x : Math.max(5, Math.min(140, x)); } save(); if (document.activeElement) document.activeElement.blur(); shown = ''; render(); };
 
   const st = document.createElement('style'); st.textContent = `#wx{max-width:1240px;margin:0 auto;padding:10px 28px 10px;font-variant-numeric:tabular-nums}#wx p{margin:0}#wx .good{color:#56d364}#wx .warn{color:#f0b429}#wx .bad{color:#ff8a82}
