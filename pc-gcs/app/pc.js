@@ -2,7 +2,7 @@
 // use or replace. No flight logic lives here: modes, commands, missions and warnings are the page's own.
 /* global PC */
 const $c = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const _pcIcon = (d, n = 26) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 20 20"><path d="${d}" stroke="${n === 28 ? '#58a6ff' : 'currentColor'}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const _pcIcon = (d, n = 26) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 20 20"><path d="${d}" stroke="${n === 28 ? '#f1f2f0' : 'currentColor'}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 document.body.classList.add('pc');
 
 // ── The five screens ─────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@ const PC_TABS = [['fly', 'Fly', 'M2 5 L7 3 L13 5 L18 3 V15 L13 17 L7 15 L2 17 Z 
   ['flights', 'Flights', 'M3 15 C6 15 6 6 10 6 C14 6 14 12 17 12 M3 18 H17 M15 10 L17 12 L15 14'], ['setup', 'Setup', 'M4 3 V17 M10 3 V17 M16 3 V17 M2 7 H6 M8 13 H12 M14 9 H18']];
 {
   const r = $c('nav'); r.id = 'rail'; r.setAttribute('aria-label', 'Menu');
-  r.innerHTML = '<div class="logo"><svg aria-hidden="true" width="44" height="44" viewBox="20 20 68 72"><path d="M54 25 L83 80 L54 67 L25 80 Z" fill="#39ff14" stroke="#39ff14" stroke-width="3" stroke-linejoin="round"/><path d="M41 62 L54 56 L67 62" fill="none" stroke="#111418" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#39ff14" fill-opacity=".6"><circle cx="31.68" cy="86.16" r="1.6"/><circle cx="40.19" cy="84.78" r="1.6"/><circle cx="49.33" cy="84.09" r="1.6"/><circle cx="58.67" cy="84.09" r="1.6"/><circle cx="67.81" cy="84.78" r="1.6"/><circle cx="76.32" cy="86.16" r="1.6"/></g></svg><b>AeroNav</b></div>' +
+  r.innerHTML = '<div class="logo"><svg aria-hidden="true" width="44" height="44" viewBox="20 20 68 72"><path d="M54 25 L83 80 L54 67 L25 80 Z" fill="#39ff14" stroke="#39ff14" stroke-width="3" stroke-linejoin="round"/><path d="M41 62 L54 56 L67 62" fill="none" stroke="#141514" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#39ff14" fill-opacity=".6"><circle cx="31.68" cy="86.16" r="1.6"/><circle cx="40.19" cy="84.78" r="1.6"/><circle cx="49.33" cy="84.09" r="1.6"/><circle cx="58.67" cy="84.09" r="1.6"/><circle cx="67.81" cy="84.78" r="1.6"/><circle cx="76.32" cy="86.16" r="1.6"/></g></svg><b>AeroNav</b></div>' +
     PC_TABS.map(([k, n, d], i) => `<button data-t="${k}" title="${n} (Ctrl+${i + 1})"${k === 'setup' ? ' class="end"' : ''}>${_pcIcon(d)}${n}</button>`).join('');
   document.body.appendChild(r);
   r.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pcGo(b.dataset.t); });

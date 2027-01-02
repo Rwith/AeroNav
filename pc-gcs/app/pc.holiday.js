@@ -22,6 +22,7 @@ const HD_SLEIGH = '<span><svg viewBox="-2 0 268 66" width="187" height="46"><pat
 const _hdStill = matchMedia('(prefers-reduced-motion: reduce)');
 { const st = document.createElement('style'); st.textContent = `
 #rail .logo{position:relative}
+body.xmas #rail{padding-top:24px}@media (max-height:640px){body.xmas #rail{padding-top:20px}}
 #hd-hat{position:absolute;pointer-events:none;width:23px;height:19px;left:50%;top:-10px;margin-left:-8px;transform:rotate(14deg)}#hd-hat.nye{width:18px;height:15px;margin-left:-9px;top:-10px;transform:none}
 #hd-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 #rail{isolation:isolate}
