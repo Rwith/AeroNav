@@ -79,6 +79,9 @@ public class MainActivity extends Activity {
     final ConcurrentHashMap<Integer, Long> vehiclesSeen = new ConcurrentHashMap<>();
     final Set<InetSocketAddress> peers = ConcurrentHashMap.newKeySet();
     final ExecutorService exec = Executors.newCachedThreadPool();
+    /** Everything for the aircraft goes out from this one thread, in the order the page sent it. From several at
+     *  once, two messages could swap places, and with signing on the aircraft refuses the older one. */
+    final ExecutorService tx = Executors.newSingleThreadExecutor();
     private final Runnable miniMapFollow = new Runnable() {
         @Override
         public void run() {
@@ -197,6 +200,12 @@ public class MainActivity extends Activity {
         this.webView.setWebChromeClient(new Chrome(this));   // camera for the AR finder
         this.webView.addJavascriptInterface(new Bridge(), "Android");
         this.webView.setWebViewClient(new WebViewClient() {
+            /** Only AeroNav's own page is ever shown here. A link to a website must not take its place. */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                return true;
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 boolean z = true;
@@ -629,6 +638,7 @@ public class MainActivity extends Activity {
             this.miniMap.destroy();
         }
         this.exec.shutdownNow();
+        this.tx.shutdownNow();
         if (this.updater != null) {
             this.updater.shutdown();
         }
@@ -799,7 +809,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void sendBytes(final String b64) {
-            MainActivity.this.exec.submit(() -> {
+            MainActivity.this.tx.submit(() -> {
                 byte[] data = Base64.decode(b64, 2);
                 UsbWatch.both(MainActivity.this, data);
                 if (!MainActivity.this.usbActive) {
@@ -930,7 +940,7 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public void sendToVehicles(final String b64) {
-            MainActivity.this.exec.submit(() -> {
+            MainActivity.this.tx.submit(() -> {
                 byte[] data = Base64.decode(b64, Base64.NO_WRAP);
                 UsbWatch.both(MainActivity.this, data);
                 if (MainActivity.this.usbActive) {
@@ -955,7 +965,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void sendBroadcast(final String b64) {
-            MainActivity.this.exec.submit(() -> {
+            MainActivity.this.tx.submit(() -> {
                 byte[] data = Base64.decode(b64, 2);
                 UsbWatch.both(MainActivity.this, data);
                 if (MainActivity.this.usbActive) {

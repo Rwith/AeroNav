@@ -10,8 +10,8 @@ android {
         applicationId 'com.aeronav.gcs'
         minSdk 26
         targetSdk 36
-        versionCode 26122909
-        versionName '2026.12.29.9'
+        versionCode 27010201
+        versionName '2027.1.2.1'
     }
 
     buildFeatures {

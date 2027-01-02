@@ -209,7 +209,7 @@ class Link extends EventEmitter {
   // ── Antenna tracker: its own socket, so it works with USB telemetry too ──
   tracker(host, port, d) {
     if (!(port > 0 && port < 65536)) return;
-    if (!this.trk) { this.trk = dgram.createSocket('udp4'); this.trk.on('error', () => { this.trk = null; }); this.trk.bind(0, () => { try { this.trk.setBroadcast(true); } catch {} this.trkUp = true; }); return; }
+    if (!this.trk) { this.trk = dgram.createSocket('udp4'); this.trkUp = false; this.trk.on('error', () => { try { this.trk.close(); } catch {} this.trk = null; this.trkUp = false; }); this.trk.bind(0, () => { try { this.trk.setBroadcast(true); } catch {} this.trkUp = true; }); return; }
     if (this.trkUp) for (const h of host === 'bcast' ? broadcasts() : [host]) try { this.trk.send(d, port, h, () => {}); } catch {}
   }
 

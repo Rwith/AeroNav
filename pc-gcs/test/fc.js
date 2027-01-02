@@ -2,7 +2,7 @@
 const dgram = require('dgram'), fs = require('fs'), vm = require('vm');
 function makeFc(out, setup) {
   const w = { setInterval, setTimeout, clearInterval, clearTimeout, console, Date, Math, performance, atob, btoa, localStorage: { getItem: () => null, setItem() {} }, crypto: require('crypto').webcrypto, TextEncoder, URL, Uint8Array, DataView };
-  w.window = w; w.document = { addEventListener() {}, visibilityState: 'visible' }; w.onUdpData = b => out(Buffer.from(b, 'base64')); vm.createContext(w);
+  w.window = w; w.document = { addEventListener() {}, visibilityState: 'visible' }; w.onUdpData = b => out(Buffer.from(b, 'base64')); Object.assign(w, { TextDecoder, TextEncoder }); vm.createContext(w);
   vm.runInContext(fs.readFileSync(require('path').join(__dirname, 'fcsim.js'), 'utf8'), w); if (setup) setup(w);
   return { w, sim: w.__sim, rx: d => w.window.Android.sendToVehicles ? w.window.Android.sendToVehicles(d.toString('base64')) : w.window.Android.sendBroadcast(d.toString('base64')) };
 }

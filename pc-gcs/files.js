@@ -8,7 +8,7 @@ class Files {
   write(name, text) { try { fs.mkdirSync(this.dir(), { recursive: true }); const f = this.at(name); fs.writeFileSync(f + '.part', text); fs.renameSync(f + '.part', f); return true; } catch { return false; } }
   read(name) { try { return fs.readFileSync(this.at(name), 'utf8'); } catch { return ''; } }
   list() {
-    try { return fs.readdirSync(this.dir()).filter(n => !n.endsWith('.part')).map(n => { const s = fs.statSync(path.join(this.dir(), n)); return s.isFile() ? n + '\t' + s.size + '\t' + Math.round(s.mtimeMs) + '\n' : ''; }).join(''); } catch { return ''; }
+    try { return fs.readdirSync(this.dir()).filter(n => !n.endsWith('.part')).map(n => { let s; try { s = fs.statSync(path.join(this.dir(), n)); } catch { return ''; } return s.isFile() ? n + '\t' + s.size + '\t' + Math.round(s.mtimeMs) + '\n' : ''; }).join(''); } catch { return ''; }
   }
   // Written as .part and renamed when complete, so a half-downloaded log never looks like a good one
   logOpen(name) { this.logClose(false); try { fs.mkdirSync(this.dir(), { recursive: true }); const f = this.at(name); this.log = { f, fd: fs.openSync(f + '.part', 'w') }; return this.dir(); } catch { this.log = null; return ''; } }
