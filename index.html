@@ -7693,7 +7693,7 @@ window.gcsCommLost = function(slot) {
   if (el) { el.textContent = 'COMM LOST'; el.style.display = ''; }
   const name = document.getElementById(`slot${slot}-plane-name`)?.value || `Plane ${slot + 1}`;
   if ('Notification' in window) {
-    const show = () => new Notification('AeroNav — Comm Lost', { body: `${name} lost connection`, icon: 'assets/icon.png', silent: false });
+    const show = () => new Notification('AeroNav — Comm Lost', { body: `${name} lost connection`, icon: 'pc-gcs/app/icon.png', silent: false });
     if (Notification.permission === 'granted') show();
     else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => { if (p === 'granted') show(); });
   }
